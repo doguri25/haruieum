@@ -24,7 +24,7 @@ h1 { font-weight: 400; font-size: 1.7em; line-height: 1.2; } p { color: var(--so
 /* 달리기: 화면 왼쪽 절반을 누르면 왼쪽, 오른쪽 절반을 누르면 오른쪽. 큰 화살표는 아래(세로)나 양옆(가로)에 */
 .run { position: absolute; inset: 0; touch-action: none; }
 .dir { position: absolute; bottom: 0; width: 50%; height: 25%; display: grid; place-items: center; padding-bottom: env(safe-area-inset-bottom); background: var(--band); box-shadow: inset 0 0 0 0.45em var(--ink), inset 0 0 0 0.8em var(--band); touch-action: none; } .dir[data-row="0"] { left: 0; } .dir[data-row="1"] { right: 0; }
-.dir svg { width: min(38vw, 17vh); height: min(38vw, 17vh); fill: var(--paper); stroke: var(--ink); stroke-width: 1; pointer-events: none; } .dir.on { background: #ffd43b; }
+.dir svg { width: min(38vw, 17vh); height: min(38vw, 17vh); fill: var(--paper); stroke: var(--ink); stroke-width: 0.8; overflow: visible; pointer-events: none; } .dir.on { background: #ffd43b; }
 @media (orientation: landscape) { .dir { bottom: 0; top: 0; width: 21%; height: 100%; } .dir svg { width: min(17vw, 60vh); height: min(17vw, 60vh); } }
 .done { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(92vw, 22em); padding: 1em; border-radius: 1.2em; background: var(--paper); box-shadow: 0 0 0 4px var(--ink); text-align: center; } .done b { display: block; font-weight: 400; font-size: 3em; line-height: 1.1; color: var(--red); }
 .rank { font-size: min(34vmin, 9em); line-height: 1; color: var(--red); }

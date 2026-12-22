@@ -91,7 +91,7 @@ function result() {
 }
 
 // ---------------------------------------------------------------- 달리기
-const ARROW = (r: number) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="${r ? "M6 9h6V5l7 7-7 7v-4H6z" : "M18 15h-6v4l-7-7 7-7v4h6z"}"/></svg>`;
+const ARROW = (r: number) => `<svg viewBox="4 4 16 16" aria-hidden="true"><path stroke-linejoin="round" d="${r ? "M6 9h6V5l7 7-7 7v-4H6z" : "M18 15h-6v4l-7-7 7-7v4h6z"}"/></svg>`;
 async function startRun(s: net.RoomState) {
   const k = n; round = s.r; time = 0; sent = 0; sentAs = ""; const d = new DashRace([s.b![n]], makeCourse(s.seed!)); race = d; document.documentElement.style.setProperty("--band", band());
   view = "run"; app.innerHTML = `<div class="run"><button class="dir" data-row="0" aria-label="왼쪽으로">${ARROW(0)}</button><button class="dir" data-row="1" aria-label="오른쪽으로">${ARROW(1)}</button></div>`; resize();
