@@ -32,10 +32,23 @@ function setKey(k: string) { storage.setItem("smartBoardYoutubeKey", k.trim()); 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const decodeEntities = (s: string) => { const t = document.createElement("textarea"); t.innerHTML = s; return t.value; };
 
+// 3.16.0 휴대폰 리모컨의 재생·멈춤: 유튜브 플레이어와 글(postMessage)로 주고받음. playing: 0 모름 1 멈춤 2 재생
+let playing = 0;
+const frame = () => el("youtube-iframe") as HTMLIFrameElement | null;
+const tellPlayer = (m: object) => frame()?.contentWindow?.postMessage(JSON.stringify(m), "*");
+window.addEventListener("message", (e) => {
+  if (!frame()?.contentWindow || e.source !== frame()!.contentWindow || typeof e.data !== "string") return; let s: unknown;
+  try { const m = JSON.parse(e.data); s = m?.event === "onStateChange" ? m.info : m?.info?.playerState; } catch { return; } if (typeof s === "number") playing = s === 1 || s === 3 ? 2 : 1;
+});
+/** 앱 안에서 틀어 둔 영상: 0 없음 1 멈춤 2 재생 */
+export const videoNow = () => (frame()?.src && !frame()!.classList.contains("hidden") && !el("floating-youtube")?.classList.contains("hidden") ? playing || 2 : 0);
+export function videoDo(play: boolean): boolean { if (!videoNow()) return false; tellPlayer({ event: "command", func: play ? "playVideo" : "pauseVideo", args: [] }); playing = play ? 2 : 1; return true; }
+
 function showPlayer(videoId: string, start = 0) {
   const iframe = el("youtube-iframe") as HTMLIFrameElement | null;
   if (!iframe) return;
-  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0${start > 0 ? `&start=${start}` : ""}`;
+  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&enablejsapi=1${start > 0 ? `&start=${start}` : ""}`;
+  playing = 0; iframe.onload = () => tellPlayer({ event: "listening", id: 1 });
   iframe.classList.remove("hidden");
   el("youtube-placeholder")?.classList.add("hidden");
   el("youtube-results")?.classList.add("hidden");

@@ -6,6 +6,7 @@
 //  - openSite: 팅커벨·아이스크림 같은 사이트를 앱 자체 창(최대화)으로 엶
 //    iframe 으로 넣으면 사이트 쪽에서 막는 경우가 많아 별도 창을 씁니다.
 // ============================================================
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -75,3 +76,12 @@ export async function openSite(key: string) {
     void openUrl(site.url);
   }
 }
+
+// ---------------------------------------------------------------- 띄워 둔 발표 자료 넘기기 (3.16.0, src-tauri/src/deck.rs)
+export type DeckKey = "next" | "prev" | "start" | "black" | "end" | "up" | "down" | "mute" | "media";
+export const deck = {
+  /** 0 쓸 수 없음 · 1 띄운 자료 없음 · 2 다른 프로그램 · 3 파워포인트·한쇼(편집) · 4 슬라이드 쇼 */
+  state: async (): Promise<number> => (isTauri() ? invoke<number>("deck_state").catch(() => 0) : 0),
+  /** "ok" 보냄 · "none" 띄운 자료가 없음 · "no" 할 수 없음 · "off" 윈도우가 아님 */
+  press: async (name: DeckKey): Promise<string> => (isTauri() ? invoke<string>("deck_press", { name }).catch(() => "no") : "off"),
+};

@@ -63,6 +63,13 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # 3.16.0: 자판 신호는 윈도우에서만 볼 수 있으므로 여기서 검사. 화면이 없는 서버라 안 되더라도 릴리스는 막지 않음 (결과는 로그에서)
+      - name: 발표 자료 넘기기 검사 (deck.rs)
+        if: steps.check.outputs.skip != 'true'
+        continue-on-error: true
+        shell: bash
+        run: rustc --edition 2021 --test src-tauri/src/deck.rs -o deck-test.exe && ./deck-test.exe --nocapture --test-threads=1
+
       - name: npm 패키지 설치
         if: steps.check.outputs.skip != 'true'
         run: npm ci

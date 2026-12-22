@@ -1509,12 +1509,31 @@ export function startLegacyApp() {
             document.getElementById('picker-reset').disabled = done === 0;
             const note = document.getElementById('picker-note');
             note.hidden = !(pickerNoRepeat && all); note.textContent = '모두 한 번씩 뽑혔어요. 다음은 처음부터 다시 뽑아요.';
-            document.getElementById('picker-next').textContent = pickerCurrent ? '계속 뽑기' : '뽑기';
+            document.getElementById('picker-next').textContent = pickedTeam ? '한 명 뽑기' : pickerCurrent ? '계속 뽑기' : '뽑기';
+            document.getElementById('picker-title').textContent = pickedTeam ? '선택된 모둠은' : '선택된 사람은';
+            document.getElementById('picker-who').hidden = !!pickedTeam;
         }
         /** 3.15.0 휴대폰 리모컨: 지금 뽑기 창에 보이는 번호 (닫혀 있으면 0) */
         function pickedNow() { return document.getElementById('modal-picker-result').classList.contains('active') ? pickerCurrent : 0; }
+        /** 3.16.0 모둠 뽑기: 같은 창에 모둠 하나. '빼고 뽑기' 를 켜 두었으면 모든 모둠이 한 번씩 나올 때까지 겹치지 않음 */
+        let pickedTeam = 0, teamsDone = new Set();
+        function pickedTeamNow() { return document.getElementById('modal-picker-result').classList.contains('active') ? pickedTeam : 0; }
+        function pickTeam() {
+            const all = window.score.teams(); if (!all.length) return;
+            let pool = all.map((_, i) => i + 1); const left = pool.filter(i => !teamsDone.has(all[i - 1].id));
+            if (pickerNoRepeat && left.length) pool = left; else { teamsDone.clear(); if (pool.length > 1) pool = pool.filter(i => i !== pickedTeam); }
+            pickedTeam = pool[Math.floor(Math.random() * pool.length)]; pickerCurrent = 0; const t = all[pickedTeam - 1]; if (pickerNoRepeat) teamsDone.add(t.id);
+            showPicked(`<div class="text-7xl font-bold break-keep">${escHtml(t.name)}</div>${t.m.length ? `<div class="text-2xl text-slate-600 font-bold mt-4 break-keep">${t.m.map(n => escHtml(nameOf(n) || `${n}번`)).join(' ')}</div>` : ''}`);
+        }
+        /** 뽑은 것을 창에 띄우고 짧은 소리 */
+        function showPicked(html) {
+            const el = document.getElementById('picker-result-text'); el.classList.remove('animate-pop-in'); void el.offsetWidth; el.classList.add('animate-pop-in'); el.innerHTML = html;
+            renderPicker(); document.getElementById('modal-picker-result').classList.add('active');
+            // 3.3.0: 수업 종·안내가 나오는 중이면 효과음을 내지 않음 (예전엔 뽑기를 누르면 종과 안내 음성이 끊겼음)
+            if (globalVolume > 0 && !soundBusy()) { stopAudio(); initAudio(); playNote(880, audioCtx.currentTime, 0.1, 'sine'); playNote(1046.5, audioCtx.currentTime + 0.1, 0.2, 'sine'); }
+        }
         function resetPicked() {
-            clearPicked(); pickerCurrent = 0;
+            clearPicked(); pickerCurrent = pickedTeam = 0;
             document.getElementById('picker-result-text').innerHTML = '<div class="text-3xl font-bold text-slate-600">처음부터 다시 뽑아요</div>';
             renderPicker();
         }
@@ -1533,30 +1552,10 @@ export function startLegacyApp() {
                     else { clearPicked(); if (pool.length > 1) pool = pool.filter(n => n !== pickerCurrent); } // 새로 시작할 때 방금 뽑힌 사람이 또 나오지 않게
                 }
                 const res = pool[Math.floor(Math.random() * pool.length)]; 
-                pickerCurrent = res;
+                pickerCurrent = res; pickedTeam = 0;
                 if (pickerNoRepeat) markPicked(res);
-                const name = studentNames[res-1]; 
-                const el = document.getElementById('picker-result-text');
-                
-                el.classList.remove('animate-pop-in');
-                void el.offsetWidth;
-                el.classList.add('animate-pop-in');
-                
-                if (name && name.trim() !== '') {
-                    el.innerHTML = `<div class="text-4xl text-purple-500 font-bold mb-4">${res}번</div><div class="text-7xl font-bold">${escHtml(name)}</div>`;
-                } else {
-                    el.innerHTML = `<div class="text-[9rem] font-bold text-purple-600">${res}</div>`;
-                }
-                
-                renderPicker();
-                document.getElementById('modal-picker-result').classList.add('active');
-                
-                // 3.3.0: 수업 종·안내가 나오는 중이면 효과음을 내지 않음 (예전엔 뽑기를 누르면 종과 안내 음성이 끊겼음)
-                if(globalVolume > 0 && !soundBusy()) { 
-                    stopAudio(); initAudio(); 
-                    playNote(880, audioCtx.currentTime, 0.1, 'sine'); 
-                    playNote(1046.5, audioCtx.currentTime + 0.1, 0.2, 'sine'); 
-                }
+                const name = nameOf(res);
+                showPicked(name ? `<div class="text-4xl text-purple-500 font-bold mb-4">${res}번</div><div class="text-7xl font-bold">${escHtml(name)}</div>` : `<div class="text-[9rem] font-bold text-purple-600">${res}</div>`);
             } catch(e) { console.error("뽑기 오류", e); }
         }
 let currentBoardMode = 'board'; 
@@ -1804,7 +1803,11 @@ function toggleActivityMenu() {
 }
 
 // 2. 단계 설정하기 함수 (0~3단계)
+let activityMode = 0;
+/** 3.16.0 휴대폰 리모컨: 지금 학습 약속(0~3). 칠판에서 감춰 두었으면 -1 */
+function getActivityMode() { return toolVisibility.activity === false ? -1 : activityMode; }
 function setActivityMode(level) {
+    if (typeof level === 'number') activityMode = level;
     const indicator = document.getElementById('activity-indicator');
     const icon = document.getElementById('activity-icon');
     const desc = document.getElementById('activity-desc');
@@ -1994,5 +1997,8 @@ Object.assign(window, {
     searchYouTube,
     toggleActivityMenu,
     setActivityMode,
+    getActivityMode,
+    pickTeam,
+    pickedTeamNow,
 });
 } // startLegacyApp 끝

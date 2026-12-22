@@ -1196,10 +1196,10 @@
     <div id="modal-picker-result" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog max-w-md w-full text-center flex flex-col items-center">
             <span class="sb-dialog-ico sb-tone-plum" aria-hidden="true"><i data-lucide="dices"></i></span>
-            <h2 class="text-2xl font-bold text-slate-500 mb-6">선택된 사람은</h2>
+            <h2 id="picker-title" class="text-2xl font-bold text-slate-500 mb-6">선택된 사람은</h2>
             <div id="picker-result-text" class="mb-6 w-full flex flex-col items-center justify-center" aria-live="polite"></div>
             <!-- 3.4.0 중복 없이 뽑기: 뽑힌 사람 수 · 처음부터 · 켜고 끄기 -->
-            <div class="sb-pick">
+            <div id="picker-who" class="sb-pick">
                 <div id="picker-progress" class="sb-pick-now">
                     <div class="sb-pick-bar" aria-hidden="true"><div id="picker-bar"></div></div>
                     <span id="picker-count" class="sb-pick-count"></span>
@@ -1208,8 +1208,9 @@
                 <p id="picker-note" class="sb-pick-note" hidden></p>
                 <div class="sb-pick-opt"><span id="picker-norepeat-label">뽑힌 사람은 빼고 뽑기</span><button type="button" id="picker-norepeat" class="sb-switch" role="switch" aria-checked="true" aria-labelledby="picker-norepeat-label" onclick="togglePickerNoRepeat()"><span></span></button></div>
             </div>
-            <div class="flex gap-4 w-full">
+            <div class="flex gap-3 w-full">
                 <button onclick="closeModal('modal-picker-result')" class="flex-1 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xl font-bold transition">닫기</button>
+                <button id="picker-team" onclick="pickTeam()" class="flex-1 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xl font-bold transition whitespace-nowrap">모둠 뽑기</button>
                 <button id="picker-next" onclick="pickRandomNumber()" class="flex-1 py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-xl font-bold transition shadow-md">계속 뽑기</button>
             </div>
         </div>

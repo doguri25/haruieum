@@ -8,6 +8,7 @@
 // 2.6.0: 판서 사진을 data/images 파일로 (save_image·read_image·cleanup_images, sbimg 프로토콜)
 // 2.7.0: 창 위치·크기 기억 (tauri-plugin-window-state), 데이터 백업·복원 (export_backup / import_backup)
 // 2.8.0: PC 켜면 자동 실행 (tauri-plugin-autostart)
+// 3.16.0: 띄워 둔 발표 자료 넘기기 (deck.rs) — 휴대폰 리모컨에서
 //
 // 저장 위치: <앱 데이터 폴더>/data/
 //   settings.json, board.json, notice.json, saved-boards.json, popup-note.json
@@ -15,6 +16,7 @@
 //   원본은 깨지지 않고, 직전 내용은 *.json.bak 에 남습니다.
 //   alarm/<파일명>  사용자가 고른 알람 소리
 // ============================================================
+mod deck;
 use std::io::Write;
 use tauri::{Emitter, Manager};
 use tauri_plugin_updater::UpdaterExt;
@@ -573,6 +575,18 @@ fn login_memory_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
+/// 3.16.0 휴대폰 리모컨: 넘길 자료가 떠 있는지 (deck.rs 의 state)
+#[tauri::command(async)]
+fn deck_state() -> u8 {
+    deck::state()
+}
+
+/// 3.16.0 휴대폰 리모컨: 자료 넘기기·소리 자판 하나. "ok" · "none" · "no" · "off"
+#[tauri::command(async)]
+fn deck_press(name: String) -> &'static str {
+    deck::press(&name)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -606,6 +620,7 @@ pub fn run() {
                     .map(|d| d.as_millis() as u64)
                     .unwrap_or(0);
                 let _ = handle.emit("sb-tick", ms);
+                deck::watch();
             });
             Ok(())
         })
@@ -647,7 +662,9 @@ pub fn run() {
             load_v1_data,
             get_data_dir,
             check_update,
-            install_update
+            install_update,
+            deck_state,
+            deck_press
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -145,9 +145,11 @@ export function addGroup(d: Record<string, number>, r: string, i: string): boole
 
 let quick: (typeof past)[number] | null = null;
 /** 휴대폰 리모컨에서 한 모둠·한 학생에게 (3.15.0). 잇달아 준 것은 기록 한 줄로. 이름을 돌려줌(없는 모둠·번호면 빈 글) */
-export function quickScore(k: Tab, id: string, v: number): string {
-  const r = rowsOf(k).find((x) => x.id === id), was = st.tab; if (!r) return ""; st.tab = k; give([id], v, "", ""); st.tab = was; quick = past[past.length - 1]; save(); if (was !== k) { bumped.clear(); flash = ""; }
-  if (!$("floating-score")?.classList.contains("hidden")) render(); return r.name;
+export const quickScore = (k: Tab, id: string, v: number): string => quickMany(k, [id], v)[0] ?? "";
+/** 여럿에게 한꺼번에 (3.16.0). 준 이름들을 돌려줌. 없는 모둠·번호가 섞여 있으면 있는 쪽에만 */
+export function quickMany(k: Tab, ids: string[], v: number): string[] {
+  const r = rowsOf(k).filter((x) => ids.includes(x.id)), was = st.tab; if (!r.length || !v) return []; st.tab = k; give(r.map((x) => x.id), v, "", ""); st.tab = was; quick = past[past.length - 1]; save(); if (was !== k) { bumped.clear(); flash = ""; }
+  if (!$("floating-score")?.classList.contains("hidden")) render(); return r.map((x) => x.name);
 }
 /** 리모컨에서 방금 준 점수만 되돌림. 그 사이 칠판에서 다른 점수를 주었으면 하지 않음 */
 export function quickUndo(): boolean { if (!quick || past[past.length - 1] !== quick) return false; quick = null; undo(); save(); if (!$("floating-score")?.classList.contains("hidden")) render(); return true; }
@@ -201,5 +203,5 @@ export function initScore() {
   const again = () => { if (!el.classList.contains("hidden")) { closeSheet(false); render(); } };
   document.addEventListener("sb:groups", again); document.addEventListener("sb:roster", again);
 }
-declare global { interface Window { score: { toggle: typeof toggleScore } } }
-window.score = { toggle: toggleScore };
+declare global { interface Window { score: { toggle: typeof toggleScore; teams: typeof teamList } } }
+window.score = { toggle: toggleScore, teams: teamList };

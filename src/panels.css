@@ -330,7 +330,7 @@ button[onclick="changeBgColor('skin')"], button[onclick="changePanelColor('skin'
 /* 3.4.0 중복 없이 뽑기 (뽑기 결과 창) */
 .sb-pick { width: 100%; display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.4rem; padding: 0.8rem 1rem; box-sizing: border-box; border-radius: 1rem; background: rgb(var(--sk-surface-2)); color: rgb(var(--sk-text-2)); font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 700; text-align: left; }
 .sb-pick-now { display: flex; align-items: center; gap: 0.75rem; }
-.sb-pick-now[hidden], .sb-pick-note[hidden] { display: none; }
+.sb-pick[hidden], .sb-pick-now[hidden], .sb-pick-note[hidden] { display: none; }
 .sb-pick-bar { flex: 1; min-width: 0; height: 0.6rem; border-radius: 999px; background: rgb(var(--sk-surface-4)); overflow: hidden; }
 #picker-bar { height: 100%; width: 0; border-radius: 999px; background: var(--brand-500); transition: width 0.3s ease; }
 .sb-pick-count { flex: none; font-variant-numeric: tabular-nums; font-weight: 800; color: rgb(var(--sk-text-1)); }

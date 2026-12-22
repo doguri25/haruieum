@@ -155,6 +155,13 @@ export function toggleHandin(force?: boolean, id?: string) {
   if (id !== undefined || !shown()) { mode = "tap"; last = null; note = ""; if (id) st.cur = id; }
   el.classList.toggle("hidden", !on); el.classList.toggle("flex", on); if (on) { render(); window.raiseFloating?.("floating-handin"); }
 }
+/** 휴대폰 리모컨(3.16.0): 창이 열려 있을 때만. 지금 걷는 것이 몇 번째인지와 낸 번호·빼 둔 번호 (이름은 보내지 않음) */
+export function handNow(): { at: number; of: number; done: number[]; off: number[] } | null {
+  if (!st || !shown()) return null; const l = open(), at = l.findIndex((x) => x.id === st.cur), x = l[at]; return x ? { at: at + 1, of: l.length, done: x.done, off: x.off } : { at: 0, of: 0, done: [], off: [] };
+}
+/** 번호 하나를 냈음/취소. 빼 둔 번호면 하지 않음 */
+export function handTap(n: number): boolean { const x = shown() ? open().find((y) => y.id === st.cur) : undefined; if (!x || x.off.includes(n) || !roster().some((k) => k.n === n)) return false; mode = "tap"; tap(x, n); save(); render(); return true; }
+export function handTurn(by: number): boolean { const l = open(), at = l.findIndex((x) => x.id === st.cur); if (!shown() || l.length < 2) return false; st.cur = l[(at + by + l.length) % l.length].id; mode = "tap"; last = null; note = ""; save(); render(); return true; }
 export function initHandin() {
   const el = $("floating-handin"); if (!el) return; st = load(); el.addEventListener("click", click); press($("handin-body")!);
   el.addEventListener("submit", (e) => { e.preventDefault(); const v = ($("handin-name") as HTMLInputElement).value.trim(), x = open().find((y) => y.id === st.cur); if ((e.target as HTMLElement).dataset.form === "new") make(v); else if (v && x) { x.name = v.slice(0, 20); mode = "tap"; save(); render(); } });

@@ -93,5 +93,5 @@ export function initMorning() {
   m?.addEventListener("input", (e) => { const t = e.target as HTMLInputElement; if (t.id === "morning-list") st.list[st.each ? tab : "d"] = tidy(t.value.split("\n")); else if (t.id === "morning-hi") st.hi = t.value.trim(); else if (t.id === "morning-from" && isTime(t.value)) st.from = t.value; else if (t.id === "morning-to" && isTime(t.value)) st.to = t.value; else return; changed(false); sync(); });
   window.setInterval(() => tickMorning(), 1000); window.setTimeout(() => tickMorning(), 1200);
 }
-declare global { interface Window { morning: { open: typeof openMorning; hide: typeof hideMorning } } }
-window.morning = { open: openMorning, hide: hideMorning };
+declare global { interface Window { morning: { open: typeof openMorning; hide: typeof hideMorning; show: () => void; on: () => boolean } } }
+window.morning = { open: openMorning, hide: hideMorning, show: () => show(true), on: () => showing };

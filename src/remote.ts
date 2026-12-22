@@ -1,5 +1,7 @@
 // ============================================================
-// 선생님 휴대폰 리모컨 (3.15.0) — 휴대폰으로 QR 을 찍으면 교실 어디서나 주목 종 · 타이머 · 뽑기 · 점수 · 발표 · 회의 · 소음 측정을 움직임
+// 선생님 휴대폰 리모컨 (3.15.0) — 휴대폰으로 QR 을 찍으면 교실 어디서나 칠판을 움직임
+//  - 3.16.0: 발표 자료 넘기기(host.ts 의 deck), 여럿에게 점수, 모둠 뽑기, 제출물, 화면 바꾸기와 창 여닫기, 학습 약속, 종 끄기,
+//    큰 화면 도구(달리기·OX·줄다리기·초성·투표·발표·회의)에 나와 있는 단추를 휴대폰에서도 (scene: 글이 LABELS 에 있는 단추만)
 //  - 자리는 하나뿐이고, 휴대폰에 나온 네 자리 숫자를 칠판에서 확인하고 '연결하기' 를 눌러야 움직임. 그 전에 온 명령과 다른 기기의 명령은 듣지 않음
 //    '아니요' 를 누르면 방을 새로 만들어, 먼저 찍은 기기는 다시 들어올 수 없음
 //  - 게시된 보안 규칙을 바꾸지 않고 게임 방의 칸을 빌려 씀 (뜻은 game-proto.ts 의 packRemote · packCmd). 이름·점수·글은 보내지 않고 번호만
@@ -8,20 +10,25 @@
 //  - 저장: "sb.remote" { code 방 번호, uid 확인한 휴대폰(아직이면 "") } (전담 모드에서도 모든 반이 함께)
 // ============================================================
 import { councilDo, councilNow } from "./council";
-import { CMD, cmdOf, packRemote, pinOf, REMOTE_SEAT, REMOTE_WAIT, remoteOf, type RemoteSign } from "./game-proto";
+import { CMD, cmdOf, DECK, giveOf, labelOf, LABELS, packRemote, type Panel, PANELS, pinOf, REMOTE_SEAT, REMOTE_WAIT, type RemoteMore, remoteOf, type RemoteSign, SCENES, selOf, WHY } from "./game-proto";
 import { esc, icons, roster } from "./groups";
-import { onTick } from "./host";
+import { handNow, handTap, handTurn } from "./handin";
+import { bringToFront, deck, onTick } from "./host";
 import { qrSvg } from "./qr";
 import { joinPage, netReady } from "./race-config";
 import type { Room } from "./race-net";
-import { quickScore, quickUndo, teamList } from "./score";
+import { quickMany, quickScore, quickUndo, teamList } from "./score";
+import { computeStatus } from "./shell";
 import { storage } from "./storage";
 import { talkDo, talkNow } from "./talk";
+import { videoDo, videoNow } from "./youtube";
 
 const W = window as any, $ = (id: string) => document.getElementById(id), KEY = "sb.remote", SLEEP = 5 * 3600000;
 type View = "load" | "fail" | "pair" | "ask" | "on";
 let st = { code: "", uid: "" }, net: typeof import("./race-net") | null = null, room: Room | null = null, ticket = 0, failed = false, off: Array<() => void> = [];
-let ack = 0, ok = true, sentAs = "", seen = 0, drawn = "", hide = 0, line = true, asking = "", sent = 0;
+let ack = 0, ok = true, why = 0, acting = false, sentAs = "", seen = 0, drawn = "", hide = 0, line = true, asking = "", sent = 0;
+/** 넘길 자료의 상태 (host.ts 의 deck) · 여럿 고르기로 받아 둔 차례 */
+let slides = 0, picks: number[] = [];
 
 function load() { let s: any = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ } return { code: /^[A-Z2-9]{6}$/.test(s.code) ? s.code : "", uid: typeof s.uid === "string" ? s.uid : "" }; }
 const save = () => (st.code ? storage.setItem(KEY, JSON.stringify(st)) : storage.removeItem(KEY));
@@ -50,16 +57,18 @@ async function start() {
 /** 휴대폰에서 온 명령. 확인한 휴대폰의 것만, 한 번씩만 */
 function listen() {
   const x = paired() ? room?.run?.[st.uid]?.x : undefined; if (!x) return; const c = cmdOf(x, net!.now()); if (!c.seq || c.seq === ack) return;
-  ack = c.seq; ok = false; if (!c.late) try { ok = run(c.cmd, c.arg); } catch (e) { console.error("리모컨", e); } push(true);
+  ack = c.seq; ok = false; why = 0; const mine = ticket, end = (r: number | boolean) => { acting = false; ok = r === true; why = typeof r === "number" ? r : 0; if (mine !== ticket) return; push(true); [350, 1000].forEach((ms) => window.setTimeout(() => push(), ms)); }; // 창이 열리거나 방이 만들어지는 일은 조금 뒤에 한 번 더 알림
+  if (c.late) { end(false); return; } let r: Done = false; try { r = run(c.cmd, c.arg); } catch (e) { console.error("리모컨", e); }
+  if (r instanceof Promise) { acting = true; r.then(end, (e) => { console.error("리모컨", e); end(false); }); } else end(r);
 }
-/** 바뀐 것이 있을 때만 휴대폰에 알림 */
+/** 바뀐 것이 있을 때만 휴대폰에 알림. 일을 하는 중이면(acting) 끝난 뒤에 */
 function push(force = false) {
-  if (!room || !net || !line) return; const s = { r: 0, p: paired() ? ("go" as const) : ("wait" as const), ...(paired() ? packRemote(sign()) : { seed: REMOTE_WAIT }) }, as = JSON.stringify(s);
+  if (!room || !net || !line || acting) return; const s = { r: 0, p: paired() ? ("go" as const) : ("wait" as const), ...(paired() ? packRemote(sign()) : { seed: REMOTE_WAIT }) }, as = JSON.stringify(s);
   if (as === sentAs && !force) return; sentAs = as; sent++; void net.setState(st.code, s).catch(() => { sentAs = ""; });
 }
 function sign(): RemoteSign {
   const t = W.getTimerState(), k = talkNow();
-  return { ack, ok, timer: t.remaining > 0 ? { on: t.running, end: t.running ? net!.toServer(t.end) : 0, left: t.remaining } : null, pick: W.pickedNow(), teams: teamList().length, kids: roster().map((x) => x.n), noise: noiseOn(), talk: k && { ...k, end: k.on ? net!.toServer(k.end) : 0 }, council: councilNow() };
+  return { ack, ok, ...(why ? { why } : {}), more: more(), timer: t.remaining > 0 ? { on: t.running, end: t.running ? net!.toServer(t.end) : 0, left: t.remaining } : null, pick: W.pickedNow(), teams: teamList().length, kids: roster().map((x) => x.n), noise: noiseOn(), talk: k && { ...k, end: k.on ? net!.toServer(k.end) : 0 }, council: councilNow() };
 }
 
 // ---------------------------------------------------------------- 하는 일
@@ -69,22 +78,80 @@ function note(text: string, icon: string) {
   const b = $("remote-note"); if (!b) return; b.innerHTML = `<i data-lucide="${icon}"></i><b>${esc(text)}</b>`; icons(); b.hidden = false; b.classList.remove("is-in"); void b.offsetWidth; b.classList.add("is-in"); window.clearTimeout(hide); hide = window.setTimeout(() => { b.hidden = true; }, 2200);
 }
 /** 발표·회의 같은 큰 화면이 떠 있어도 그 위에 보이게. 창이 닫히면 원래대로 */
-const OVER = ["modal-picker-result", "floating-timer", "floating-noise-meter"], raise = (id: string) => $(id)?.classList.add("is-remote");
-function run(cmd: number, arg: number): boolean {
+const OVER = ["modal-picker-result", "floating-timer", "floating-noise-meter", "floating-score", "floating-handin", "floating-mood", "floating-popup-note", "modal-lunch", "modal-calendar", "modal-weather"], raise = (id: string) => $(id)?.classList.add("is-remote");
+/** 칠판에 보여 주려고 누른 것이면, 파워포인트 같은 다른 창 밑에 있어도 하루이음을 앞으로 */
+const front = () => { if (!document.hasFocus()) void bringToFront(); };
+
+/** 휴대폰에서 여닫는 창. 큰 화면 도구(SCENES)는 한 번에 하나만 */
+const visible = (id: string) => { const e = $(id); return !!e && !e.hidden && !e.classList.contains("hidden") && (!e.classList.contains("modal") || e.classList.contains("active")); };
+const float = (id: string, set: (on: boolean) => void) => ({ id, on: () => visible(id), set: (on: boolean) => { set(on); if (on) { raise(id); W.raiseFloating?.(id); } } });
+const modal = (id: string, open: () => void) => ({ id, on: () => visible(id), set: (on: boolean) => { if (on) { open(); raise(id); } else W.closeModal(id); } });
+const stage = (id: string) => ({ id, on: () => visible(id), set: (on: boolean) => (on ? W[id].open() : W[id].close()) });
+const PANEL: Record<Panel, { id: string; on: () => boolean; set: (on: boolean) => void }> = {
+  talk: stage("talk"), council: stage("council"), ox: stage("ox"), cho: stage("cho"), poll: stage("poll"), race: stage("race"), tug: stage("tug"),
+  score: float("floating-score", (on) => W.score.toggle(on)), handin: float("floating-handin", (on) => W.handin.toggle(on)), mood: float("floating-mood", (on) => W.mood.toggle(on)), note: float("floating-popup-note", (on) => { if (on !== visible("floating-popup-note")) W.togglePopupNote(); }),
+  morning: { id: "morning", on: () => W.morning.on(), set: (on) => (on ? W.morning.show() : W.morning.hide()) },
+  lunch: modal("modal-lunch", () => W.openLunchModal()), calendar: modal("modal-calendar", () => W.openCalendar()), weather: modal("modal-weather", () => W.openWeather()),
+};
+const big = () => SCENES.find((id) => visible(id));
+/** 큰 화면 도구에 지금 보이는 단추 (가려 놓은 창이 위에 있으면 그 안의 것만) */
+function buttons(id: string) {
+  const el = $(id)!, box = [...el.querySelectorAll<HTMLElement>(".ox-veil")].pop() ?? el, out: Array<{ b: HTMLButtonElement; label: number; main: boolean }> = [];
+  box.querySelectorAll<HTMLButtonElement>("button[data-do], button[data-split]").forEach((b) => { if (b.disabled || !b.getClientRects().length || b.matches(".rc-x, .rc-quit:not(.rc-end)")) return; const label = labelOf((b.querySelector("b") ?? b).textContent ?? ""); if (label >= 0 && !out.some((o) => o.label === label)) out.push({ b, label, main: b.matches(".is-main, .rc-go") }); });
+  return out.sort((a, b) => Number(b.main) - Number(a.main)).slice(0, 6);
+}
+const quitOf = (id: string) => [...$(id)!.querySelectorAll<HTMLElement>(".rc-quit:not(.tk-min):not(.rc-end)")].find((b) => b.getClientRects().length);
+const num = (id: string, sel: string) => ($(id)!.querySelector(sel)?.textContent?.match(/\d+/g) ?? []).map(Number);
+function scene(): RemoteMore["scene"] {
+  const id = big(); if (!id || id === "council" || (id === "talk" && talkNow())) return null; // 회의와 발표 무대는 따로 알림
+  const no = num(id, ".ox-no"), lobby = num(id, ".rc-lobby .rc-go small"), votes = id === "poll" ? W.poll.peek() : null, n = votes ? (votes.phase === "open" || votes.phase === "shut" ? [votes.cast, votes.voters.length] : lobby) : num(id, ".ox-count").length === 2 ? num(id, ".ox-count") : lobby;
+  return { kind: SCENES.indexOf(id), at: no[0] ?? 0, of: no[1] ?? 0, n: n[0] ?? 0, all: n[1] ?? 0, acts: buttons(id).map(({ label, main }) => ({ label, main })), out: quitOf(id) ? 2 : 1 };
+}
+function more(): RemoteMore {
+  const s = computeStatus(); return { alarm: visible("modal-alarm"), focus: document.body.classList.contains("sb-focus"), notice: W.getBoardMode() === "notice", bells: W.isBellEnabled(), video: videoNow(), rule: W.getActivityMode(), period: s.no ?? 0, until: s.until ?? 0, open: PANELS.flatMap((k, i) => (PANEL[k].on() ? [i] : [])), scene: scene(), deck: slides, hand: handNow(), team: W.pickedTeamNow() };
+}
+function openPanel(k: Panel): number | boolean {
+  const p = PANEL[k], now = big(); if (!p) return false; front(); if (p.on() && k !== "talk") return true;
+  if ((SCENES as readonly string[]).includes(k) && now && now !== k) { if (quitOf(now) || now === "council" || talkNow()) return WHY.BUSY; W[now].close(); } // 하던 놀이를 휴대폰에서 실수로 덮지 않게
+  p.set(true); return p.on();
+}
+const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v)}점`;
+
+type Done = number | boolean | Promise<number | boolean>;
+/** 되면 true, 안 되면 false 나 까닭(WHY) */
+function run(cmd: number, arg: number): Done {
   const t = () => W.getTimerState(), minus = arg % 2 === 1, id = Math.floor(arg / 2);
   switch (cmd) {
     case CMD.BELL: W.playAttentionBell(); note("주목!", "megaphone"); return true;
-    case CMD.TIMER: if (arg < 5 || arg > 7200) return false; W.resetTimer(); W.addTimerTime(arg); W.toggleTimer(); if (!timerOn()) W.toggleTimerPopup(); raise("floating-timer"); return true;
+    case CMD.TIMER: if (arg < 5 || arg > 7200) return false; W.resetTimer(); W.addTimerTime(arg); W.toggleTimer(); if (!timerOn()) W.toggleTimerPopup(); raise("floating-timer"); front(); return true;
     case CMD.RUN: if (!t().remaining) return false; if (t().running !== (arg === 1)) W.toggleTimer(); return true;
     case CMD.ADD: if (!t().remaining || arg > 3600) return false; W.addTimerTime(arg); return true;
     case CMD.OFF: W.resetTimer(); if (timerOn()) W.toggleTimerPopup(); return true;
-    case CMD.PICK: raise("modal-picker-result"); W.pickRandomNumber(); return W.pickedNow() > 0;
+    case CMD.SUB: if (t().remaining <= arg) return false; W.adjustTimerTime(-arg); return true;
+    case CMD.PICK: raise("modal-picker-result"); front(); W.pickRandomNumber(); return W.pickedNow() > 0;
+    case CMD.GROUP: raise("modal-picker-result"); front(); W.pickTeam(); return W.pickedTeamNow() > 0;
     case CMD.PICKED: W.closeModal("modal-picker-result"); return true;
     case CMD.TEAM: case CMD.KID: { const k = cmd === CMD.TEAM ? "g" : "p", name = quickScore(k, String(id), minus ? -1 : 1); if (!name) return false; note(`${name} ${minus ? "−1점" : "+1점"}`, minus ? "circle-minus" : "star"); return true; }
+    case CMD.SEL: { const s = selOf(arg); picks = s.first ? s.list : [...picks, ...s.list]; return true; }
+    case CMD.GIVE: {
+      const g = giveOf(arg), ids = picks; picks = []; if (!ids.length || ids.length % 100 !== g.n || !g.v) return WHY.AGAIN; const got = quickMany(g.who ? "p" : "g", ids.map(String), g.v); if (!got.length) return false;
+      note(`${got.length > 3 ? `${got.slice(0, 2).join(", ")} 외 ${got.length - 2}${g.who ? "명" : "모둠"}` : got.join(", ")} ${signed(g.v)}`, g.v < 0 ? "circle-minus" : "star"); return true;
+    }
     case CMD.UNDO: if (!quickUndo()) return false; note("방금 준 점수를 되돌렸어요", "undo-2"); return true;
     case CMD.STEP: return talkDo("step"); case CMD.TALK: return talkDo(arg === 1 ? "play" : "pause"); case CMD.MORE: return talkDo("more");
     case CMD.NEXT: return councilDo(true); case CMD.PREV: return councilDo(false);
-    case CMD.NOISE: if (noiseOn() !== (arg === 1)) void W.toggleNoiseMeter(); if (arg === 1) raise("floating-noise-meter"); return true;
+    case CMD.NOISE: if (noiseOn() !== (arg === 1)) void W.toggleNoiseMeter(); if (arg === 1) { raise("floating-noise-meter"); front(); } return true;
+    case CMD.OPEN: return openPanel(PANELS[arg]);
+    case CMD.SHUT: { const p = PANEL[PANELS[arg]]; if (!p) return false; if (p.on()) p.set(false); return true; }
+    case CMD.MODE: W.shell.setBoardMode(arg === 1 ? "notice" : "board"); front(); return true;
+    case CMD.FOCUS: W.shell.toggleFocus(arg === 1); front(); return true;
+    case CMD.RULE: if (arg > 3 || W.getActivityMode() < 0) return false; W.setActivityMode(arg); note(["0단계: 침묵", "1단계: 속삭임", "2단계: 대화", "3단계: 발표"][arg], ["volume-x", "message-square", "users", "megaphone"][arg]); return true;
+    case CMD.BELLS: if (W.isBellEnabled() !== (arg === 1)) W.shell.toggleBell(); note(arg === 1 ? "교시 종을 켰어요" : "교시 종을 껐어요", arg === 1 ? "bell-ring" : "bell-off"); return true;
+    case CMD.HUSH: if (!visible("modal-alarm")) return WHY.CHANGED; W.closeModal("modal-alarm"); return true;
+    case CMD.DECK: { const k = DECK[arg]; if (!k) return false; return deck.press(k).then(async (r) => { slides = await deck.state(); return r === "ok" ? true : r === "none" ? WHY.NO_DECK : false; }); }
+    case CMD.TAP: { const id = big(), b = id && LABELS[arg] ? buttons(id).find((x) => x.label === arg)?.b : undefined; if (!b) return WHY.CHANGED; front(); b.click(); return true; }
+    case CMD.EXIT: { const id = big(); if (!id) return WHY.CHANGED; const q = quitOf(id); if (q) q.click(); else W[id].close(); return true; }
+    case CMD.HAND: return handTap(arg); case CMD.HANDAT: return handTurn(arg === 1 ? 1 : -1); case CMD.VIDEO: return videoDo(arg === 1);
     default: return false;
   }
 }
@@ -92,7 +159,7 @@ function run(cmd: number, arg: number): boolean {
 // ---------------------------------------------------------------- 창
 const now = (): View => (failed ? "fail" : !room ? "load" : paired() ? "on" : guest() && pin() ? "ask" : "pair");
 const pin = () => pinOf(room?.p?.[guest()]?.c);
-const DOES: Array<[string, string]> = [["megaphone", "주목 종"], ["timer", "타이머"], ["dices", "번호 뽑기"], ["trophy", "모둠·개인 점수"], ["presentation", "발표 넘기기"], ["gavel", "회의 넘기기"], ["audio-lines", "소음 측정"]];
+const DOES: Array<[string, string]> = [["presentation", "발표 자료 넘기기"], ["megaphone", "주목 종"], ["timer", "타이머"], ["dices", "번호·모둠 뽑기"], ["trophy", "점수 주기"], ["inbox", "제출물 확인"], ["circle-question-mark", "퀴즈와 놀이 진행"], ["gavel", "발표·회의 넘기기"], ["utensils", "급식·일정 띄우기"], ["volume-x", "학습 약속"]];
 const PHONE = (inner: string, cls = "") => `<div class="rm-phone ${cls}" aria-hidden="true"><i></i>${inner}</div>`;
 function render() {
   const box = $("remote-main"); if (!box || !shown()) return; const v = now(), key = `${v}/${v === "ask" ? pin() : v === "on" ? `${awake()}${line}` : v === "pair" ? st.code : ""}`; if (key === drawn) return; asking = v === "ask" ? guest() : ""; const had = box.contains(document.activeElement); drawn = key;
@@ -116,8 +183,8 @@ export function initRemote() {
   // 연결하지 않고 창을 닫으면 방도 닫음 (아무도 보지 않는 QR 을 남기지 않게)
   let was = false; new MutationObserver(() => { const on = shown(); if (was && !on && !st.uid) forget(); was = on; }).observe(m, { attributes: true, attributeFilter: ["class"] });
   for (const id of OVER) { const e = $(id); if (e) new MutationObserver(() => { if (e.classList.contains("is-remote") && (id.startsWith("modal") ? !e.classList.contains("active") : e.classList.contains("hidden"))) e.classList.remove("is-remote"); }).observe(e, { attributes: true, attributeFilter: ["class"] }); }
-  onTick(() => { if (!off.length) return; if (awake()) seen = Date.now(); else if (st.uid && !shown() && Date.now() - seen > SLEEP) { drop(); net?.rest(); return; } push(); });
+  onTick(() => { if (!off.length) return; if (awake()) void deck.state().then((v) => { slides = v; }); if (awake()) seen = Date.now(); else if (st.uid && !shown() && Date.now() - seen > SLEEP) { drop(); net?.rest(); return; } push(); });
   if (st.code && st.uid) window.setTimeout(() => { if (!off.length) void start(); }, 2500);
 }
-declare global { interface Window { remote: { open: typeof openRemote; forget: () => void; peek: () => unknown } } }
-window.remote = { open: openRemote, forget, peek: () => ({ ...st, view: now(), pin: pin(), awake: awake(), ack, ok, sent, live: off.length > 0 }) };
+declare global { interface Window { remote: { open: typeof openRemote; forget: () => void; peek: () => unknown; deck: typeof deck } } }
+window.remote = { open: openRemote, forget, deck, peek: () => ({ ...st, view: now(), pin: pin(), awake: awake(), ack, ok, sent, live: off.length > 0 }) };

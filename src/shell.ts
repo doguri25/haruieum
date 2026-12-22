@@ -40,7 +40,8 @@ export function lessonNow(now = new Date()): { name: string; end: number } | nul
   if (!computeStatus(now).live) return null; const t = now.getHours() * 60 + now.getMinutes(), s = readSlots().find((x) => x.subject && t >= x.start && t < x.end); return s ? { name: s.name, end: s.end } : null;
 }
 
-interface Status { badge: string; title: string; sub: string; progress: number; live: boolean }
+/** no: 지금 교시(1~), 20 점심, 21 쉬는 시간, 22 수업 전 · until: 끝나는 때(0시부터 분). 휴대폰 리모컨이 씀 (3.16.0) */
+interface Status { badge: string; title: string; sub: string; progress: number; live: boolean; no?: number; until?: number }
 const label = (s: Slot) => (s.name === "점심" ? "점심시간" : `${s.name}${s.subject ? " " + s.subject : ""}`);
 
 export function computeStatus(now = new Date()): Status {
@@ -64,7 +65,7 @@ export function computeStatus(now = new Date()): Status {
       title: label(cur),
       sub: left > 0 ? `${cur.endStr}까지 ${left}분` : "곧 끝나요",
       progress: Math.min(1, Math.max(0, (t - cur.start) / span)),
-      live: true,
+      live: true, no: cur.name === "점심" ? 20 : parseInt(cur.name) || 0, until: cur.end,
     };
   }
   const next = slots.find((s) => s.start > t);
@@ -72,11 +73,11 @@ export function computeStatus(now = new Date()): Status {
   if (next && prev) {
     const left = Math.ceil(next.start - t);
     const span = Math.max(1, next.start - prev.end);
-    return { badge: "쉬는 시간", title: "쉬는 시간", sub: `${label(next)} · ${left}분 뒤`, progress: Math.min(1, Math.max(0, (t - prev.end) / span)), live: true };
+    return { badge: "쉬는 시간", title: "쉬는 시간", sub: `${label(next)} · ${left}분 뒤`, progress: Math.min(1, Math.max(0, (t - prev.end) / span)), live: true, no: 21, until: next.start };
   }
   if (next) {
     const left = Math.ceil(next.start - t);
-    return { badge: "수업 전", title: "수업 전", sub: left <= 60 ? `${label(next)} · ${left}분 뒤` : `${label(next)} · ${next.startStr} 시작`, progress: 0, live: false };
+    return { badge: "수업 전", title: "수업 전", sub: left <= 60 ? `${label(next)} · ${left}분 뒤` : `${label(next)} · ${next.startStr} 시작`, progress: 0, live: false, no: 22, until: next.start };
   }
   return { badge: "방과 후", title: "오늘 수업 끝", sub: "오늘도 수고하셨어요", progress: 1, live: false };
 }
