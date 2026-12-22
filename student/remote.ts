@@ -168,7 +168,7 @@ function board(s: RemoteSign) {
 
 /** 지금 교시와 남은 분. 칠판과 휴대폰의 시계가 같은 나라에 있다고 보고 분만 셈 */
 function when(m: RemoteMore | null) {
-  if (!m?.period) return ["하루이음 리모컨", ""]; const d = new Date(net.now()), left = m.until - d.getHours() * 60 - d.getMinutes(), p = m.period, ok = left >= 0 && left < 600;
+  if (!m?.period) return ["하루이음 리모컨", ""]; const d = new Date(net.now()), left = m.until - d.getHours() * 60 - d.getMinutes(), p = m.period, ok = left >= 0 && left <= 180; // 터무니없이 크면 칠판의 시계가 어긋난 것 (3.16.0 칠판) → 적지 않음
   return p === 20 ? ["점심시간", ok ? `${left}분 남음` : ""] : p === 21 ? ["쉬는 시간", ok ? `${left}분 남음` : ""] : p === 22 ? ["수업 전", ok && left <= 90 ? `${left}분 뒤 시작` : ""] : [`${p}교시`, ok ? `${left}분 남음` : ""];
 }
 function tick() {

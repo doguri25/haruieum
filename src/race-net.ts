@@ -8,7 +8,7 @@
 // ============================================================
 import { initializeApp } from "firebase/app";
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, inMemoryPersistence, signInAnonymously } from "firebase/auth";
-import { child, connectDatabaseEmulator, type Database, type DatabaseReference, get, getDatabase, goOffline, goOnline, onDisconnect, onValue, ref, remove, set, update } from "firebase/database";
+import { child, connectDatabaseEmulator, type Database, type DatabaseReference, get, getDatabase, goOffline, goOnline, onDisconnect, onValue, ref, remove, serverTimestamp, set, update } from "firebase/database";
 import { emulated, FIREBASE } from "./race-config";
 
 export interface RoomState { r: number; p: "wait" | "go" | "end"; seed?: number; go?: number; b?: Record<string, number> }
@@ -44,8 +44,8 @@ const room = (code: string): DatabaseReference => ref(db, `rooms/${code}`);
 export async function openRoom(nums: number[], seed?: number): Promise<string> {
   await within(connect());
   const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => ABC[v % ABC.length]).join("");
-  const made = set(room(code), { host: uid, at: now() - 2000, nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait", ...(seed === undefined ? {} : { seed }) } });
-  try { await within(made); } catch (e) { void remove(room(code)).catch(() => undefined); throw e; } return code; // 3.16.0: 끊긴 채 만든 방이 이어진 뒤에 주인 없이 남지 않게
+  const made = set(room(code), { host: uid, at: serverTimestamp(), nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait", ...(seed === undefined ? {} : { seed }) } });
+  try { await within(made); } catch (e) { void remove(room(code)).catch(() => undefined); throw e; } return code; // 3.16.1: 만든 때는 서버가 적음 (전에는 교실 컴퓨터의 시계가 2초만 빨라도 켜고 나서 첫 방이 규칙에 막혔음). 3.16.0: 끊긴 채 만든 방이 이어진 뒤에 주인 없이 남지 않게
 }
 export function watchRoom(code: string, cb: (r: Room | null) => void) { rooms++; let on = true; const off = onValue(room(code), (s) => cb(s.val()), () => cb(null)); return () => { if (on) { on = false; rooms--; } off(); }; }
 /** 쓰는 방이 하나도 없으면 인터넷 연결을 놓음 (무료 요금제는 한꺼번에 이어질 수 있는 기기 수가 정해져 있음). 다음 connect 때 다시 이음 */

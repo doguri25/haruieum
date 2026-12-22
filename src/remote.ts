@@ -107,8 +107,10 @@ function scene(): RemoteMore["scene"] {
   const no = num(id, ".ox-no"), lobby = num(id, ".rc-lobby .rc-go small"), votes = id === "poll" ? W.poll.peek() : null, n = votes ? (votes.phase === "open" || votes.phase === "shut" ? [votes.cast, votes.voters.length] : lobby) : num(id, ".ox-count").length === 2 ? num(id, ".ox-count") : lobby;
   return { kind: SCENES.indexOf(id), at: no[0] ?? 0, of: no[1] ?? 0, n: n[0] ?? 0, all: n[1] ?? 0, acts: buttons(id).map(({ label, main }) => ({ label, main })), out: quitOf(id) ? 2 : 1 };
 }
+/** 교시가 끝나는 때(0시부터 분)를 진짜 시각으로 (3.16.1). 교실 컴퓨터의 시계가 몇 분 빠르거나 늦어도 휴대폰의 남은 시간이 칠판과 같게 */
+function realEnd(m: number) { if (!m || !net) return m; const d = new Date(); d.setHours(0, m, 0, 0); const e = new Date(net.toServer(d.getTime())); return e.getHours() * 60 + e.getMinutes(); }
 function more(): RemoteMore {
-  const s = computeStatus(); return { alarm: visible("modal-alarm"), focus: document.body.classList.contains("sb-focus"), notice: W.getBoardMode() === "notice", bells: W.isBellEnabled(), video: videoNow(), rule: W.getActivityMode(), period: s.no ?? 0, until: s.until ?? 0, open: PANELS.flatMap((k, i) => (PANEL[k].on() ? [i] : [])), scene: scene(), deck: slides, hand: handNow(), team: W.pickedTeamNow() };
+  const s = computeStatus(); return { alarm: visible("modal-alarm"), focus: document.body.classList.contains("sb-focus"), notice: W.getBoardMode() === "notice", bells: W.isBellEnabled(), video: videoNow(), rule: W.getActivityMode(), period: s.no ?? 0, until: realEnd(s.until ?? 0), open: PANELS.flatMap((k, i) => (PANEL[k].on() ? [i] : [])), scene: scene(), deck: slides, hand: handNow(), team: W.pickedTeamNow() };
 }
 function openPanel(k: Panel): number | boolean {
   const p = PANEL[k], now = big(); if (!p) return false; front(); if (p.on() && k !== "talk") return true;
