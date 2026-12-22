@@ -27,7 +27,7 @@ function load(): Save {
 /** 다른 화면(학급 회의)이 맡긴 투표: 끝나면 표 수를 돌려줌 */
 let back: ((votes: number[] | null) => void) | null = null, /** 마감한 뒤 준비 화면으로 간 회의 투표의 표 */ told: number[] | null = null, mode0: Save["mode"] = "phone";
 type Phase = "setup" | "lobby" | "open" | "shut";
-let g: Stage, ui: HTMLElement, room: GameRoom, st: Save, phase: Phase = "setup", ask: Ask, voters: Kid[] = [], picks = new Map<number, number>(), hands: number[] = [], round = 0, sure = "", shutAt = 0;
+let g: Stage, ui: HTMLElement, room: GameRoom, st: Save, phase: Phase = "setup", ask: Ask, voters: Kid[] = [], picks = new Map<number, number>(), seats = new Map<string, number>(), hands: number[] = [], round = 0, sure = "", shutAt = 0;
 const wall = () => st.mode === "wall", cur = () => st.list.find((q) => q.id === st.cur)!, save = () => storage.setItem(KEY, JSON.stringify(st));
 const go = (p: Phase) => { phase = p; g.phase = p; };
 /** 학생 기기에도 글이 있는 보기 묶음이면 그 번호, 아니면 0 */
@@ -57,7 +57,7 @@ function typed(e: Event) {
 const sign = (stage: "wait" | "open" | "shut") => packPoll({ stage, kind: kindOf(ask), multi: ask.multi, n: ask.o.length });
 function signal() { if (!wall() && room.code) void room.send({ r: round, p: "go", seed: sign(phase === "open" ? "open" : "shut"), go: 0, b: Object.fromEntries(voters.map((v) => [v.n, 1])) }).catch(() => undefined); }
 function begin() {
-  const q = cur(); ask = { ...q, t: q.t.trim(), o: [...q.o] }; st.list = [q, ...st.list.filter((x) => x !== q)].slice(0, KEEP); save(); picks = new Map(); hands = ask.o.map(() => 0); voters = wall() ? [] : room.joined(); if (!wall()) round = room.next(); go("open"); signal(); play([[784, 0, 0.12], [1047, 0.12, 0.2]]);
+  const q = cur(); ask = { ...q, t: q.t.trim(), o: [...q.o] }; st.list = [q, ...st.list.filter((x) => x !== q)].slice(0, KEEP); save(); picks = new Map(); seats = new Map(); hands = ask.o.map(() => 0); voters = wall() ? [] : room.joined(); if (!wall()) round = room.next(); go("open"); signal(); play([[784, 0, 0.12], [1047, 0.12, 0.2]]);
   ui.innerHTML = `<div class="rc-sheet pl-live"><div class="pl-top">${quitButton("setup", "그만하기")}<span class="pl-say" role="status"></span>${wall() ? "" : `<span class="pl-code">방 번호 <b>${room.code.slice(0, 3)} ${room.code.slice(3)}</b></span>`}</div>
     <h2 class="pl-q">${esc(ask.t || "골라 주세요")}</h2>
     <ol class="pl-bars" style="--k:${ask.o.length}">${ask.o.map((_, i) => `<li data-i="${i}"><div class="pl-name">${badge(i)}<b>${esc(word(ask, i))}</b><em hidden><i data-lucide="crown"></i>가장 많아요</em></div><div class="pl-row">${wall() ? `<button type="button" class="pl-step" data-hand="-${i}" aria-label="${esc(word(ask, i))} 한 명 빼기"><i data-lucide="minus"></i></button>` : ""}<div class="pl-track"><i style="background:${POLL_COLOR[i]}"></i><span class="pl-val"></span></div>${wall() ? `<button type="button" class="pl-step is-plus" data-hand="+${i}" aria-label="${esc(word(ask, i))} 한 명 더하기"><i data-lucide="plus"></i></button>` : ""}</div><p class="pl-who"></p></li>`).join("")}</ol><div class="pl-acts"></div></div>`;
@@ -85,6 +85,7 @@ function count() {
 function absorb() {
   if (wall() || (phase !== "open" && !(phase === "shut" && Date.now() - shutAt < 1000))) return;
   const late = phase === "open" ? room.joined().filter((k) => !voters.some((v) => v.n === k.n)) : []; if (late.length) { voters = [...voters, ...late].sort((a, b) => a.n - b.n); signal(); }
+  for (const j of room.joined()) { const was = seats.get(j.uid!); if (was && was !== j.n) picks.delete(was); seats.set(j.uid!, j.n); } // 번호를 바꿔 앉은 기기는 앞 번호의 표를 뺌 (3.16.0)
   for (const j of room.joined()) { const r = room.data?.run?.[j.uid!]; if (r && r.r === round) picks.set(j.n, pickOf(r.x, { multi: ask.multi, n: ask.o.length })); } count();
 }
 function shut() { if (phase !== "open") return; go("shut"); told = null; shutAt = Date.now(); signal(); play([[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.4]]); acts(); count(); }

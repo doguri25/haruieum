@@ -25,7 +25,7 @@ interface Save { n: number; box: string[]; now: Meet | null; log: Past[] }
 const STEPS = ["여는 말", "지난 약속", "안건", "의견", "투표", "결정", "정리"], KEPT = ["잘 지켰어요", "조금 지켰어요", "더 노력해요"], UNTIL = ["이번 주까지", "다음 회의까지", "학기 끝까지"];
 const HINTS = ["쉬는 시간을 안전하게 보내려면?", "청소를 공평하게 나누려면?", "자리는 어떻게 바꿀까요?", "학급 놀이로 무엇을 할까요?", "급식 순서는 어떻게 정할까요?", "우리 반 규칙을 하나 더한다면?"];
 const YES = "찬성", NO = "반대";
-let g: Stage, ui: HTMLElement, st: Save, role: "" | "chair" | "clerk" = "", over: Past | null = null, busy = false, left = 0, sure = "";
+let g: Stage, ui: HTMLElement, st: Save, role: "" | "chair" | "clerk" = "", over: Past | null = null, busy = false, left = 0, until = 0, sure = "";
 
 const num = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d), text = (v: unknown, n = 120) => String(v ?? "").slice(0, n), arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? v : []);
 const ideas = (v: unknown): Idea[] => arr<Idea>(v).filter(Boolean).map((x) => ({ t: text(x.t), n: Math.max(0, num(x.n)) })).slice(0, IDEAS);
@@ -169,7 +169,7 @@ function act(b: HTMLElement) {
   switch (d.do) {
     case "close": g.close(); return; case "norole": role = ""; draw(); return; case "prev": to(x.at - 1); return; case "next": forward(); return;
     case "keep": st.box = [x.topic.trim(), ...st.box.filter((t) => t !== x.topic.trim())].slice(0, 12); x.topic = ""; save(); draw(); ui.querySelector<HTMLElement>(".cn-topic")?.focus(); return;
-    case "addidea": { const ok = add(); save(); if (ok) { play([[784, 0, 0.09]]); draw(); } ui.querySelector<HTMLElement>(".cn-new")?.focus(); return; } case "talk": left = left ? 0 : TALK; talk(); return;
+    case "addidea": { const ok = add(); save(); if (ok) { play([[784, 0, 0.09]]); draw(); } ui.querySelector<HTMLElement>(".cn-new")?.focus(); return; } case "talk": left = left ? 0 : TALK; until = Date.now() + TALK * 1000; talk(); return;
     case "multi": x.multi = !x.multi; save(); draw(); ui.querySelector<HTMLElement>('[data-do="multi"]')?.focus(); return; case "zero": x.ideas.forEach((v) => (v.n = 0)); delete x.kept["-"]; save(); tally(); return; case "qr": ask(); return;
     case "wipe": void askConfirm("지금까지 적은 안건과 의견이 지워져요. 지난 회의록은 그대로 남아요.", { title: "이 회의를 그만둘까요?", ok: "그만두기", danger: true }).then((yes) => { if (!yes || !g.isOpen || over) return; st.now = fresh(); role = ""; save(); draw(); }); return;
   }
@@ -200,7 +200,7 @@ export function initCouncil() {
     open: () => { st = load(); over = null; role = ""; sure = ""; left = 0; busy = false; if (!st.now) st.now = fresh(); draw(); focus(); },
     close: () => { if (!over && st.now) { add(); if (!began()) st.now = null; save(); } left = 0; },
   }); ui = g.ui; st = load(); ui.addEventListener("input", typed);
-  onTick(() => { if (!g.isOpen || !left) return; left--; talk(); if (!left) play([[1047, 0, 0.5], [1319, 0.3, 0.6]]); });
+  onTick(() => { if (!g.isOpen || !left) return; left = Math.max(0, Math.ceil((until - Date.now()) / 1000)); talk(); if (!left) play([[1047, 0, 0.5], [1319, 0.3, 0.6]]); });
 }
 declare global { interface Window { council: { open: typeof openCouncil; close: () => void; next: () => void; prev: () => void; peek: () => unknown } } }
 window.council = { open: openCouncil, close: () => g.close(), next: () => void councilDo(true), prev: () => void councilDo(false), peek: () => ({ open: g.isOpen, busy, at: st.now?.at ?? 0, over: !!over, now: st.now, log: st.log, box: st.box, n: st.n }) };

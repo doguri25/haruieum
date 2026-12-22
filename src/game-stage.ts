@@ -11,6 +11,9 @@ export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 /** 알람 창이 떠 있음 */
 export const held = () => !!document.getElementById("modal-alarm")?.classList.contains("active");
 
+/** 휴대폰에서 띄운 창(뽑기·급식…)이 놀이 위에 있으면 Esc 는 그 창부터 닫음 (3.16.0) */
+export const peel = (e: KeyboardEvent) => { const top = e.key === "Escape" ? document.querySelector(".modal.active.is-remote") : null; if (!top) return false; e.preventDefault(); e.stopPropagation(); W.closeModal(top.id); return true; };
+
 export interface Hooks {
   draw(dt: number): void;
   /** 준비 화면처럼 그림이 가려져 있으면 true */
@@ -42,7 +45,7 @@ export class Stage {
     this.ui.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (b && !(b as HTMLButtonElement).disabled) on.act(b); });
     el.addEventListener("contextmenu", (e) => { if (!(e.target as HTMLElement).closest("input, textarea")) e.preventDefault(); });
     document.addEventListener("keydown", (e) => {
-      if (!this.isOpen) return; if (held()) { hush(e, el); return; }
+      if (!this.isOpen) return; if (held()) { hush(e, el); return; } if (peel(e)) return;
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); on.esc(); return; }
       if (on.key?.(e)) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.key === "Tab") { const f = [...this.ui.querySelectorAll<HTMLElement>("button:not([disabled]):not([tabindex]), input, textarea")].filter((x) => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement as HTMLElement), j = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i === f.length - 1 ? 0 : i + 1; e.preventDefault(); f[j].focus(); }

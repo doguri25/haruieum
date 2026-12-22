@@ -157,5 +157,6 @@ function frame() {
 addEventListener("resize", () => { if (race) resize(); });
 addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => { if (race && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) steer(e.key === "ArrowLeft" ? 0 : 1); } });
-const go = () => { const k = net.cleanCode(decodeURIComponent(location.hash.slice(1))); if (k.length === 6) void enter(k); else askCode(); };
+const hashCode = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
+const go = () => { const k = net.cleanCode(hashCode()); if (k.length === 6) void enter(k); else askCode(); };
 addEventListener("hashchange", go); void document.fonts?.load("40px Jua", "출발!번초등0123456789").catch(() => undefined); go();

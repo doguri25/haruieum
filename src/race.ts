@@ -7,7 +7,7 @@
 //  - QR 대기실은 game-room.ts (OX 퀴즈·줄다리기와 함께 씀)
 //  - 저장: "sb.race" { mode, per, power, c:{번호:캐릭터}, off:[쉬는 번호] }. 순위는 저장하지 않음
 // ============================================================
-import { hush } from "./game-stage";
+import { hush, peel } from "./game-stage";
 import { everyone as kids, GameRoom, type Kid, plain, quitButton } from "./game-room";
 import { esc, icons } from "./groups";
 import { BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, putChar, putItem, star, tallLabel } from "./race-art";
@@ -127,10 +127,10 @@ async function startNet() {
 }
 /** 학생들이 보낸 위치를 받아 둠. 그 사이는 drawNet 이 빠르기로 이어 그림 */
 function absorb() {
-  runners.forEach((r, i) => { const m = room.data?.run?.[r.uid!], g = got[i], s = seen[i]; if (!m || m.r !== room.data!.s.r) return; if (m.x !== g.x || m.k !== g.k) g.at = performance.now(); g.x = m.x; g.k = m.k; g.w = m.w; if (m.t && !s.time) { s.time = Math.max(FASTEST, m.t); s.x = 1; } });
+  runners.forEach((r, i) => { const m = room.data?.run?.[r.uid!], g = got[i], s = seen[i]; if (!m || m.r !== room.data!.s.r) return; if (m.x !== g.x || m.k !== g.k) g.at = performance.now(); g.x = m.x; g.k = m.k; g.w = m.w; if (m.t && !s.time && (room.net!.now() - goAt) / 1000 > Math.max(FASTEST, m.t) - 3) { s.time = Math.max(FASTEST, m.t); s.x = 1; } });
   const end = ui.querySelector<HTMLElement>(".rc-end"); if (end && seen.some((s) => s.time)) end.hidden = false;
 }
-/** 다 피하고 별을 모두 먹어도 이보다 빠를 수 없음 (손본 기록 막기) */
+/** 다 피하고 별을 모두 먹어도 이보다 빠를 수 없음 (손본 기록 막기). 실제로 흐른 시간보다 빠른 기록도 받지 않음 (3.16.0) */
 const FASTEST = 25, LIMIT = 75;
 const netOrder = () => seen.map((_, i) => i).filter((i) => seen[i].time).sort((a, b) => seen[a].time - seen[b].time);
 function drawNet(dt: number) {
@@ -319,7 +319,7 @@ export function initRace() {
   ui.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b || (b as HTMLButtonElement).disabled) return; if (b.classList.contains("rc-dir")) { if (e.detail === 0) tapDir(b); return; } act(b); });
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("keydown", (e) => {
-    if (!isOpen) return; if (held()) { hush(e, el); return; }
+    if (!isOpen) return; if (held()) { hush(e, el); return; } if (peel(e)) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (phase === "setup" || phase === "result") close(); else if (phase === "net") toLobby(); else { room.drop(); setup(); resize(); } return; }
     if (phase === "dash" && /^[1-4]$/.test(e.key) && !e.repeat) { e.preventDefault(); tap(Number(e.key) - 1); }
     if (phase === "dash" && dash?.players.length === 1 && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); tap(0, e.key === "ArrowLeft" ? 0 : 1); }

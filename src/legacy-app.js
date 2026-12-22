@@ -81,7 +81,7 @@ export function startLegacyApp() {
         { const v = readJson('smartBoardToolVisibility', null); if (v && typeof v === 'object') toolVisibility = v; }
         let studentNames = readJson('smartBoardStudentNames', []); studentNames = Array.from({ length: 35 }, (_, i) => String((Array.isArray(studentNames) && studentNames[i]) || ''));
         let savedBoards = readJson('smartBoardSavedData', []); savedBoards = Array.isArray(savedBoards) ? savedBoards.filter(x => x && typeof x === 'object') : [];
-        let globalVolume = storage.getItem('smartBoardVolume') !== null ? parseFloat(storage.getItem('smartBoardVolume')) : 0.5; globalVolume = Number.isFinite(globalVolume) ? Math.min(1, Math.max(0, globalVolume)) : 0.5; let maxPickerNum = 25; try { if(storage.getItem('smartBoardMaxPicker')) maxPickerNum = Math.min(35, Math.max(1, parseInt(storage.getItem('smartBoardMaxPicker')) || 25)); } catch(e){}
+        let globalVolume = storage.getItem('smartBoardVolume') !== null ? parseFloat(storage.getItem('smartBoardVolume')) : 0.5; globalVolume = Number.isFinite(globalVolume) ? Math.min(1, Math.max(0, globalVolume)) : 0.5; let maxPickerNum = 25; try { if(storage.getItem('smartBoardMaxPicker')) maxPickerNum = Math.min(99, Math.max(1, parseInt(storage.getItem('smartBoardMaxPicker')) || 25)); } catch(e){}
         let timetablePos = storage.getItem('smartBoardTimetablePos') || 'left';
         let tempTimetablePos = timetablePos;
         // 3.0.0: 도구는 아래쪽 Dock 이 기본 ('top' 이면 상단 바 아래)
@@ -1385,7 +1385,7 @@ export function startLegacyApp() {
 
         function saveToolSettings() { 
             const mx = document.getElementById('input-max-picker'); 
-            if(mx) maxPickerNum = parseInt(mx.value) || 25; 
+            if(mx) maxPickerNum = Math.min(99, Math.max(1, parseInt(mx.value) || 25)); // 3.16.0: 아주 큰 수를 넣으면 다시 켰을 때 학급 도구가 열리지 않았음
             storage.setItem('smartBoardMaxPicker', maxPickerNum); 
             
             timetablePos = tempTimetablePos;
@@ -1511,7 +1511,7 @@ export function startLegacyApp() {
             if (day === new Date().getDay() && i in dailyOverride.overrides) { delete dailyOverride.overrides[i]; storage.setItem('smartBoardDailyOverride', JSON.stringify(dailyOverride)); } renderTimetable();
         }
         function setStudentNames(list) { studentNames = Array.from({ length: 35 }, (_, i) => String(list[i] ?? '').trim()); storage.setItem('smartBoardStudentNames', JSON.stringify(studentNames)); rosterChanged(); }
-        function setMaxPicker(n) { maxPickerNum = n; storage.setItem('smartBoardMaxPicker', n); rosterChanged(); }
+        function setMaxPicker(n) { maxPickerNum = Math.min(99, Math.max(1, n)); storage.setItem('smartBoardMaxPicker', maxPickerNum); rosterChanged(); }
         const rosterChanged = () => document.dispatchEvent(new CustomEvent('sb:roster'));
         function clearPicked() { picked = {}; storage.setItem('smartBoardPicked', '{}'); }
         function renderPicker() {

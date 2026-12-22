@@ -141,7 +141,7 @@ function showToast(msg: string) {
     el.style.cssText = "position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:9999;background:#b91c1c;color:#fff;padding:.75rem 1.25rem;border-radius:1rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:80vw;";
     document.body.appendChild(el);
   }
-  el.textContent = msg;
+  const was = el.style.display === "block" ? el.textContent ?? "" : ""; el.style.whiteSpace = "pre-line"; el.textContent = !was || was.includes(msg) ? was || msg : `${was}\n${msg}`; // 3.16.0: 잇달아 온 알림이 앞 글을 덮지 않게
   el.style.display = "block";
   window.clearTimeout((el as any)._t);
   (el as any)._t = window.setTimeout(() => { el!.style.display = "none"; }, 6000);
@@ -208,7 +208,7 @@ async function boot() {
   try { initWidgets(); } catch (e) { console.error("첫 화면 위젯 준비 실패:", e); }
   // 3.4.0 모둠·자리, 점수판, 당번·D-day 위젯 · 3.5.0 달리기 · 3.8.0 OX 퀴즈, 줄다리기
   for (const init of [initGroups, initScore, initDuty, initHandin, initGoal, initMood, initMorning, initStudent, initRace, initOX, initTug, initPoll, initCho, initTalk, initCouncil, initClasses, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
-  initFloatingPanels();
+  try { initFloatingPanels(); } catch (e) { console.error("떠 있는 창 준비 실패:", e); }
   initFit();            // Dock 너비 맞춤
   initMotion();         // 열고 닫는 효과·클릭 효과
   initUpdater();        // 자동 업데이트 확인

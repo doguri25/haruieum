@@ -117,7 +117,8 @@ export function parseRosters(text: string): { map: Map<string, string[]>; bad: n
     const col = head ? head.findIndex((x) => TITLE.test(x)) : -1, at = nameAt(cells), name = (col >= 0 ? raw[col] ?? "" : at >= 0 ? cells[at] : "").slice(0, 12); if (!name) { bad++; continue; }
     const rest = col >= 0 ? raw.filter((x, i) => i !== col && x && HEAD.test(head![i] ?? "")) : cells.filter((_, i) => i !== at), whole = rest.findIndex((x) => code(x)), nums = rest.filter((_, i) => i !== whole).map((x) => Number(x.match(/^\s*(\d{1,2})\s*(학년|반|번)?\s*$/)?.[1])).filter((x) => x > 0);
     let cls = whole >= 0 ? code(rest[whole]) : "", n = 0;
-    if (cls) n = nums[0] ?? 0; else if (nums.length >= 3) { cls = `${nums[0]}-${nums[1]}`; n = nums[2]; } else if (nums.length === 2) { cls = `${nums[0]}반`; n = nums[1]; } else { bad++; continue; }
+    const by = (re: RegExp) => Number((head ? raw[head.findIndex((x) => re.test(x))] : "")?.match(/^\s*(\d{1,2})/)?.[1] ?? 0), g = by(/^학년$/), k = by(/^(반|학반|학급)$/), no = by(/번호$/); // 제목 줄이 있으면 차례가 어떻든 그 칸에서
+    if (cls) n = no || (nums[0] ?? 0); else if (g && k) { cls = `${g}-${k}`; n = no; } else if (nums.length >= 3) { cls = `${nums[0]}-${nums[1]}`; n = nums[2]; } else if (nums.length === 2) { cls = `${nums[0]}반`; n = nums[1]; } else { bad++; continue; }
     const list = map.get(cls) ?? map.set(cls, Array(SEATS).fill("")).get(cls)!; if (!n) n = list.findIndex((x) => !x) + 1; if (n < 1 || n > SEATS) { bad++; continue; } list[n - 1] = name;
   }
   return { map, bad };

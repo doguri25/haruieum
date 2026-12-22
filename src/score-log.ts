@@ -29,7 +29,7 @@ export function loadWhys(): Whys {
   return { plus: list("plus"), minus: list("minus") };
 }
 export const saveWhys = (w: Whys) => storage.setItem(WHY, JSON.stringify(w));
-export function loadLog(): Entry[] { const s = read(LOG); return (Array.isArray(s) ? s : []).filter((e) => e && Number.isFinite(e.t) && Array.isArray(e.ids) && ["g", "p", "x"].includes(e.k)) as Entry[]; }
+export function loadLog(): Entry[] { const s = read(LOG); return (Array.isArray(s) ? s : []).filter((e) => e && Number.isFinite(e.t) && Array.isArray(e.ids) && ["g", "p", "x"].includes(e.k)).map((e) => (e.i && !/^[a-z0-9-]+$/.test(e.i) ? { ...e, i: "star" } : e)) as Entry[]; }
 export const saveLog = (l: Entry[]) => (l.length ? storage.setItem(LOG, JSON.stringify(l)) : storage.removeItem(LOG));
 export const trimmed = (l: Entry[]) => (l.length > KEEP ? l.slice(l.length - KEEP) : l);
 
