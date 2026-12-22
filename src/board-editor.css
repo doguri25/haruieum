@@ -28,7 +28,7 @@
 #notepad-editor .ProseMirror p { margin: 0; }
 #notepad-editor .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: #94a3b8;
+  color: rgb(var(--sk-text-5));
   float: left;
   height: 0;
   pointer-events: none;

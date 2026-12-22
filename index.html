@@ -412,7 +412,7 @@
 
     <!-- 학습 약속 (떠 있는 위젯) -->
     <div id="btn-tool-activity" class="absolute bottom-[12rem] left-[28.5rem] flex flex-col-reverse items-start gap-3 z-[100]">
-    <div id="activity-indicator" onclick="toggleActivityMenu()" class="cursor-pointer bg-white/95 backdrop-blur-sm border border-slate-200 px-5 py-3.5 rounded-3xl shadow-2xl flex items-center gap-4 animate-pop-in hover:scale-105 transition-transform w-64">
+    <div id="activity-indicator" onclick="toggleActivityMenu()" class="cursor-pointer bg-white/95 border border-slate-200 px-5 py-3.5 rounded-3xl shadow-2xl flex items-center gap-4 animate-pop-in hover:scale-105 transition-transform w-64">
         <div id="activity-icon-bg" class="p-3 rounded-2xl bg-slate-800 text-white">
             <i id="activity-icon" data-lucide="volume-x" class="w-10 h-10"></i>
         </div>
@@ -592,7 +592,7 @@
     <!-- MODALS SECTION -->
 
     <!-- VERSION INFO MODAL -->
-    <div id="modal-version" class="modal fixed inset-0 z-[80] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-version" class="modal fixed inset-0 z-[80] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog w-[28rem] max-h-[90vh] flex flex-col overflow-y-auto text-center animate-pop-in">
             <span class="sb-dialog-ico sb-tone-brand" aria-hidden="true"><i data-lucide="monitor-play"></i></span>
             <h2 class="text-4xl font-bold text-slate-800 mb-2">하루이음</h2>
@@ -610,7 +610,7 @@
     </div>
 
     <!-- ALARM POPUP -->
-    <div id="modal-alarm" class="modal fixed inset-0 z-[120] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-alarm" class="modal fixed inset-0 z-[120] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog max-w-xl w-full text-center transform animate-bounce-short">
             <span class="sb-dialog-ico sb-tone-brand" aria-hidden="true"><i data-lucide="bell"></i></span>
             <h1 id="alarm-title" class="text-5xl font-extrabold text-slate-800 mb-6">알람 제목</h1>
@@ -623,7 +623,7 @@
     </div>
 
     <!-- EMPTY NOTEPAD ALERT MODAL -->
-    <div id="modal-alert-empty" class="modal fixed inset-0 z-[100] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-alert-empty" class="modal fixed inset-0 z-[100] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog max-w-sm w-full text-center animate-pop-in">
             <span class="sb-dialog-ico sb-tone-amber" aria-hidden="true"><i data-lucide="alert-circle"></i></span>
             <h2 class="text-2xl font-bold text-slate-800 mb-2">알림</h2>
@@ -633,7 +633,7 @@
     </div>
 
     <!-- CLEAR CONFIRM MODAL -->
-    <div id="modal-confirm-clear" class="modal fixed inset-0 z-[100] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-confirm-clear" class="modal fixed inset-0 z-[100] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog max-w-sm w-full text-center animate-pop-in">
             <span class="sb-dialog-ico sb-tone-red" aria-hidden="true"><i data-lucide="trash-2"></i></span>
             <h2 class="text-2xl font-bold text-slate-800 mb-2">판서 지우기</h2>
@@ -646,7 +646,7 @@
     </div>
 
     <!-- 확인 창 (src/confirm.ts) -->
-    <div id="modal-ask" class="modal fixed inset-0 z-[119] items-center justify-center bg-black/60 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <div id="modal-ask" class="modal fixed inset-0 z-[119] items-center justify-center bg-black/60" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text">
         <div class="sb-win sb-dialog max-w-md w-full text-center animate-pop-in">
             <h2 id="ask-title" class="text-2xl font-bold text-slate-800"></h2>
             <p id="ask-text" class="text-slate-600 font-medium"></p>
@@ -655,7 +655,7 @@
     </div>
 
     <!-- RESET CONFIRM MODAL -->
-    <div id="modal-reset-confirm" class="modal fixed inset-0 z-[90] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-reset-confirm" class="modal fixed inset-0 z-[90] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog max-w-sm w-full text-center animate-pop-in">
             <span class="sb-dialog-ico sb-tone-red" aria-hidden="true"><i data-lucide="alert-triangle"></i></span>
             <h2 class="text-2xl font-bold text-slate-800 mb-2">초기화 확인</h2>
@@ -668,7 +668,7 @@
     </div>
 
     <!-- MAIN SETTINGS MODAL -->
-    <div id="modal-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win sb-set-win flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title">
@@ -738,17 +738,19 @@
                     </div>
                     <div class="border-t border-slate-200 pt-5">
                         <h3 class="text-lg font-bold text-slate-800 mb-3">강조 색</h3>
-                        <div class="flex gap-2.5">
-                            <button onclick="changeTheme('noeul')" class="w-10 h-10 rounded-full bg-[#ef6b3f] border-2 border-white shadow-md hover:scale-110 transition-transform" title="노을 주황 (오로라 기본)" aria-label="노을 주황"></button>
-                            <button onclick="changeTheme('default')" class="w-10 h-10 rounded-full bg-[#4f46e5] border-2 border-white shadow-md hover:scale-110 transition-transform" title="남보라" aria-label="남보라"></button>
-                            <button onclick="changeTheme('green')" class="w-10 h-10 rounded-full bg-[#10b981] border-2 border-white shadow-md hover:scale-110 transition-transform" title="초록" aria-label="초록"></button>
-                            <button onclick="changeTheme('orange')" class="w-10 h-10 rounded-full bg-[#f97316] border-2 border-white shadow-md hover:scale-110 transition-transform" title="주황" aria-label="주황"></button>
-                            <button onclick="changeTheme('pink')" class="w-10 h-10 rounded-full bg-[#f43f5e] border-2 border-white shadow-md hover:scale-110 transition-transform" title="분홍" aria-label="분홍"></button>
-                            <button onclick="changeTheme('purple')" class="w-10 h-10 rounded-full bg-[#9333ea] border-2 border-white shadow-md hover:scale-110 transition-transform" title="보라" aria-label="보라"></button>
-                            <button onclick="changeTheme('teal')" class="w-10 h-10 rounded-full bg-[#0d9488] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청록" aria-label="청록"></button>
-                            <button onclick="changeTheme('grape')" class="w-10 h-10 rounded-full bg-[#6fa81a] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청포도" aria-label="청포도"></button>
-                            <button onclick="changeTheme('cherry')" class="w-10 h-10 rounded-full bg-[#c21d53] border-2 border-white shadow-md hover:scale-110 transition-transform" title="체리" aria-label="체리"></button>
+                        <div class="sb-accents">
+                            <button onclick="changeTheme('noeul')" data-accent="noeul" class="sb-accent bg-[#ef6b3f]" title="노을 주황 (오로라 기본)" aria-label="노을 주황"></button>
+                            <button onclick="changeTheme('default')" data-accent="default" class="sb-accent bg-[#4f46e5]" title="남보라" aria-label="남보라"></button>
+                            <button onclick="changeTheme('green')" data-accent="green" class="sb-accent bg-[#10b981]" title="초록" aria-label="초록"></button>
+                            <button onclick="changeTheme('orange')" data-accent="orange" class="sb-accent bg-[#f97316]" title="주황" aria-label="주황"></button>
+                            <button onclick="changeTheme('pink')" data-accent="pink" class="sb-accent bg-[#f43f5e]" title="분홍" aria-label="분홍"></button>
+                            <button onclick="changeTheme('purple')" data-accent="purple" class="sb-accent bg-[#9333ea]" title="보라" aria-label="보라"></button>
+                            <button onclick="changeTheme('teal')" data-accent="teal" class="sb-accent bg-[#0d9488]" title="청록" aria-label="청록"></button>
+                            <button onclick="changeTheme('grape')" data-accent="grape" class="sb-accent bg-[#6fa81a]" title="청포도" aria-label="청포도"></button>
+                            <button onclick="changeTheme('cherry')" data-accent="cherry" class="sb-accent bg-[#c21d53]" title="체리" aria-label="체리"></button>
+                            <label class="sb-accent sb-accent-pick" data-accent="custom" title="직접 고르기"><input type="color" id="accent-pick" value="#4f46e5" oninput="changeTheme(this.value)" aria-label="강조 색 직접 고르기"><i data-lucide="pipette"></i></label>
                         </div>
+                        <p class="mt-3 text-base text-slate-500">맨 끝의 스포이트로 원하는 색을 고르면, 글씨가 잘 보이게 진하기를 맞춰 줍니다.</p>
                     </div>
                     <div class="border-t border-slate-200 pt-5">
                         <h3 class="text-lg font-bold text-slate-800 mb-3">바탕색</h3>
@@ -890,7 +892,7 @@
     </div>
 
     <!-- ALARM DETAIL SETTINGS MODAL -->
-    <div id="modal-alarm-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-alarm-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[30rem] max-h-[90vh] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-orange" aria-hidden="true"><i data-lucide="bell-ring"></i></span> 교시 알람 상세 설정</h2>
@@ -983,7 +985,7 @@
     </div>
 
     <!-- TIME SETTINGS MODAL -->
-    <div id="modal-time-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-time-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[28.125rem] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-amber" aria-hidden="true"><i data-lucide="clock"></i></span> 시간 및 지정 알람</h2>
@@ -1026,7 +1028,7 @@
     </div>
 
     <!-- CALENDAR MODAL -->
-    <div id="modal-calendar" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-calendar" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[44rem] max-h-[92vh] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-rose" aria-hidden="true"><i data-lucide="calendar-days"></i></span> 달력 · 학사일정</h2>
@@ -1051,7 +1053,7 @@
     </div>
 
     <!-- LUNCH MODAL -->
-    <div id="modal-lunch" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-lunch" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[31.25rem] max-h-[90vh] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-green" aria-hidden="true"><i data-lucide="utensils"></i></span> 급식 정보</h2>
@@ -1096,7 +1098,7 @@
     </div>
 
     <!-- WEATHER MODAL -->
-    <div id="modal-weather" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-weather" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[34.375rem] flex flex-col overflow-hidden max-h-[90vh]">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-sky" aria-hidden="true"><i data-lucide="cloud-sun"></i></span> <span id="weather-location-title"></span> 날씨 정보</h2>
@@ -1128,7 +1130,7 @@
     </div>
 
     <!-- TOOL SETTINGS MODAL -->
-    <div id="modal-tool-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-tool-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[40.625rem] max-h-[90vh] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-graphite" aria-hidden="true"><i data-lucide="settings-2"></i></span> 도구 설정</h2>
@@ -1179,7 +1181,7 @@
     </div>
 
     <!-- PICKER RESULT MODAL -->
-    <div id="modal-picker-result" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-picker-result" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win sb-dialog max-w-md w-full text-center flex flex-col items-center">
             <span class="sb-dialog-ico sb-tone-plum" aria-hidden="true"><i data-lucide="dices"></i></span>
             <h2 class="text-2xl font-bold text-slate-500 mb-6">선택된 사람은</h2>
@@ -1202,7 +1204,7 @@
     </div>
 
     <!-- SAVED BOARDS LIST MODAL -->
-    <div id="modal-saved-list" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-saved-list" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[31.25rem] max-h-[80vh] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-aubergine" aria-hidden="true"><i data-lucide="folder-open"></i></span>저장된 기록 목록</h2>
@@ -1217,7 +1219,7 @@
     </div>
 
     <!-- QR CODE MODAL (2.8.0, src/qr.ts) -->
-    <div id="modal-qr" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-qr" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win w-[38rem] max-h-[92vh] flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-slate" aria-hidden="true"><i data-lucide="qr-code"></i></span> QR 코드 만들기</h2>
@@ -1236,7 +1238,7 @@
     </div>
 
     <!-- SAVED BOARD VIEWER MODAL -->
-    <div id="modal-board-viewer" class="modal fixed inset-0 z-[60] items-center justify-center bg-black/60 backdrop-blur-sm p-8">
+    <div id="modal-board-viewer" class="modal fixed inset-0 z-[60] items-center justify-center bg-black/60 p-8">
         <div class="sb-win w-full max-w-5xl h-full flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title">
@@ -1256,7 +1258,7 @@
 
     <!-- 3.1.0 첫 화면 위젯 고르기 (src/widgets.ts) -->
     <!-- 모둠 짜기 · 자리 바꾸기 (3.4.0, src/groups.ts) -->
-    <div id="modal-groups" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-groups" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60">
         <div class="sb-win cr-win" role="dialog" aria-modal="true" aria-labelledby="cr-title">
             <div class="sb-win-head">
                 <h2 id="cr-title" class="sb-win-title"><span class="sb-win-ico sb-tone-aubergine" aria-hidden="true"><i data-lucide="users"></i></span>모둠·자리</h2>
@@ -1274,7 +1276,7 @@
     </div>
 
     <!-- 당번 · 1인 1역 (3.4.0, src/duty.ts) -->
-    <div id="modal-duty" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-duty" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win duty-win" role="dialog" aria-modal="true" aria-labelledby="duty-title">
             <div class="sb-win-head">
                 <h2 id="duty-title" class="sb-win-title"><span class="sb-win-ico sb-tone-teal" aria-hidden="true"><i data-lucide="clipboard-list"></i></span>당번 · 1인 1역</h2>
@@ -1302,7 +1304,7 @@
     </div>
 
     <!-- D-day (3.4.0, src/duty.ts) -->
-    <div id="modal-dday" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-dday" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win dday-win" role="dialog" aria-modal="true" aria-labelledby="dday-title">
             <div class="sb-win-head">
                 <h2 id="dday-title" class="sb-win-title"><span class="sb-win-ico sb-tone-plum" aria-hidden="true"><i data-lucide="calendar-heart"></i></span>D-day</h2>
@@ -1323,7 +1325,7 @@
     </div>
 
     <!-- 학생별 모아 보기 (3.12.0, src/student-card.ts) -->
-    <div id="modal-student" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-student" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win cr-win" role="dialog" aria-modal="true" aria-labelledby="student-title">
             <div class="sb-win-head">
                 <h2 id="student-title" class="sb-win-title"><span class="sb-win-ico sb-tone-plum" aria-hidden="true"><i data-lucide="id-card"></i></span>학생별 모아 보기</h2>
@@ -1335,7 +1337,7 @@
     </div>
 
     <!-- 우리 반 목표 (3.10.0, src/goal.ts) -->
-    <div id="modal-goal" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-goal" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win duty-win" role="dialog" aria-modal="true" aria-labelledby="goal-title">
             <div class="sb-win-head">
                 <h2 id="goal-title" class="sb-win-title"><span class="sb-win-ico sb-tone-red" aria-hidden="true"><i data-lucide="thermometer"></i></span>우리 반 목표</h2>
@@ -1347,7 +1349,7 @@
     </div>
 
     <!-- 아침 활동 (3.10.0, src/morning.ts) -->
-    <div id="modal-morning" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-morning" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win duty-win mo-win" role="dialog" aria-modal="true" aria-labelledby="morning-title">
             <div class="sb-win-head">
                 <h2 id="morning-title" class="sb-win-title"><span class="sb-win-ico sb-tone-amber" aria-hidden="true"><i data-lucide="sunrise"></i></span>아침 활동</h2>
@@ -1365,7 +1367,7 @@
         <div class="mo-top"><button type="button" data-act="edit"><i data-lucide="pencil"></i>고치기</button><button type="button" data-act="close"><i data-lucide="x"></i>평소 화면으로</button></div>
     </section>
 
-    <div id="modal-widgets" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-widgets" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win w-[32rem] max-h-[90vh] flex flex-col overflow-hidden animate-pop-in" role="dialog" aria-modal="true" aria-labelledby="sb-we-title">
             <div class="sb-win-head">
                 <h2 id="sb-we-title" class="sb-win-title"><span class="sb-win-ico sb-tone-plum" aria-hidden="true"><i data-lucide="layout-panel-left"></i></span> 첫 화면 위젯</h2>
@@ -1383,7 +1385,7 @@
     </div>
 
     <!-- TABLE INPUT MODAL -->
-    <div id="modal-table-input" class="modal fixed inset-0 z-[80] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-table-input" class="modal fixed inset-0 z-[80] items-center justify-center bg-black/60">
         <div class="sb-win w-[20rem] flex flex-col overflow-hidden animate-pop-in">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-teal" aria-hidden="true"><i data-lucide="table"></i></span> 표 만들기</h2>
@@ -1410,7 +1412,7 @@
     </div>
 
     <!-- SAVE RECORD MODAL -->
-    <div id="modal-save-board" class="modal fixed inset-0 z-[80] items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div id="modal-save-board" class="modal fixed inset-0 z-[80] items-center justify-center bg-black/60">
         <div class="sb-win w-[23.75rem] flex flex-col overflow-hidden animate-pop-in">
             <div class="sb-win-head">
                 <h2 class="sb-win-title"><span class="sb-win-ico sb-tone-aubergine" aria-hidden="true"><i data-lucide="save"></i></span> 기록 보관</h2>

@@ -41,7 +41,7 @@ interface SavedState {
 const STORAGE_PREFIX = "sb.float.";
 let zCounter = 100;
 const interacting = new Set<string>(); // 드래그/크기조절 중인 팝업 id
-const registry: Array<{ el: HTMLElement; opts: FloatingOptions }> = [];
+const registry: Array<{ el: HTMLElement; opts: FloatingOptions; shown: boolean }> = [];
 
 const rootPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const isVisible = (el: HTMLElement) => getComputedStyle(el).display !== "none";
@@ -58,7 +58,7 @@ function save(id: string, patch: SavedState) {
 }
 
 /** 저장된 상태를 요소에 적용하고 화면 안으로 밀어 넣습니다. */
-function applyState(el: HTMLElement, opts: FloatingOptions) {
+function applyState(el: HTMLElement, opts: FloatingOptions, visible = isVisible(el)) {
   if (interacting.has(opts.id)) return;
   const st = load(opts.id);
   el.style.position = "fixed";
@@ -71,7 +71,7 @@ function applyState(el: HTMLElement, opts: FloatingOptions) {
   }
 
   const vw = window.innerWidth, vh = window.innerHeight;
-  if (st.x === undefined && opts.centerFirst && isVisible(el)) {
+  if (st.x === undefined && opts.centerFirst && visible) {
     // 아직 옮긴 적이 없으면 화면 가운데에 (크기가 자리 잡은 다음 프레임에 계산)
     const center = () => {
       // 나타나는 애니메이션(scale) 중이라 getBoundingClientRect 는 작게 나오므로 offset 크기를 씀
@@ -92,7 +92,7 @@ function applyState(el: HTMLElement, opts: FloatingOptions) {
       el.style.bottom = "auto";
     }
   }
-  keepInside(el, opts);
+  if (visible) keepInside(el, opts);
 }
 
 /** 화면 밖으로 나간 부분이 있으면 안쪽으로 되돌립니다. (보이는 요소만) */
@@ -325,12 +325,11 @@ export function makeFloating(opts: FloatingOptions) {
 
   // 숨김 → 표시로 바뀔 때 저장된 자리로 되돌리고 화면 안에 있는지 확인
   // 3.11.0: 새로 열린 창은 맨 위로 (먼저 열어 둔 창 뒤에 숨어 안 열린 것처럼 보였음)
-  let shown = isVisible(el);
-  new MutationObserver(() => { const v = isVisible(el); if (v) { applyState(el, opts); if (!shown) bringToFront(el); } shown = v; })
+  // 3.13.0: 처음 보이는지는 여기서 읽지 않음 — 창마다 읽으면 그때마다 화면 전체의 모양을 다시 계산해 시작이 늦었음 (initFloatingPanels 가 한 번에)
+  const it = { el, opts, shown: false };
+  new MutationObserver(() => { const v = isVisible(el); if (v) { applyState(el, opts, v); if (!it.shown) bringToFront(el); } it.shown = v; })
     .observe(el, { attributes: true, attributeFilter: ["class"] });
-
-  registry.push({ el, opts });
-  applyState(el, opts);
+  registry.push(it);
 }
 
 /** 안의 내용이 커졌을 때(학습 약속 메뉴를 펼침 등) 화면 밖으로 나갔으면 안으로 (2.8.1) */
@@ -353,6 +352,9 @@ export function initFloatingPanels() {
   makeFloating({ id: "floating-handin", mode: "box", minW: 26, minH: 19, centerFirst: true }); // 3.10.0 제출물 확인
   makeFloating({ id: "floating-mood", mode: "box", minW: 30, minH: 22, centerFirst: true }); // 3.12.0 기분 출석
   makeFloating({ id: "floating-youtube", handle: ".cursor-move", mode: "box", minW: 28, minH: 18, centerFirst: true });
+
+  registry.forEach((r) => { r.shown = isVisible(r.el); });
+  registry.forEach(({ el, opts, shown }) => applyState(el, opts, shown));
 
   // 창 크기가 바뀌면 비율 기준으로 다시 배치
   let t: number | undefined;

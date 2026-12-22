@@ -103,7 +103,7 @@ export function applySkin(id: string, opts: { resetColors?: boolean; setBrand?: 
   markSkin(skin);
   storage.setItem(KEY, skin.id);
   if (opts.resetColors) {
-    document.body.style.backgroundColor = "";
+    document.body.style.backgroundColor = ""; document.documentElement.removeAttribute("data-page-color");
     document.documentElement.style.removeProperty("--panel-bg");
     storage.setItem("smartBoardBgColor", "skin");
     storage.setItem("smartBoardPanelColor", "skin");
@@ -113,7 +113,7 @@ export function applySkin(id: string, opts: { resetColors?: boolean; setBrand?: 
     if (typeof fn === "function") fn(skin.brand);
   }
   (window as any).renderBoardColors?.(); // 어두운 판이면 첫 펜은 흰색
-  renderSkinCards();
+  if (document.getElementById("modal-settings")?.classList.contains("active")) renderSkinCards();
   // 도구 막대가 가로↔세로로 바뀌므로 크기 맞춤·떠 있는 창 자리를 다시 계산
   window.dispatchEvent(new Event("resize"));
 }
@@ -148,8 +148,7 @@ export function migrateToV3() {
 export function initSkins() {
   // 저장된 스킨 적용 (색 설정은 건드리지 않음 — 사용자가 고른 바탕색이 있으면 legacy 가 덧입힘)
   const id = currentSkin();
-  markSkin(SKINS.find((k) => k.id === id)!);
-  renderSkinCards();
+  markSkin(SKINS.find((k) => k.id === id)!); // 테마 카드는 환경 설정을 열 때 그림 (3.13.0)
 }
 
 declare global { interface Window { skins: { apply: (id: string) => void; render: () => void } } }

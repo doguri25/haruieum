@@ -10,6 +10,7 @@
 // ============================================================
 import { storage } from "./storage";
 import { boardEditor } from "./board-editor";
+import { applyAccent } from "./accent";
 
 const onReady = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn, { once: true }) : fn());
 
@@ -737,10 +738,14 @@ export function startLegacyApp() {
             if (timeEl && timeEl.dataset.t !== timeStr) {
                 timeEl.dataset.t = timeStr;
                 const mer = timeStr.match(/^(오전|오후)\s*(.*)$/);
-                if (mer) timeEl.innerHTML = `<span class="sb-meridiem">${mer[1]}</span>${mer[2]}`; else timeEl.textContent = timeStr;
+                // 3.13.0: 숫자만 바뀌면 글자만 갈아 끼움 (요소를 새로 만들면 둘레까지 모양을 다시 계산함)
+                const mark = timeEl.querySelector('.sb-meridiem');
+                if (mer && mark && mark.textContent === mer[1] && timeEl.lastChild.nodeType === 3) timeEl.lastChild.data = mer[2];
+                else if (mer) timeEl.innerHTML = `<span class="sb-meridiem">${mer[1]}</span>${mer[2]}`; else timeEl.textContent = timeStr;
             }
             const days = ['일', '월', '화', '수', '목', '금', '토']; 
-            document.getElementById('current-date-text').innerText = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]}요일)`; 
+            const dateEl = document.getElementById('current-date-text'), dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]}요일)`;
+            if (dateEl && dateEl.textContent !== dateStr) dateEl.textContent = dateStr; // 3.13.0: 매초 다시 쓰지 않음
             updateTimetableHighlight(now); 
             // tick 이 1분 넘게 끊겼다면(절전·백그라운드) 그 사이의 분을 순서대로 확인해 놓친 알람을 울림 (최대 10분)
             // (2.8.1: 기준을 90초 → 60초로. 60~90초 끊기면 그 사이의 분 하나를 건너뛰어 종이 안 울릴 수 있었음. 같은 분이 두 번 울리지는 않음)
@@ -957,6 +962,7 @@ export function startLegacyApp() {
             dailyOverride.overrides[idx] = el.value;
             storage.setItem('smartBoardDailyOverride', JSON.stringify(dailyOverride));
             el.className = `text-2xl font-bold px-2 py-1.5 rounded-xl border-2 shrink-0 w-32 text-center shadow-sm outline-none ${getSubjectColorClasses(el.value)} ml-1 slot-subject`; 
+            const slot = el.closest('.timetable-slot'); if (slot) { delete slot.dataset.look; updateTimetableHighlight(new Date()); }
         }
 
         // 교시 이름·시간을 누르면 그 교시 종을 끄고 켬. 터치 칠판에서 스치기만 해도 매일 종이 꺼지던 문제 → 한 번 확인
@@ -967,22 +973,10 @@ export function startLegacyApp() {
             if (!ok) return;
             mutedPeriods[i] = !mutedPeriods[i]; storage.setItem('smartBoardMutedPeriods', JSON.stringify(mutedPeriods)); renderTimetable();
         }
+        const SUBJECT_KEYS = [['ko', ['국어']], ['math', ['수학']], ['so', ['사회', '역사']], ['sci', ['과학']], ['en', ['영어']], ['pe', ['체육']], ['mus', ['음악']], ['art', ['미술']], ['prac', ['실과']], ['eth', ['도덕']], ['club', ['창체', '자율', '동아리']], ['good', ['바생', '바른']], ['wise', ['슬생', '슬기']], ['joy', ['즐생', '즐거운']]];
         function getSubjectColorClasses(s) { 
             if(!s) return 'bg-white text-slate-700 border-slate-200'; 
-            if(s.includes('국어')) return 'bg-red-100 text-red-800 border-red-300'; 
-            if(s.includes('수학')) return 'bg-blue-100 text-blue-800 border-blue-300'; 
-            if(s.includes('사회')||s.includes('역사')) return 'bg-orange-100 text-orange-800 border-orange-300'; 
-            if(s.includes('과학')) return 'bg-emerald-100 text-emerald-800 border-emerald-300'; 
-            if(s.includes('영어')) return 'bg-purple-100 text-purple-800 border-purple-300'; 
-            if(s.includes('체육')) return 'bg-yellow-100 text-yellow-800 border-yellow-400'; 
-            if(s.includes('음악')) return 'bg-pink-100 text-pink-800 border-pink-300'; 
-            if(s.includes('미술')) return 'bg-rose-100 text-rose-800 border-rose-300'; 
-            if(s.includes('실과')) return 'bg-cyan-100 text-cyan-800 border-cyan-300'; 
-            if(s.includes('도덕')) return 'bg-teal-100 text-teal-800 border-teal-300'; 
-            if(s.includes('창체')||s.includes('자율')||s.includes('동아리')) return 'bg-indigo-100 text-indigo-800 border-indigo-300'; 
-            if(s.includes('바생')||s.includes('바른')) return 'bg-amber-100 text-amber-800 border-amber-300'; 
-            if(s.includes('슬생')||s.includes('슬기')) return 'bg-sky-100 text-sky-800 border-sky-300'; 
-            if(s.includes('즐생')||s.includes('즐거운')) return 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300'; 
+            for (const [k, words] of SUBJECT_KEYS) if (words.some(w => s.includes(w))) return 'sj-' + k; // 색은 palette.css (3.13.0)
             if(s.includes('점심')) return 'bg-slate-200 text-slate-800 border-slate-400'; 
             return 'bg-white text-slate-700 border-slate-200'; 
         }
@@ -1310,8 +1304,8 @@ export function startLegacyApp() {
             renderTimetable(); 
         }
 
-        function changeTheme(t) { document.body.setAttribute('data-theme', t); storage.setItem('smartBoardTheme', t); }
-        function changeBgColor(c) { document.body.style.backgroundColor = (c === 'skin' ? '' : c); storage.setItem('smartBoardBgColor', c); } // 'skin' = 디자인 테마 기본값
+        function changeTheme(t) { applyAccent(t); storage.setItem('smartBoardTheme', t); }
+        function changeBgColor(c) { document.body.style.backgroundColor = (c === 'skin' ? '' : c); document.documentElement.toggleAttribute('data-page-color', c !== 'skin'); /* 고른 색이 테마의 배경 그림에 가리지 않게 (3.13.0) */ storage.setItem('smartBoardBgColor', c); } // 'skin' = 디자인 테마 기본값
         function changePanelColor(c) { if (c === 'skin') document.documentElement.style.removeProperty('--panel-bg'); else document.documentElement.style.setProperty('--panel-bg', c); storage.setItem('smartBoardPanelColor', c); }
 
         function applyTimetablePos() {
@@ -1627,6 +1621,8 @@ function updateTimetableHighlight(now) {
     document.querySelectorAll('.timetable-slot').forEach((el, i) => { 
         if(!el.dataset.start || !el.dataset.end) return; 
         const st = toM(el.dataset.start), en = toM(el.dataset.end); const isA = cur >= st && (cur < en || (cur === en && !starts.has(en))); 
+        // 3.13.0: 이미 그 모습이면 그대로 둠 (매초 클래스를 뺐다 넣어 시간표 전체의 모양을 다시 계산했음). 과목을 고치면 updateSubjectFast 가 표시를 지움
+        const look = isA ? 'on' : mutedPeriods[i] ? 'mute' : 'off'; if (el.dataset.look === look) return; el.dataset.look = look;
         const sub = el.querySelector('.slot-subject'); const nEl = el.querySelector('.slot-name'); const tEl = el.querySelector('.slot-time'); 
         if(isA) { el.classList.remove('bg-slate-50', 'border-slate-200'); el.classList.add('bg-brand-500', 'border-brand-600', 'shadow-lg', 'scale-105', 'z-10'); nEl?.classList.remove('text-slate-800', 'text-slate-400'); nEl?.classList.add('text-white'); tEl?.classList.remove('text-slate-600', 'text-slate-400'); tEl?.classList.add('text-white'); if(sub) { sub.classList.remove('bg-white', 'text-slate-700'); sub.classList.add('ring-4','ring-white/50','scale-110', 'z-10', 'bg-white', 'text-brand-800'); } } 
         else { el.classList.remove('bg-brand-500', 'border-brand-600', 'shadow-lg', 'scale-105', 'z-10'); el.classList.add('bg-slate-50', 'border-slate-200'); nEl?.classList.remove('text-white'); tEl?.classList.remove('text-white'); if(!mutedPeriods[i]) { nEl?.classList.add('text-slate-800'); tEl?.classList.add('text-slate-600'); } else { nEl?.classList.add('text-slate-400'); tEl?.classList.add('text-slate-400'); } if(sub) { sub.classList.remove('ring-4','ring-white/50','scale-110', 'z-10', 'bg-white', 'text-brand-800'); } } 

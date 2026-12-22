@@ -90,7 +90,7 @@ groups.table = async (b, ok) => {
 const themeFit = async (p, ok, half) => {
   await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
   const bad = [];
-  const ids = await p.evaluate(() => [...document.querySelectorAll('#skin-cards .skin-card')].map((e) => e.getAttribute('onclick').match(/'(.+)'/)[1])); ok(`테마 고르는 카드 21개 (${half + 1}/2)`, ids.length === 21, ids);
+  const ids = await p.evaluate(() => (window.skins.render(), [...document.querySelectorAll('#skin-cards .skin-card')]).map((e) => e.getAttribute('onclick').match(/'(.+)'/)[1])); ok(`테마 고르는 카드 21개 (${half + 1}/2)`, ids.length === 21, ids);
   for (const id of ids.filter((_, i) => i % 2 === half)) for (const [w, h] of [[960, 540], [1280, 720], [1920, 1080]]) for (const rev of [false, true]) {
     await p.setViewportSize({ width: w, height: h });
     await p.evaluate(([id, rev]) => { window.skins.apply(id); window.fontScale.set(rev ? 'xlarge' : 'large'); document.getElementById('main-layout-container').classList.toggle('flex-row-reverse', rev); document.getElementById('right-layout-container').classList.toggle('sb-dock-top', rev); }, [id, rev]); await p.clock.runFor(400);
@@ -471,9 +471,54 @@ groups.student = async (b, ok) => {
   const since = await p.evaluate(async () => { const { since } = await import('/src/student-card.ts'); return ['2026-03-02', '2026-07-31', '2026-08-20', '2027-01-05', '2027-02-28'].map((d) => since('term', new Date(d + 'T12:00:00'))).join(); }); ok('모아 보기: 학기의 첫날', since === '2026-03-01,2026-03-01,2026-08-01,2026-08-01,2026-08-01', since);
   const bad = []; for (const skin of ['aurora', 'magnet', 'colorpaper', 'rail-night']) for (const [w, h] of [[1920, 1080], [1280, 720], [1024, 768]]) { await p.setViewportSize({ width: w, height: h }); await p.evaluate((s) => window.skins.apply(s), skin); await p.clock.runFor(500); bad.push(...await p.evaluate((tag) => { const b = document.querySelector('.st-page').getBoundingClientRect(), o = []; if (document.querySelector('.st-page').scrollWidth > document.querySelector('.st-page').clientWidth + 1) o.push(`${tag} 옆으로 넘침`); for (const e of document.querySelectorAll('.st-moods small, .st-top h4, .st-whys li, .st-tags li, .st-foot button')) { const r = e.getBoundingClientRect(), q = (e.closest('.st-box') ?? e.closest('.sb-win')).getBoundingClientRect(); if (r.right > q.right + 1 || r.left < q.left - 1) o.push(`${tag} ${e.textContent.slice(0, 12)}`); } return o; }, `${skin} ${w}`)); } ok('모아 보기: 테마·화면마다 넘치지 않음', !bad.length, bad); ok('모아 보기 묶음 오류 없음', !p.errs.length, p.errs);
 };
+groups.look = async (b, ok) => { // 3.13.0 색과 그리기 부담
+  const p = await open(b, { at: MON + '10:55:00', seed: { smartBoardSchedule: { 1: ['국어', '사회', '수학', '과학', '점심', '체육', ''] } } });
+  const kinds = '국어 수학 사회 과학 영어 체육 음악 미술 실과 도덕 창체 바생 슬생 즐생 점심'.split(' ');
+  const low = await p.evaluate((kinds) => {
+    const st = document.createElement('style'); st.textContent = '* { transition: none !important; animation: none !important; }'; document.head.append(st);
+    const nums = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.slice(0, 3); }, f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), L = ([r, g, b]) => 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    const con = (a, b) => { const [x, y] = [L(nums(a)), L(nums(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }, out = [], T = 'plum orange teal amber red violet pink green gold slate sky rose aubergine ink graphite'.split(' ');
+    const box = document.createElement('div'); document.body.append(box); const sets = new Set(), ids = document.querySelectorAll('#skin-cards .skin-card').length; window.skins.render();
+    const skins = [...document.querySelectorAll('#skin-cards .skin-card')].map((x) => x.getAttribute('onclick').match(/'([\w-]+)'/)[1]);
+    for (const s of skins) {
+      window.skins.apply(s); const v = (k) => 'rgb(' + getComputedStyle(document.documentElement).getPropertyValue('--sk-' + k).trim().split(/\s+/).join(',') + ')', add = (n, a, b, w = 4.5) => { const c = con(a, b); if (c < w) out.push([s, n, +c.toFixed(2)]); };
+      add('흐린 글씨', v('text-4'), v('surface-3')); add('더 흐린 글씨', v('text-5'), v('surface-2')); add('본문', v('text-2'), v('surface-3'), 7);
+      box.innerHTML = T.map((t) => `<span class="sb-win-ico sb-tone-${t}"></span>`).join('') + kinds.map((k) => `<input class="${getSubjectColorClasses(k)}">`).join('') + '<b class="bg-brand-600 text-white"></b><b class="bg-brand-700 text-white"></b>';
+      const k = [...box.children].map((e) => { const c = getComputedStyle(e); if (c.backgroundColor === 'rgba(0, 0, 0, 0)') return ''; add(e.className, c.color, c.backgroundColor); return c.backgroundColor; }); sets.add(k.slice(0, 15).join());
+    }
+    box.remove(); st.remove(); return { n: skins.length, ids, out, sets: sets.size };
+  }, kinds);
+  ok('색: 테마 21개 모두 글씨·도구·과목 대비 4.5 이상', low.n === 21 && !low.out.length, low);
+  ok('색: 테마 카드는 설정을 열기 전에는 그리지 않음, 도구 색은 테마마다 다름', low.ids === 0 && low.sets >= 13, low);
+  const chips = await p.evaluate((ks) => ks.map((k) => getSubjectColorClasses(k)), kinds); ok('색: 과목 15가지가 서로 다른 색', new Set(chips).size === 15, chips);
+  const blur = []; for (const s of ['aurora', 'light', 'dark', 'tray']) { await p.evaluate((s) => { window.skins.apply(s); openSettingsModal(); }, s); await p.clock.runFor(300); blur.push(...await p.evaluate(() => [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').map((e) => e.id || e.className))); await p.evaluate(() => closeModal('modal-settings')); }
+  ok('부담: 뒤를 흐리는 효과가 없음', !blur.length, blur);
+  // 배경 그림과 바탕색
+  await p.evaluate(() => { document.body.style.transition = 'none'; window.skins.apply('sunset'); }); const bg = () => p.evaluate(() => { const c = getComputedStyle(document.body); return [c.backgroundImage.slice(0, 8), c.backgroundColor]; });
+  const b1 = await bg(); await p.evaluate(() => changeBgColor('#f0fdf4')); const b2 = await bg(); await p.evaluate(() => window.skins.apply('ocean')); const b3 = await bg();
+  ok('색: 바탕색을 고르면 배경 그림 대신 그 색, 테마를 바꾸면 다시 그림', b1[0] === 'url("dat' && b2[0] === 'none' && b2[1] === 'rgb(240, 253, 244)' && b3[0] === 'url("dat', [b1, b2, b3]);
+  // 강조색 직접 고르기
+  const pick = (c) => p.evaluate((c) => { const i = document.getElementById('accent-pick'); i.value = c; i.dispatchEvent(new Event('input', { bubbles: true })); return { b: [600, 700, 800].map((n) => document.body.style.getPropertyValue('--brand-' + n)), on: [...document.querySelectorAll('[data-accent][aria-pressed="true"]')].map((x) => x.dataset.accent) }; }, c);
+  const lum = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0), white = (x) => 1.05 / (lum(x) + 0.05);
+  const weak = []; let last; for (const c of ['#ffff00', '#00ffff', '#ffffff', '#000000', '#ff00aa', '#2f6b3a', '#c0c0c0']) { last = await pick(c); if (last.b.some((x) => white(x) < 4.5) || last.on.join() !== 'custom') weak.push([c, last]); }
+  ok('강조색: 어떤 색을 골라도 흰 글씨가 읽힘', !weak.length, weak);
+  await pick('#0a7d5a'); await p.clock.runFor(1500); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2500);
+  let a = await p.evaluate(() => [document.body.dataset.theme, document.body.style.getPropertyValue('--brand-600'), localStorage.getItem('smartBoardTheme')]); ok('강조색: 다시 켜도 고른 색', a[0] === 'custom' && /^#/.test(a[1]) && a[2] === '#0a7d5a', a);
+  await p.evaluate(() => window.skins.apply('grape')); a = await p.evaluate(() => [document.body.dataset.theme, document.body.style.getPropertyValue('--brand-600')]); ok('강조색: 테마를 고르면 그 테마의 색으로', a[0] === 'grape' && a[1] === '', a);
+  // 시간표: 매초 다시 칠하지 않지만, 고치거나 시간이 지나면 바로 바뀜
+  const now = () => p.evaluate(() => [...document.querySelectorAll('.timetable-slot')].map((e, i) => (e.classList.contains('bg-brand-500') ? i : '')).join(''));
+  const n1 = await now(), _ = await p.evaluate(() => { window.__m = 0; window.__mo = new MutationObserver((l) => { window.__m += l.length; }); window.__mo.observe(document.getElementById('timetable-container'), { subtree: true, attributes: true, childList: true }); }); await p.clock.runFor(10000);
+  const m1 = await p.evaluate(() => window.__m); ok('부담: 10초 동안 시간표를 다시 건드리지 않음', n1 === '2' && m1 === 0, [n1, m1]);
+  await p.evaluate(() => { const i = document.querySelectorAll('.slot-subject')[2]; i.value = '영어'; i.dispatchEvent(new Event('change', { bubbles: true })); }); const cls = await p.evaluate(() => document.querySelectorAll('.slot-subject')[2].className); ok('시간표: 지금 교시의 과목을 고쳐도 강조가 그대로', /bg-white/.test(cls) && /sj-en/.test(cls) && /ring-4/.test(cls), cls);
+  await p.clock.fastForward(26 * 60000); await p.clock.runFor(1500); ok('시간표: 쉬는 시간이 되면 강조가 풀리고 과목 색이 돌아옴', await now() === '' && !/bg-white/.test(await p.evaluate(() => document.querySelectorAll('.slot-subject')[2].className)), await now());
+  // 그림 문자: 빌드할 때 쓰는 것만 넣으므로 빠진 것이 없는지 (빌드한 앱으로도 검사: SB_URL=…)
+  const left = await p.evaluate(async () => { const o = new Set(), look = () => document.querySelectorAll('i[data-lucide]').forEach((e) => { if (!e.closest('template')) o.add(e.dataset.lucide); }); for (const f of [() => openSettingsModal(), () => window.score.toggle(true), () => window.mood.toggle(true), () => window.handin.toggle(true), () => window.race.open(), () => window.race.close(), () => window.shell.toggleOverview(true)]) { try { f(); } catch (e) { o.add(String(e)); } await new Promise((r) => { r(); }); look(); } return [...o]; });
+  ok('그림 문자가 빠짐없이 그려짐', !left.length, left);
+  ok('색 묶음 오류 없음', !p.errs.length, p.errs);
+};
 (async () => {
   // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
-  const t0 = Date.now(), slow = ['dash', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
+  const t0 = Date.now(), slow = ['look', 'dash', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
   const todo = Object.keys(groups).filter((k) => !only || k === only).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
     for (let k; (k = todo.shift());) {

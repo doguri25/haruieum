@@ -5,7 +5,8 @@
 //  3. 기존 기능 코드(legacy-app.js)를 시작하고
 //  4. 떠 있는 팝업, 화면 배율, 창 닫을 때 저장 마무리를 붙입니다.
 // ============================================================
-import { createIcons, icons } from "lucide";
+import { createIcons } from "lucide";
+import { icons } from "virtual:used-icons"; // 쓰는 아이콘만 (vite.config.ts)
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri, storage } from "./storage";
@@ -46,21 +47,12 @@ import "./backup";       // window.dataBackup (데이터 백업·복원, 2.7.0)
 import "./autostart";    // window.appAutostart (PC 켜면 자동 실행, 2.8.0)
 import "./qr";           // window.qr (QR 코드 만들기, 2.8.0)
 // 글꼴: 구글 폰트 CDN 대신 앱에 포함 (오프라인에서도 같은 모양)
-import "@fontsource/jua";
-import "@fontsource/nanum-gothic";
-import "@fontsource/nanum-gothic/700.css";
-import "@fontsource/nanum-myeongjo";
-import "@fontsource/nanum-myeongjo/700.css";
-import "@fontsource/poor-story";
-import "@fontsource/gamja-flower";
-import "@fontsource/nanum-gothic/800.css";
+import "./fonts.css"; // 한글 글꼴 7종 (3.13.0: 선언 950개 → 20개, scripts/fonts.py)
 import "@fontsource/nunito/300.css";
 import "@fontsource/nunito/400.css";
 import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import "@fontsource/nunito/800.css";
-import "@fontsource/do-hyeon"; // 3.9.0 노선도 테마
-import "@fontsource/hahmlet/700.css"; // 3.9.0 한옥 테마
 import "@fontsource/nunito/900.css"; // 3.2.0 시계 숫자 (둥글고 아주 굵게)
 import "./tailwind.css";
 import "./responsive.css";
@@ -77,6 +69,7 @@ import "./classroom.css"; // 3.4.0 모둠·자리·점수판·당번·D-day
 import "./score.css"; // 3.9.0 점수판의 사유·기록
 import "./handin.css"; // 3.10.0 제출물 확인 · 우리 반 목표 · 아침 활동
 import "./students.css"; // 3.12.0 기분 출석 · 학생별 모아 보기
+import "./palette.css"; // 3.13.0 테마마다의 도구 색·과목 색·배경 그림 (scripts/palette.mjs)
 import "./themes.css"; // 3.3.0 모양까지 다른 테마 (맨 뒤)
 import "./themes-more.css"; // 3.9.0 노선도·픽셀 모험·급식판·한옥, 청포도·초코 체리
 

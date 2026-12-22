@@ -55,7 +55,8 @@ export function resetWidgets() { setWidgets([...DEFAULT_WIDGETS]); }
 
 const sectionOf = (id: WidgetId) => document.querySelector<HTMLElement>(`#sb-widgets [data-widget="${id}"]`);
 const columnShown = () => { const w = $("sb-widgets"); return !!w && !w.hidden && getComputedStyle(w).display !== "none" && !document.body.classList.contains("sb-focus"); };
-const isOn = (id: WidgetId) => columnShown() && !!sectionOf(id) && !sectionOf(id)!.hidden;
+const has = (id: WidgetId) => sectionOf(id)?.hidden === false; // 켜 둔 위젯인지 (칸이 보이는지는 따로)
+const isOn = (id: WidgetId) => columnShown() && has(id);
 
 /** 켠 위젯만 보이고, 고른 순서대로 놓음. 하나도 없으면 오른쪽 칸 전체를 숨겨 판서 창이 넓어짐 */
 function apply() {
@@ -210,10 +211,10 @@ function initTimer() {
 function refresh(force = false) {
   if (!columnShown()) return;
   const today = new Date().toDateString();
-  if (isOn("lunch") && (force || lunchDay !== today)) void renderLunch(); // 오래된 급식은 lunch.ts 가 알아서 다시 받음
-  if (isOn("events") && (force || eventsDay !== today)) void renderEvents();
-  if (isOn("weather") && force) renderWeather();
-  if (isOn("timer")) syncTimer();
+  if (has("lunch") && (force || lunchDay !== today)) void renderLunch(); // 오래된 급식은 lunch.ts 가 알아서 다시 받음
+  if (has("events") && (force || eventsDay !== today)) void renderEvents();
+  if (has("weather") && force) renderWeather();
+  if (has("timer")) syncTimer();
   if (force) { renderDuty(); renderDday(); }
 }
 
@@ -279,8 +280,7 @@ function initScrollCue() {
   col.addEventListener("scroll", update, { passive: true });
   const ro = new ResizeObserver(update);
   ro.observe(col);
-  col.querySelectorAll<HTMLElement>(":scope > *").forEach((c) => ro.observe(c));
-  update();
+  col.querySelectorAll<HTMLElement>(":scope > *").forEach((c) => ro.observe(c)); // 처음 한 번도 이 감시자가 불러 줌 (3.13.0: 여기서 바로 재면 시작 중에 화면 배치를 한 번 더 계산했음)
 }
 
 export function initWidgets() {
@@ -290,11 +290,11 @@ export function initWidgets() {
   initEditor();
   apply();
   // 시작 조금 뒤(학교 정보가 준비된 다음), 1분마다 날짜가 바뀌었는지, 30분마다 새로
-  window.setTimeout(() => refresh(true), 1500);
+  let wasShown = true;
+  window.setTimeout(() => { wasShown = columnShown(); refresh(true); }, 1500);
   window.setInterval(() => refresh(false), 60_000);
   window.setInterval(() => refresh(true), 30 * 60_000);
   document.addEventListener("sb:weather", () => { if (isOn("weather")) renderWeather(); });
-  let wasShown = columnShown();
   const onLayout = () => { const v = columnShown(); if (v && !wasShown) refresh(true); wasShown = v; };
   window.addEventListener("resize", onLayout);
   new MutationObserver(onLayout).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // 집중 모드에서 나올 때

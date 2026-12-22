@@ -19,9 +19,9 @@
   --sk-line-3: 148 163 184;        /* border-slate-400 */
   --sk-text-1: 30 41 59;        /* text-slate-800 */
   --sk-text-2: 51 65 85;        /* text-slate-700 */
-  --sk-text-3: 71 85 105;        /* text-slate-600 */
-  --sk-text-4: 100 116 139;        /* text-slate-500 */
-  --sk-text-5: 148 163 184;        /* text-slate-400 */
+  --sk-text-3: 67 81 101;        /* text-slate-600 */
+  --sk-text-4: 82 97 120;        /* text-slate-500 */
+  --sk-text-5: 101 115 135;        /* text-slate-400 */
   --sk-text-6: 203 213 225;        /* text-slate-300 */
   --sk-ink: 30 41 59;           /* bg-slate-800/900: 어두운 상자 (글씨는 흰색) */
   --sk-ink-2: 15 23 42;
@@ -56,7 +56,6 @@
 /* ---------- 다크: 어두운 교실·저녁 ---------- */
 [data-skin="dark"] {
   --sk-page: 15 23 42;
-  --sk-page-image: radial-gradient(ellipse at 20% 0%, rgba(99, 102, 241, 0.12), transparent 55%);
   --sk-surface: 30 41 59;
   --sk-surface-2: 36 48 68;
   --sk-surface-3: 43 58 82;
@@ -93,7 +92,6 @@
 /* ---------- 칠판: 진한 녹색 바탕에 크림색 판 ---------- */
 [data-skin="chalk"] {
   --sk-page: 23 58 46;
-  --sk-page-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px);
   --sk-surface: 251 247 236;
   --sk-surface-2: 244 238 221;
   --sk-surface-3: 236 228 207;
@@ -103,10 +101,10 @@
   --sk-line-2: 188 174 140;
   --sk-line-3: 154 140 104;
   --sk-text-1: 42 40 35;
-  --sk-text-2: 62 59 51;
-  --sk-text-3: 90 86 74;
-  --sk-text-4: 119 114 95;
-  --sk-text-5: 154 148 126;
+  --sk-text-2: 59 56 48;
+  --sk-text-3: 75 71 59;
+  --sk-text-4: 92 87 69;
+  --sk-text-5: 112 107 86;
   --sk-text-6: 184 178 157;
   --sk-ink: 31 58 48;
   --sk-ink-2: 20 40 32;
@@ -137,8 +135,6 @@
 /* ---------- 파스텔: 저학년 교실 ---------- */
 [data-skin="pastel"] {
   --sk-page: 255 245 250;
-  --sk-page-image: radial-gradient(rgba(244, 114, 182, 0.18) 1.2px, transparent 1.2px);
-  --sk-page-size: 22px 22px;
   --sk-surface: 255 255 255;
   --sk-surface-2: 253 242 248;
   --sk-surface-3: 252 231 243;
@@ -148,10 +144,10 @@
   --sk-line-2: 242 169 204;
   --sk-line-3: 224 127 174;
   --sk-text-1: 74 47 82;
-  --sk-text-2: 92 63 102;
-  --sk-text-3: 122 95 133;
-  --sk-text-4: 155 131 165;
-  --sk-text-5: 189 168 197;
+  --sk-text-2: 78 50 88;
+  --sk-text-3: 92 66 102;
+  --sk-text-4: 106 83 115;
+  --sk-text-5: 124 105 132;
   --sk-text-6: 216 201 221;
   --sk-ink: 107 63 122;
   --sk-ink-2: 85 48 95;
@@ -167,7 +163,7 @@
   --sk-header-bg: rgba(255, 255, 255, 0.85);
   --sk-header-image: linear-gradient(90deg, rgba(244, 114, 182, 0.14), rgba(167, 139, 250, 0.12));
   --sk-header-line: #f9d1e6;
-  --sk-header-logo: #db2777;
+  --sk-header-logo: #be185d;
   --sk-header-chip-bg: #fff0f7;
   --sk-header-chip-hover: #ffffff;
   --sk-header-chip-line: #f9d1e6;
@@ -178,7 +174,6 @@
 /* ---------- 종이 노트: 따뜻한 베이지 + 명조 제목 ---------- */
 [data-skin="paper"] {
   --sk-page: 237 230 214;
-  --sk-page-image: repeating-linear-gradient(0deg, transparent 0 31px, rgba(120, 100, 70, 0.08) 31px 32px);
   --sk-surface: 255 253 247;
   --sk-surface-2: 248 243 231;
   --sk-surface-3: 241 234 217;
@@ -188,10 +183,10 @@
   --sk-line-2: 201 188 159;
   --sk-line-3: 169 155 124;
   --sk-text-1: 58 49 38;
-  --sk-text-2: 76 66 53;
-  --sk-text-3: 106 94 76;
-  --sk-text-4: 137 124 103;
-  --sk-text-5: 171 159 138;
+  --sk-text-2: 68 58 45;
+  --sk-text-3: 85 73 56;
+  --sk-text-4: 100 88 68;
+  --sk-text-5: 120 108 88;
   --sk-text-6: 201 191 174;
   --sk-ink: 58 49 38;
   --sk-ink-2: 42 35 25;
@@ -221,7 +216,6 @@
 /* ---------- 오션: 깊은 바다색 다크 + 하늘색 강조 ---------- */
 [data-skin="ocean"] {
   --sk-page: 11 37 69;
-  --sk-page-image: radial-gradient(ellipse at 70% 0%, rgba(56, 189, 248, 0.18), transparent 50%), radial-gradient(ellipse at 0% 100%, rgba(14, 116, 144, 0.25), transparent 55%);
   --sk-surface: 19 49 92;
   --sk-surface-2: 24 58 106;
   --sk-surface-3: 30 68 120;
@@ -230,11 +224,11 @@
   --sk-line: 40 80 130;
   --sk-line-2: 62 104 158;
   --sk-line-3: 94 138 190;
-  --sk-text-1: 234 244 255;
-  --sk-text-2: 214 230 248;
-  --sk-text-3: 182 206 232;
-  --sk-text-4: 148 178 212;
-  --sk-text-5: 110 142 180;
+  --sk-text-1: 240 247 255;
+  --sk-text-2: 222 236 251;
+  --sk-text-3: 201 221 245;
+  --sk-text-4: 171 202 237;
+  --sk-text-5: 134 167 206;
   --sk-text-6: 80 112 150;
   --sk-ink: 6 24 48;
   --sk-ink-2: 3 14 30;
@@ -270,9 +264,9 @@
   --sk-line-3: 150 150 158;
   --sk-text-1: 17 17 20;
   --sk-text-2: 39 39 45;
-  --sk-text-3: 82 82 91;
-  --sk-text-4: 113 113 122;
-  --sk-text-5: 161 161 170;
+  --sk-text-3: 77 77 85;
+  --sk-text-4: 93 93 102;
+  --sk-text-5: 112 112 120;
   --sk-text-6: 200 200 206;
   --sk-ink: 24 24 27;
   --sk-ink-2: 9 9 11;
@@ -300,7 +294,6 @@
 /* ---------- 라벤더: 연보라, 은은한 그라데이션 ---------- */
 [data-skin="lavender"] {
   --sk-page: 240 236 250;
-  --sk-page-image: linear-gradient(160deg, rgba(196, 181, 253, 0.35), rgba(255, 255, 255, 0) 45%, rgba(165, 180, 252, 0.25));
   --sk-surface: 255 255 255;
   --sk-surface-2: 247 244 255;
   --sk-surface-3: 238 233 254;
@@ -311,9 +304,9 @@
   --sk-line-3: 160 145 220;
   --sk-text-1: 46 36 74;
   --sk-text-2: 62 52 92;
-  --sk-text-3: 88 78 120;
-  --sk-text-4: 118 108 150;
-  --sk-text-5: 152 143 182;
+  --sk-text-3: 78 68 110;
+  --sk-text-4: 95 85 126;
+  --sk-text-5: 115 106 143;
   --sk-text-6: 190 182 214;
   --sk-ink: 67 56 202;
   --sk-ink-2: 55 48 163;
@@ -338,7 +331,6 @@
 /* ---------- 그라파이트: 차분한 흑연색 다크, 얇은 하이라이트 ---------- */
 [data-skin="graphite"] {
   --sk-page: 20 21 24;
-  --sk-page-image: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 30%);
   --sk-surface: 32 34 38;
   --sk-surface-2: 38 40 45;
   --sk-surface-3: 46 48 54;
@@ -350,8 +342,8 @@
   --sk-text-1: 240 241 243;
   --sk-text-2: 220 222 226;
   --sk-text-3: 190 193 199;
-  --sk-text-4: 156 160 168;
-  --sk-text-5: 120 124 132;
+  --sk-text-4: 167 171 179;
+  --sk-text-5: 139 143 152;
   --sk-text-6: 90 94 102;
   --sk-ink: 12 13 15;
   --sk-ink-2: 6 6 8;
@@ -381,7 +373,6 @@
 /* ---------- 선셋: 따뜻한 복숭아·코랄 그라데이션 ---------- */
 [data-skin="sunset"] {
   --sk-page: 255 241 236;
-  --sk-page-image: linear-gradient(160deg, rgba(251, 146, 60, 0.22), rgba(255, 255, 255, 0) 45%, rgba(244, 63, 94, 0.16));
   --sk-surface: 255 255 255;
   --sk-surface-2: 255 245 240;
   --sk-surface-3: 255 233 224;
@@ -391,10 +382,10 @@
   --sk-line-2: 248 181 158;
   --sk-line-3: 230 144 111;
   --sk-text-1: 74 44 36;
-  --sk-text-2: 94 58 48;
-  --sk-text-3: 125 86 72;
-  --sk-text-4: 159 122 108;
-  --sk-text-5: 193 161 150;
+  --sk-text-2: 87 51 42;
+  --sk-text-3: 104 67 53;
+  --sk-text-4: 118 83 70;
+  --sk-text-5: 135 106 96;
   --sk-text-6: 220 198 190;
   --sk-ink: 124 45 18;
   --sk-ink-2: 90 31 10;
@@ -408,7 +399,7 @@
   --sk-header-bg: rgba(255, 255, 255, 0.82);
   --sk-header-image: linear-gradient(90deg, rgba(251, 146, 60, 0.22), rgba(244, 63, 94, 0.12) 60%, transparent);
   --sk-header-line: #fdd9cc;
-  --sk-header-logo: #ea580c;
+  --sk-header-logo: #b4400a;
   --sk-header-chip-bg: #fff5f0;
   --sk-header-chip-hover: #ffffff;
   --sk-header-chip-line: #fdd9cc;
@@ -418,6 +409,8 @@
 
 /* ============ 색·모서리·그림자 유틸리티는 tailwind.config.js 에서 이 변수들로 연결됨 ============ */
 body { background-color: rgb(var(--sk-page)); background-image: var(--sk-page-image); background-size: var(--sk-page-size, auto); font-family: var(--sk-font); color: rgb(var(--sk-text-1)); }
+/* 환경 설정에서 바탕색을 고르면 테마의 배경 그림이 그 색을 가리지 않게 (3.13.0: 예전엔 오로라에서 골라도 그대로였음) */
+[data-page-color] body { background-image: none !important; }
 h1, h2, h3 { font-family: var(--sk-font-heading); }
 /* 어두운 상자(bg-slate-800) 위의 옅은 글씨는 어느 테마에서나 밝게 */
 .bg-slate-800 .text-slate-400, .bg-slate-900 .text-slate-400 { color: #94a3b8; }

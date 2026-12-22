@@ -236,7 +236,14 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.12.0 (지금): 초성·낱말 퀴즈 · 기분 출석 · 학생별 모아 보기
+- v3.13.0 (지금): 테마 색 새로 다듬기 · 강조 색 직접 고르기 · 더 빠르게
+  - 색은 손으로 고르지 않고 계산함: `node scripts/palette.mjs` → `src/palette.css`(테마마다의 도구 색 15가지, 과목 색 `.sj-*`, 배경 그림). 계산식은 `src/oklch.ts`(OKLCH, 대비 4.5:1 보장). `src/palette.css` 는 손으로 고치지 말 것
+  - 강조색: `src/accent.ts`. 준비된 색은 `index.html` 의 `[data-theme]`, 직접 고른 색은 `smartBoardTheme` 에 `#rrggbb` 로 저장하고 여덟 단계를 계산
+  - 글꼴: 한글 글꼴을 조각 950개에서 파일 하나씩으로(`src/fonts.css`, `scripts/fonts.py`), 그림 문자는 코드에 나오는 것만(`vite.config.ts` 의 `virtual:used-icons`). 새 아이콘은 이름을 따옴표로 적기만 하면 들어감
+  - **`backdrop-filter`(뒤 흐리기)를 쓰지 말 것** — 큰 화면에서 창을 끌거나 넘길 때마다 화면을 통째로 다시 흐림. 오로라의 유리 판은 미리 흐려 둔 그러데이션
+  - 매초 하는 일(`updateClock`)은 글자가 바뀐 곳만 고침. 시작할 때 보이는지 재는 일은 한 번에(`initFloatingPanels`)
+  - 검사: `node tests/check.cjs look`. 빌드한 앱으로도 돌릴 것: `npx vite build` 뒤 `dist` 를 띄우고 `SB_URL=http://localhost:포트/ node tests/check.cjs look`
+- v3.12.0: 초성·낱말 퀴즈 · 기분 출석 · 학생별 모아 보기
   - 초성·낱말 퀴즈: `src/cho.ts`(창 `#cho`, 저장 `sb.cho`), 낱말 읽기와 문제 만들기는 `src/cho-bank.ts`. 한 줄에 낱말 하나, 힌트는 `낱말 | 힌트`. 점수는 점수판의 `addGroup`·`addPerson` 으로 주고 사유는 '초성 퀴즈'
   - 기분 출석: `src/mood.ts`(창 `#floating-mood`, 위젯 `mood`, 저장 `sb.mood` → 점수 기록과 같은 `score-log` 묶음, 260일 치). 번호판·위젯·아침 화면에는 왔는지만 보임. **고른 기분은 '마음 보기'(묻고 나서 열림)와 학생별 모아 보기 말고는 어디에도 그리지 말 것**. 인터넷으로 보내지 않고, 백업 파일에는 함께 들어감
   - 학생별 모아 보기: `src/student-card.ts`(창 `#modal-student`). 새로 저장하는 것 없이 `sb.scoreLog`·`sb.handin`·`sb.mood`·`sb.duty`·`sb.groups` 를 모음. 열 때마다 아무도 고르지 않은 채로 시작하고, 닫으면 내용을 지움. 학기는 3~7월 / 8~2월. 상담 내용을 적는 칸은 일부러 두지 않음
