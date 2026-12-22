@@ -37,6 +37,8 @@ export const TOOLS: Tool[] = [
   // 우리 반
   { key: "score", group: "ours", label: "점수판", icon: "trophy", tone: "rose", words: "점수판 모둠 점수 개인 점수 칭찬 상점 벌점", run: () => W.score?.toggle?.(true) },
   { key: "handin", group: "ours", label: "제출물 확인", short: "제출물", icon: "inbox", tone: "green", words: "제출물 확인 숙제 과제 검사 가정통신문 회신서 걷기 안 낸 학생 일기장 독서록", run: () => W.handin?.toggle?.(true), dock: () => W.handin?.toggle?.() },
+  { key: "mood", group: "ours", label: "기분 출석", icon: "smile-plus", tone: "pink", words: "기분 출석 마음 날씨 감정 결석 등교 출석부 아침 상담 살피기", run: () => W.mood?.toggle?.(true), dock: () => W.mood?.toggle?.() },
+  { key: "student", group: "ours", label: "학생별 모아 보기", short: "모아 보기", icon: "id-card", tone: "plum", words: "학생별 모아 보기 상담 통지표 기록 생활기록부 누적 개인 점수 사유 제출물 출석 학기 말", run: () => W.studentCard?.open?.() },
   { key: "goal", group: "ours", label: "우리 반 목표", short: "목표", icon: "thermometer", tone: "red", words: "우리 반 목표 온도계 보상 학급 온도계 칭찬 모으기 점수", run: () => W.goal?.open?.() },
   { key: "groups", group: "ours", label: "모둠 짜기", short: "모둠·자리", icon: "users", tone: "aubergine", words: "모둠 짜기 조 편성 팀 나누기 섞기", run: () => W.classGroups?.open?.("group") },
   { key: "seats", group: "ours", label: "자리 바꾸기", icon: "armchair", tone: "aubergine", words: "자리 바꾸기 배치 좌석 짝 책상 섞기", run: () => W.classGroups?.open?.("seat") },
@@ -48,6 +50,7 @@ export const TOOLS: Tool[] = [
   { key: "race", group: "play", label: "달리기 시합", short: "달리기", icon: "flag", tone: "orange", words: "달리기 시합 게임 순위 정하기 장애물 캐릭터 운동회 경주 개인 점수", run: () => W.race?.open?.() },
   { key: "ox", group: "play", label: "OX 퀴즈", icon: "circle-question-mark", tone: "sky", words: "ox 오엑스 퀴즈 게임 문제 골든벨 정리 살아남기 패자부활", run: () => W.ox?.open?.() },
   { key: "tug", group: "play", label: "줄다리기", icon: "hand-grab", tone: "teal", words: "줄다리기 게임 청군 백군 운동회 모둠 대항 편", run: () => W.tug?.open?.() },
+  { key: "cho", group: "play", label: "초성·낱말 퀴즈", short: "초성 퀴즈", icon: "spell-check", tone: "gold", words: "초성 낱말 퀴즈 게임 단어 맞히기 글자 섞기 빈칸 속담 어휘 국어 정리", run: () => W.cho?.open?.() },
   // 보기와 기록
   { key: "lunch", group: "info", label: "급식", icon: "utensils", tone: "green", words: "급식 점심 식단 메뉴 알레르기 칼로리 학교", run: () => call("openLunchModal") },
   { key: "weather", group: "info", label: "날씨", icon: "sun", tone: "sky", words: "날씨 미세먼지 기온 비 눈 지역", run: () => call("openWeather") },

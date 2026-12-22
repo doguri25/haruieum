@@ -236,8 +236,13 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.11.0 (지금): 도구 모음 고치기 · 설정 정리 · 버그 고침
-  - 도구 목록은 `src/tools.ts` 한 곳(36개, 다섯 묶음), 도구 모음의 구성·순서는 `src/dock.ts`(저장 `sb.dock`, 16개까지). 저장한 것이 없으면 예전 `smartBoardToolVisibility`(숨긴 도구)를 따름
+- v3.12.0 (지금): 초성·낱말 퀴즈 · 기분 출석 · 학생별 모아 보기
+  - 초성·낱말 퀴즈: `src/cho.ts`(창 `#cho`, 저장 `sb.cho`), 낱말 읽기와 문제 만들기는 `src/cho-bank.ts`. 한 줄에 낱말 하나, 힌트는 `낱말 | 힌트`. 점수는 점수판의 `addGroup`·`addPerson` 으로 주고 사유는 '초성 퀴즈'
+  - 기분 출석: `src/mood.ts`(창 `#floating-mood`, 위젯 `mood`, 저장 `sb.mood` → 점수 기록과 같은 `score-log` 묶음, 260일 치). 번호판·위젯·아침 화면에는 왔는지만 보임. **고른 기분은 '마음 보기'(묻고 나서 열림)와 학생별 모아 보기 말고는 어디에도 그리지 말 것**. 인터넷으로 보내지 않고, 백업 파일에는 함께 들어감
+  - 학생별 모아 보기: `src/student-card.ts`(창 `#modal-student`). 새로 저장하는 것 없이 `sb.scoreLog`·`sb.handin`·`sb.mood`·`sb.duty`·`sb.groups` 를 모음. 열 때마다 아무도 고르지 않은 채로 시작하고, 닫으면 내용을 지움. 학기는 3~7월 / 8~2월. 상담 내용을 적는 칸은 일부러 두지 않음
+  - 창 모양은 `src/students.css`, 검사는 `cho` · `mood` · `student`
+- v3.11.0: 도구 모음 고치기 · 설정 정리 · 버그 고침
+  - 도구 목록은 `src/tools.ts` 한 곳(39개, 다섯 묶음), 도구 모음의 구성·순서는 `src/dock.ts`(저장 `sb.dock`, 16개까지). 저장한 것이 없으면 예전 `smartBoardToolVisibility`(숨긴 도구)를 따름
   - 묻는 창 `src/confirm.ts`(`await askConfirm(글, { title, ok, danger })`, `#modal-ask`): tauri-plugin-dialog 2.8 이 `window.confirm` 을 늘 참으로 보이는 Promise 로 바꿔서, 설치한 앱에서는 묻지 않고 지워졌음. **`confirm()` 은 쓰지 말 것**
   - 톡톡 두 번 막기 `src/tap-guard.ts`: 0.45초 안에 같은 자리에 다른 단추가 나타나 있으면 그 클릭은 버림. 스크립트의 `el.click()` 은 막지 않음
   - 아이콘(`src/main.ts` `lucideGlobal`)은 새것만 그림. 예전엔 부를 때마다 화면의 모든 아이콘을 갈아 끼워, 누르던 중이면 클릭이 사라졌음

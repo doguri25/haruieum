@@ -1,10 +1,10 @@
 /* ============================================================
    점수판 3.9.0: 여럿 고르기 · 사유 창 · 기록 (기본 모양은 classroom.css)
    ============================================================ */
-#floating-score { --sc-plus: #0f766e; --sc-minus: #be123c; }
-[data-tone="dark"] #floating-score { --sc-plus: #5eead4; --sc-minus: #fda4af; }
+:is(#floating-score, #modal-student) { --sc-plus: #0f766e; --sc-minus: #be123c; }
+[data-tone="dark"] :is(#floating-score, #modal-student) { --sc-plus: #5eead4; --sc-minus: #fda4af; }
 #floating-score [hidden] { display: none; }
-#floating-score .is-plus { --sc: var(--sc-plus); } #floating-score .is-minus { --sc: var(--sc-minus); }
+:is(#floating-score, #modal-student) .is-plus { --sc: var(--sc-plus); } :is(#floating-score, #modal-student) .is-minus { --sc: var(--sc-minus); }
 .score-ico { flex: none; width: 1.5rem; height: 1.5rem; color: var(--sc); }
 .score-pt { flex: none; font-family: "Nunito", var(--sk-font); font-weight: 900; font-variant-numeric: tabular-nums; color: var(--sc); }
 #floating-score .is-danger { background: #be123c; color: #fff; }

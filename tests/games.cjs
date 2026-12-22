@@ -65,6 +65,7 @@ run.poll = async (w) => {
 };
 
 (async () => {
+  if (only && !run[only]) { console.log(`'${only}' 검사는 없음: ${Object.keys(run).join(', ')} (달리기는 tests/phone.cjs)`); process.exit(1); }
   // 놀이마다 브라우저를 따로 띄워 함께 돌림. 도중에 멈춰도 방을 닫음
   await Promise.all(Object.keys(run).filter((k) => !only || k === only).map(async (k) => {
     const t = Date.now(), b = await chromium.launch(); let w; try { w = await world(b, k); await run[k](w); await w.end(); } catch (e) { fails++; w?.log.push(`FAIL  ${k} 예외  ${String(e.stack || e).replace(/\x1b\[\d+m/g, '').slice(0, 900)}`); }

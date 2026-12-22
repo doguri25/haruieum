@@ -45,6 +45,10 @@ function count(x: Item) {
 const twin = (x: Item) => open().some((y) => y !== x && y.name === x.name);
 /** 오늘 걷는 것 (아침 활동 화면에서 씀) */
 export const openItems = () => (st ? open().map((x) => { const c = count(x); return { id: x.id, name: twin(x) ? `${x.name} (${day(x.day)})` : x.name, done: c.done.length, all: c.all }; }) : []);
+/** 한 학생이 낸 것·안 낸 것·지금 걷는 중이라 아직 안 낸 것 (학생별 모아 보기에서 씀, 3.12.0). 제외했거나 그때 없던 학생은 빼고 */
+export function handinOf(n: number, from: string) {
+  const l = (st ? st.list : []).filter((x) => x.day >= from && !x.off.includes(n) && (!x.kids || x.kids.includes(n))), done = l.filter((x) => x.done.includes(n)), rest = l.filter((x) => !x.done.includes(n)); return { done, left: rest.filter((x) => x.end), wait: rest.filter((x) => !x.end) };
+}
 
 // ---------------------------------------------------------------- 그리기
 const seg = (x: Item) => { const c = count(x), full = c.all > 0 && !c.left.length; return `<b>${esc(x.name)}${twin(x) ? `<small class="hi-day">${day(x.day)}</small>` : ""}</b><span class="sb-num">${full ? `<i data-lucide="check" aria-label="모두 냄"></i>` : ""}${c.done.length}<small>/${c.all}</small></span>`; };

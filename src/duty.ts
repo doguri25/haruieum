@@ -55,6 +55,8 @@ export function tickDuty(now = new Date()) {
   }
   if (changed) saveDuty(list);
 }
+/** 지금 이 학생이 맡은 당번·역할 (학생별 모아 보기에서 씀, 3.12.0) */
+export const dutiesOf = (n: number) => { const kids = roster(); return loadDuty().filter((d) => people(d, kids).some((k) => k.n === n)).map((d) => d.name); };
 export function renderDuty() {
   const body = $("sb-duty-body"); if (!body) return;
   const list = loadDuty(), kids = roster();

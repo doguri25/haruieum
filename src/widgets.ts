@@ -18,7 +18,7 @@ const icons = () => W.lucide?.createIcons();
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export type WidgetId = "lunch" | "memo" | "timer" | "events" | "weather" | "duty" | "dday" | "handin" | "goal";
+export type WidgetId = "lunch" | "memo" | "timer" | "events" | "weather" | "duty" | "dday" | "handin" | "goal" | "mood";
 interface WidgetInfo { id: WidgetId; name: string; desc: string; icon: string; tone: string }
 export const CATALOG: WidgetInfo[] = [
   { id: "lunch", name: "급식", desc: "오늘(또는 다음 등교일) 급식 메뉴와 알레르기", icon: "utensils", tone: "green" },
@@ -29,6 +29,7 @@ export const CATALOG: WidgetInfo[] = [
   { id: "duty", name: "당번·1인 1역", desc: "수업일마다 다음 학생으로 넘어가는 당번", icon: "clipboard-list", tone: "teal" },
   { id: "dday", name: "D-day", desc: "방학·현장학습까지 남은 날", icon: "calendar-heart", tone: "plum" },
   { id: "handin", name: "제출물", desc: "걷고 있는 숙제·가정통신문을 몇 명이 냈는지", icon: "inbox", tone: "green" },
+  { id: "mood", name: "기분 출석", desc: "오늘 몇 명이 왔는지, 아직 안 온 번호 (기분은 보이지 않아요)", icon: "smile-plus", tone: "pink" },
   { id: "goal", name: "우리 반 목표", desc: "점수가 모이면 차오르는 온도계와 보상", icon: "thermometer", tone: "red" },
 ];
 export const DEFAULT_WIDGETS: WidgetId[] = ["lunch", "memo", "timer"];

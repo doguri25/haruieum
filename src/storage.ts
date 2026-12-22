@@ -12,7 +12,7 @@
 //   notice       smartBoardCurrentNotice      (알림장 HTML)
 //   saved-boards smartBoardSavedData          (보관한 판서 목록)
 //   popup-note   smartBoardDraftPopupNote     (팝업 노트 초안), sb.widget.memo (첫 화면 메모)
-//   score-log    sb.scoreLog                  (점수판의 점수 기록, 3.9.0)
+//   score-log    sb.scoreLog                  (점수판의 점수 기록, 3.9.0), sb.mood (기분 출석, 3.12.0)
 //   settings     그 밖의 전부 (시간표, 알람, 테마, 팝업 위치 ...)
 // ============================================================
 import { invoke } from "@tauri-apps/api/core";
@@ -25,6 +25,7 @@ const KEY_TO_BUCKET: Record<string, Bucket> = {
   smartBoardSavedData: "saved-boards",
   smartBoardDraftPopupNote: "popup-note",
   "sb.scoreLog": "score-log",               // 3.9.0 점수 기록 (한 해 동안 쌓여 길어짐)
+  "sb.mood": "score-log",                   // 3.12.0 기분 출석 (이것도 한 해 동안 쌓임)
   "sb.widget.memo": "popup-note",           // 3.1.0 첫 화면 메모 위젯 (글자 하나 칠 때 설정 파일을 다시 쓰지 않게)
 };
 const bucketOf = (key: string): Bucket => KEY_TO_BUCKET[key] ?? "settings";

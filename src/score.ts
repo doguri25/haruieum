@@ -131,6 +131,14 @@ export function addPerson(d: Record<number, number>, r: string, i: string) {
   remember(); const by = new Map<number, string[]>(); for (const [n, v] of Object.entries(d)) { if (!v) continue; bump(st.p, n, v); by.set(v, [...(by.get(v) ?? []), n]); }
   const t = Date.now(), add = [...by].sort((a, b) => a[0] - b[0]).map(([v, ids]): Entry => ({ t, k: "p", ids, r, i, v })); setLog([...log, ...add]); save(); told(add.map((e) => ({ sign: 1, e }))); if (!$("floating-score")?.classList.contains("hidden")) render();
 }
+/** 모둠 차례(0부터) → 이름과 모둠원. 모둠을 짜지 않았으면 점수판에 정한 모둠 수만큼 (초성 퀴즈에서 씀, 3.12.0) */
+export const teamList = () => (st ? rowsOf("g").map(({ id, name, m }) => ({ id, name, m })) : []);
+/** 게임에서 얻은 점수를 한꺼번에 모둠 점수에. '모둠원 개인 점수도 함께' 를 켜 두었으면 개인에게도. 개인에게도 주었으면 true */
+export function addGroup(d: Record<string, number>, r: string, i: string): boolean {
+  const rows = rowsOf("g"), by = new Map<number, string[]>(); for (const x of rows) { const v = d[x.id]; if (v) by.set(v, [...(by.get(v) ?? []), x.id]); } if (!by.size) return false; remember();
+  const t = Date.now(), add = [...by].sort((a, b) => a[0] - b[0]).map(([v, ids]): Entry => { const got = rows.filter((x) => ids.includes(x.id)), m = st.both ? [...new Set(got.flatMap((x) => x.m))] : []; ids.forEach((id) => bump(st.g, id, v)); m.forEach((n) => bump(st.p, n, v)); return { t, k: "g", ids, n: got.map((x) => x.name), ...(m.length ? { m } : {}), r, i, v }; });
+  setLog([...log, ...add]); save(); told(add.map((e) => ({ sign: 1, e }))); if (!$("floating-score")?.classList.contains("hidden")) render(); return add.some((e) => e.m?.length);
+}
 
 export function toggleScore(force?: boolean) {
   const el = $("floating-score"); if (!el) return;

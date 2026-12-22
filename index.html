@@ -312,6 +312,14 @@
                     </div>
                     <div id="sb-handin-body" class="sb-w-body"></div>
                 </section>
+                <section id="sb-mood-widget" data-widget="mood" class="sb-card sb-widget panel-bg" aria-label="기분 출석" hidden>
+                    <div class="sb-w-head">
+                        <span class="sb-w-icon sb-tone-pink" aria-hidden="true"><i data-lucide="smile-plus" class="w-5 h-5"></i></span>
+                        <h2>기분 출석</h2>
+                        <button type="button" class="sb-w-more" onclick="window.mood.toggle(true)">열기</button>
+                    </div>
+                    <div id="sb-mood-body" class="sb-w-body"></div>
+                </section>
                 <section id="sb-goal-widget" data-widget="goal" class="sb-card sb-widget panel-bg" aria-label="우리 반 목표" hidden>
                     <div class="sb-w-head">
                         <span class="sb-w-icon sb-tone-red" aria-hidden="true"><i data-lucide="thermometer" class="w-5 h-5"></i></span>
@@ -526,6 +534,21 @@
                 <div id="handin-tabs" class="hi-tabs" role="group" aria-label="걷고 있는 것"></div>
                 <div id="handin-body" class="hi-grid"></div>
                 <div id="handin-foot" class="hi-foot"></div>
+            </div>
+
+            <!-- 기분 출석 (3.12.0, src/mood.ts) -->
+            <div id="floating-mood" class="sb-tool sb-tool-handin hidden absolute w-[62rem] h-[43rem] flex-col z-[100] overflow-hidden">
+                <div class="sb-win-head">
+                    <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-pink" aria-hidden="true"><i data-lucide="smile-plus"></i></span>기분 출석</h3>
+                    <button type="button" id="mood-see" class="sb-win-act" aria-pressed="false"><i data-lucide="eye"></i><span>마음 보기</span></button>
+                    <button type="button" onclick="window.mood.toggle(false)" class="sb-win-x" title="닫기" aria-label="기분 출석 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+                </div>
+                <div class="md-area">
+                    <div id="mood-top" class="md-top" role="status"></div>
+                    <div id="mood-body" class="hi-grid"></div>
+                    <div id="mood-foot" class="hi-foot"></div>
+                    <div id="mood-pick" class="md-pick" hidden></div>
+                </div>
             </div>
 
             <!-- FLOATING NOISE METER (소음 측정기, 3.1.0 새 창 모양) -->
@@ -1296,6 +1319,18 @@
                 <div id="dday-pick" class="duty-add"></div>
             </div>
             <div class="sb-win-foot"><button type="button" onclick="closeModal('modal-dday')" class="sb-w-btn sb-w-btn-primary">완료</button></div>
+        </div>
+    </div>
+
+    <!-- 학생별 모아 보기 (3.12.0, src/student-card.ts) -->
+    <div id="modal-student" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="sb-win cr-win" role="dialog" aria-modal="true" aria-labelledby="student-title">
+            <div class="sb-win-head">
+                <h2 id="student-title" class="sb-win-title"><span class="sb-win-ico sb-tone-plum" aria-hidden="true"><i data-lucide="id-card"></i></span>학생별 모아 보기</h2>
+                <button type="button" onclick="closeModal('modal-student')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div id="student-main" class="st-main"></div>
+            <div id="student-foot" class="sb-win-foot st-foot"></div>
         </div>
     </div>
 

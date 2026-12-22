@@ -393,6 +393,7 @@ export function initShell() {
   watchRunning("floating-youtube", "youtube", shown);
   watchRunning("floating-score", "score", shown);
   watchRunning("floating-handin", "handin", shown);
+  watchRunning("floating-mood", "mood", shown);
   watchRunning("modal-lunch", "lunch", (el) => el.classList.contains("active"));
 
 }
