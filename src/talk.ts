@@ -200,6 +200,11 @@ function opening() {
   rest = new Set(hereToday().off.map((k) => String(k.n))); if (st.who === "g") rest.clear();
   if (run) order(); else setup(); void document.fonts?.load("40px Jua", "발표순서모둠").catch(() => undefined);
 }
+/** 휴대폰 리모컨이 보는 지금 차례 (3.15.0). 무대나 작은 창이 떠 있을 때만 */
+export const talkNow = () => (run && (mini || (g.isOpen && phase === "live")) ? { part: (["ready", "talk", "ask"] as const).indexOf(t.part) as 0 | 1 | 2, on: t.on, end: t.end, left: Math.ceil(left() / 1000), at: run.at, n: run.ids.length, ask: st.ask > 0 } : null);
+export function talkDo(what: "step" | "pause" | "play" | "more"): boolean {
+  if (!talkNow() || (what !== "step" && t.part === "ready")) return false; if (what === "step") step(); else if (what === "more") more(); else { hold(what === "pause"); show(); } return true;
+}
 export function openTalk() { if (mini) grow(); else g.open(); }
 const near = (a: number[], v: number, d: string) => a[Math.min(a.length - 1, Math.max(0, a.indexOf(v) + Number(d)))];
 function act(b: HTMLElement) {

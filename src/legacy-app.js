@@ -652,7 +652,8 @@ export function startLegacyApp() {
             if(document.getElementById('reset-all').checked && allChecked) { 
                 storage.removeItem('smartBoardSchool'); 
                 storage.removeItem('smartBoardStudentNames'); 
-                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.mood', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
+                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.council', 'sb.remote', 'sb.mood', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
+                window.remote?.forget?.(); // 연결된 휴대폰에도 끊겼다고 알림
                 storage.removeItem('smartBoardTimerVisible');
                 storage.dropAllClasses(); // 3.15.0: 전담 모드의 모든 반 (명렬표가 다른 반에 남지 않게)
             } 
@@ -1400,7 +1401,7 @@ export function startLegacyApp() {
         function adjustTimerTime(s) { syncTimerRemaining(); timerRemaining += s; if (timerRemaining < 0) timerRemaining = 0; timerTotal = Math.max(timerRemaining, timerTotal + s); if (isTimerRunning) timerEndAt = Date.now() + timerRemaining * 1000; updateTimerDisplay(); }
         function addTimerTime(s) { syncTimerRemaining(); timerRemaining += s; timerTotal = Math.max(timerRemaining, timerTotal + s); if (isTimerRunning) timerEndAt = Date.now() + timerRemaining * 1000; updateTimerDisplay(); }
         /** 3.1.0: 첫 화면 타이머 위젯이 읽는 현재 상태 */
-        function getTimerState() { syncTimerRemaining(); return { remaining: timerRemaining, total: timerTotal, running: isTimerRunning }; }
+        function getTimerState() { syncTimerRemaining(); return { remaining: timerRemaining, total: timerTotal, running: isTimerRunning, end: isTimerRunning ? timerEndAt : 0 }; }
         function syncTimerRemaining() { if (isTimerRunning) timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000)); }
         function toggleTimer() {
             const btn = document.getElementById('btn-timer-toggle');
@@ -1510,6 +1511,8 @@ export function startLegacyApp() {
             note.hidden = !(pickerNoRepeat && all); note.textContent = '모두 한 번씩 뽑혔어요. 다음은 처음부터 다시 뽑아요.';
             document.getElementById('picker-next').textContent = pickerCurrent ? '계속 뽑기' : '뽑기';
         }
+        /** 3.15.0 휴대폰 리모컨: 지금 뽑기 창에 보이는 번호 (닫혀 있으면 0) */
+        function pickedNow() { return document.getElementById('modal-picker-result').classList.contains('active') ? pickerCurrent : 0; }
         function resetPicked() {
             clearPicked(); pickerCurrent = 0;
             document.getElementById('picker-result-text').innerHTML = '<div class="text-3xl font-bold text-slate-600">처음부터 다시 뽑아요</div>';
@@ -1973,6 +1976,7 @@ Object.assign(window, {
     updateTimerDisplay,
     pickRandomNumber,
     resetPicked,
+    pickedNow,
     getRoster,
     togglePickerNoRepeat,
     toggleBoardMode,

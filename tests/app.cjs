@@ -55,6 +55,11 @@ const week = (f) => JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].map((d) =>
     k = await a.ex(`return { h: document.getElementById('sb-handin-body').innerText, g: document.getElementById('sb-goal-body').innerText };`); ok('다시 켜도 제출물과 목표가 그대로', /숙제\s*3\s*\/\s*5/.test(k.h) && /영화 보기/.test(k.g) && /95점/.test(k.g), k);
     k = await a.ex(`window.studentCard.open(2); const t = document.getElementById('student-main').innerText; closeModal('modal-student'); return { t, s: window.studentCard.text(2) };`); ok('다시 켜도 학생별 모아 보기에 기록이 모임', /나래/.test(k.t) && /기분: 슬퍼요 1번/.test(k.s), k);
     ok('다시 켜도 그대로', r.shape === 'magnet' && r.fs === '1.3' && r.memo === '앱 메모' && /앞/.test(r.html), r);
+    // 3.15.0 전담 모드: 반을 바꾸면 앱이 화면을 새로 여는데, 그 사이 저장이 빠지지 않고 반마다 다른 이름으로 파일에 남는지
+    const go = async (name) => { await a.ex(`window.classes.open(); [...document.querySelectorAll('.cl-tile')].find((e) => e.querySelector('.cl-plate').textContent.trim() === '${name}').click();`); await sleep(3000); return a.ex(`return { at: window.classes.peek().at, n: getRoster().filter((x) => x.name).length, html: boardEditor.getHTML(), ok: !!window.shell };`); };
+    await a.ex(`window.classes.open(); const i = document.getElementById('cl-one'); i.value = '5-2'; i.form.requestSubmit(); document.querySelector('[data-act="start"]').click();`); await sleep(900);
+    const c1 = await go('5-2'); await a.ex(`boardEditor.focus(); document.execCommand('insertText', false, '오반 판서');`); const c2 = await go('우리 반'), cf = json('board.json') || {}, cs = json('settings.json') || {};
+    ok('전담 모드: 반을 바꾸면 명렬표와 판서가 따로, 바꾸기 직전에 쓴 것도 파일에', c1.ok && c1.n === 0 && !/앞/.test(c1.html) && c2.n === 5 && /앞/.test(c2.html) && /오반 판서/.test(JSON.stringify(cf)) && /가온/.test(cs.smartBoardStudentNames) && !!cs['sb.classes'], { c1, c2, cf: Object.keys(cf), cs: Object.keys(cs).filter((k) => /class|@/.test(k)) });
     await a.ex(`toggleTimerPopup(); addTimerTime(60); toggleTimer();`); await sleep(3200); r = await a.ex(`return { st: getTimerState(), w: document.getElementById('sb-wt-time').textContent };`); ok('타이머가 실제로 줄어듦', r.st.running && r.st.remaining <= 58 && r.st.remaining >= 55, r);
     await a.close();
   } catch (e) { ok('예외', false, String(e.stack || e)); }

@@ -8,16 +8,17 @@
 // ============================================================
 import { initializeApp } from "firebase/app";
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, inMemoryPersistence, signInAnonymously } from "firebase/auth";
-import { child, connectDatabaseEmulator, type Database, type DatabaseReference, get, getDatabase, onDisconnect, onValue, ref, remove, set, update } from "firebase/database";
+import { child, connectDatabaseEmulator, type Database, type DatabaseReference, get, getDatabase, goOffline, goOnline, onDisconnect, onValue, ref, remove, set, update } from "firebase/database";
 import { emulated, FIREBASE } from "./race-config";
 
 export interface RoomState { r: number; p: "wait" | "go" | "end"; seed?: number; go?: number; b?: Record<string, number> }
 export interface RunState { r: number; x: number; w: 0 | 1; k: 0 | 1 | 2; t: number }
 export interface Room { host: string; at: number; nums: Record<string, true>; s: RoomState; rank?: Record<string, number>; seat?: Record<string, string>; p?: Record<string, { n: string; c: string }>; on?: Record<string, boolean>; run?: Record<string, RunState> }
 
-let db: Database, uid = "", offset = 0, starting: Promise<string> | null = null;
+let db: Database, uid = "", offset = 0, rooms = 0, resting = false, starting: Promise<string> | null = null;
 
 export function connect(): Promise<string> {
+  if (resting) { resting = false; goOnline(db); }
   // getAuth 는 쓰지 않는 팝업 로그인용 구글 스크립트까지 부르므로 initializeAuth
   return (starting ??= (async () => {
     const emu = emulated(), app = initializeApp(emu ? { apiKey: "demo", projectId: "demo-race", databaseURL: "http://127.0.0.1:9000?ns=demo-race-default-rtdb" } : FIREBASE), auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] }); db = getDatabase(app);
@@ -45,7 +46,13 @@ export async function openRoom(nums: number[], seed?: number): Promise<string> {
   const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => ABC[v % ABC.length]).join("");
   await within(set(room(code), { host: uid, at: now() - 2000, nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait", ...(seed === undefined ? {} : { seed }) } })); return code;
 }
-export const watchRoom = (code: string, cb: (r: Room | null) => void) => onValue(room(code), (s) => cb(s.val()), () => cb(null));
+export function watchRoom(code: string, cb: (r: Room | null) => void) { rooms++; let on = true; const off = onValue(room(code), (s) => cb(s.val()), () => cb(null)); return () => { if (on) { on = false; rooms--; } off(); }; }
+/** 쓰는 방이 하나도 없으면 인터넷 연결을 놓음 (무료 요금제는 한꺼번에 이어질 수 있는 기기 수가 정해져 있음). 다음 connect 때 다시 이음 */
+export function rest() { if (db && !rooms && !resting) { resting = true; goOffline(db); } }
+/** 칠판이 꺼지거나 인터넷이 끊기면 방의 단계가 저절로 'end' 로 (리모컨). 다시 이어질 때마다 새로 걸어야 함 */
+export const endWhenGone = (code: string) => onDisconnect(child(room(code), "s/p")).set("end");
+/** 이 PC 의 시각 → 서버 시각 */
+export const toServer = (t: number) => t + offset;
 export const setState = (code: string, s: RoomState, rank: Record<string, number> | null = null) => within(update(room(code), { s, rank }), 6000);
 export function kick(code: string, n: string, who: string) { return update(room(code), { [`seat/${n}`]: null, [`p/${who}`]: null, [`on/${who}`]: null, [`run/${who}`]: null }); }
 export const closeRoom = (code: string) => remove(room(code));

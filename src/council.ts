@@ -191,6 +191,9 @@ function key(e: KeyboardEvent): boolean {
   if (t.classList.contains("cn-new")) ui.querySelector<HTMLElement>('[data-do="addidea"]')?.click(); else if (t.dataset.idea) ui.querySelector<HTMLElement>(`[data-idea="${Number(t.dataset.idea) + 1}"], .cn-new`)?.focus(); else ui.querySelector<HTMLElement>('[data-do="next"]:not(:disabled)')?.focus(); return true;
 }
 export function openCouncil() { g.open(); }
+/** 휴대폰 리모컨 (3.15.0): 지금 차례와, 앞뒤로 넘기기. 칠판에서 적을 것이 남아 넘어가지 못하면 false */
+export const councilNow = () => (g?.isOpen && st.now ? { at: st.now.at, over: !!over } : null);
+export function councilDo(on: boolean): boolean { if (!g.isOpen || busy) return false; const was = `${m().at}${!!over}`; if (on) forward(); else if (!over && m().at) to(m().at - 1); return busy || !g.isOpen || `${m().at}${!!over}` !== was; }
 export function initCouncil() {
   g = new Stage("council", "학급 회의 진행판", {
     plain: true, still: () => true, draw: () => undefined, act, key, esc: () => { if (role) { role = ""; draw(); } else g.close(); },
@@ -200,4 +203,4 @@ export function initCouncil() {
   onTick(() => { if (!g.isOpen || !left) return; left--; talk(); if (!left) play([[1047, 0, 0.5], [1319, 0.3, 0.6]]); });
 }
 declare global { interface Window { council: { open: typeof openCouncil; close: () => void; next: () => void; prev: () => void; peek: () => unknown } } }
-window.council = { open: openCouncil, close: () => g.close(), next: () => { if (g.isOpen) forward(); }, prev: () => { if (g.isOpen && !over && !busy && m().at) to(m().at - 1); }, peek: () => ({ open: g.isOpen, at: st.now?.at ?? 0, over: !!over, now: st.now, log: st.log, box: st.box, n: st.n }) };
+window.council = { open: openCouncil, close: () => g.close(), next: () => void councilDo(true), prev: () => void councilDo(false), peek: () => ({ open: g.isOpen, busy, at: st.now?.at ?? 0, over: !!over, now: st.now, log: st.log, box: st.box, n: st.n }) };

@@ -2,7 +2,7 @@
 // Playwright 와 Chromium 이 설치된 PC 에서 실행. 묶음마다 새 브라우저 문맥을 쓰고 함께 돌림 (1분 안쪽)
 const { chromium } = require('playwright');
 const URL = process.env.SB_URL || 'http://localhost:1420/';
-const only = process.argv[2];
+const only = process.argv.slice(2);
 let fails = 0, passes = 0;
 const groups = {};
 const MON = '2026-11-23T'; // 월요일
@@ -400,7 +400,7 @@ groups.tools = async (b, ok) => {
   const p = await open(b, { at: MON + '10:50:00', w: 1920, h: 1080, seed: { smartBoardToolVisibility: { picker: true, timer: true, noise: false, attention: true, lunch: true, youtube: false, tinkerbell: true, iscream: true, popupnote: true, activity: true } } });
   const dock = () => p.evaluate(() => [...document.querySelectorAll('.sb-dock-item')].filter((e) => e.offsetParent).map((e) => e.dataset.tool || e.id.replace('btn-tool-', '')));
   const d0 = await dock(); ok('예전에 숨긴 도구는 그대로 숨어 있음', d0.length === 12 && !d0.includes('noise') && !d0.includes('youtube'), d0);
-  await p.click('#btn-activities'); await p.clock.runFor(500); const g = await p.evaluate(() => ({ heads: [...document.querySelectorAll('#sb-overview h3')].map((e) => e.textContent.trim()), n: document.querySelectorAll('.sb-ov-tool').length })); ok('모든 도구: 다섯 묶음에 40가지', g.n === 42 && g.heads.length >= 5, g);
+  await p.click('#btn-activities'); await p.clock.runFor(500); const g = await p.evaluate(() => ({ heads: [...document.querySelectorAll('#sb-overview h3')].map((e) => e.textContent.trim()), n: document.querySelectorAll('.sb-ov-tool').length })); ok('모든 도구: 다섯 묶음에 40가지', g.n === 43 && g.heads.length >= 5, g);
   await p.click('#sb-ov-edit'); await p.clock.runFor(300); await p.click('#sb-overview .sb-ov-tool[data-tool="noise"]'); await p.clock.runFor(600); const d1 = await dock(), kept = await p.evaluate(() => localStorage.getItem('sb.dock')); ok('도구 모음 고치기: 누르면 아래에 나오고 저장됨', d1.length === 13 && d1.includes('noise') && /noise/.test(kept || ''), [d1, kept]);
   await p.click('#sb-overview [data-pick="noise"]'); await p.clock.runFor(500); await p.click('#sb-overview [data-dock="left"]'); await p.clock.runFor(100); await p.click('#sb-overview [data-dock="left"]'); await p.clock.runFor(500); const d2 = await dock(); ok('도구 모음 고치기: 순서를 앞으로 (빠르게 두 번도)', d1.indexOf('noise') - d2.indexOf('noise') === 2, [d1.indexOf('noise'), d2.indexOf('noise')]);
   await p.keyboard.press('Escape'); await p.clock.runFor(300); const still = await p.isVisible('#sb-overview'); await p.keyboard.press('Escape'); await p.clock.runFor(500); ok('Esc: 고치기를 먼저 마치고, 한 번 더 누르면 닫힘', still && await p.isHidden('#sb-overview'));
@@ -588,6 +588,16 @@ groups.council = async (b, ok) => { // 3.15.0 학급 회의 진행판
   ok('회의 오류 없음', !p.errs.length, p.errs); await p.context().close();
 };
 
+groups.remote = async (b, ok) => { // 3.15.0 선생님 휴대폰 리모컨 (인터넷 없이. 연결은 tests/remote.cjs)
+  const p = await open(b, { at: MON + '10:50:00', seed: { smartBoardStudentNames: NAMES26 } }); await p.route(/identitytoolkit|firebasedatabase|securetoken/, (r) => r.abort());
+  await p.evaluate(() => remote.open()); const said = async (re) => { for (let i = 0; i < 60; i++) { if (re.test(await p.innerText('#remote-main'))) return true; await p.clock.runFor(500); await new Promise((r) => setTimeout(r, 50)); } return false; };
+  ok('리모컨: 인터넷이 안 되면 까닭과 다시 연결', await said(/연결하지 못했어요/) && !(await p.evaluate(() => remote.peek().code)), await p.innerText('#remote-main')); await new Promise((r) => setTimeout(r, 480)); await p.click('#remote-main [data-do="again"]'); ok('리모컨: 다시 눌러도 멈추지 않음', await said(/연결하지 못했어요/));
+  await p.evaluate(() => closeModal('modal-remote')); await p.clock.runFor(600); ok('리모컨: 닫으면 저장된 것이 없음', !(await p.evaluate(() => localStorage.getItem('sb.remote'))));
+  // 뽑기 창을 지켜보는 코드가 끝없이 돌지 않음 (만들다가 한 번 있었음)
+  const quick = await p.evaluate(async () => { const m = document.getElementById('modal-picker-result'); m.classList.add('active'); m.classList.add('is-remote'); m.classList.remove('active'); await Promise.resolve(); return !m.classList.contains('is-remote'); }); ok('리모컨: 창이 닫히면 위로 올린 것도 풀림', quick);
+  ok('리모컨 오류 없음', !p.errs.filter((e) => !/ERR_FAILED|network-request-failed/.test(e)).length, p.errs); await p.context().close();
+};
+
 groups.align = async (b, ok) => { // 3.15.0 도구 모음과 판서 나란히
   const p = await open(b, { at: MON + '10:50:00', seed: { smartBoardSchedule: { 1: ['국어', '사회', '수학', '과학', '점심', '체육', ''] } } }), bad = [], card = [], uneven = []; const wait = () => new Promise((r) => setTimeout(r, 120));
   const look = async (name) => { await p.clock.runFor(200); await wait(); const r = await p.evaluate(() => { const q = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom, r.width]; }, a = q(document.getElementById('sb-board')), d = q(document.getElementById('sb-dock-inner')), c = q(document.getElementById('activity-indicator')), x = [...document.querySelectorAll('#toolbar-tools > .sb-dock-item')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()), g = x.slice(1).map((r, i) => r.left - x[i].right); return { a, d, c, gap: g.length ? Math.max(...g) - Math.min(...g) : 0, over: x.length ? x[x.length - 1].right - d[1] : 0 }; });
@@ -651,7 +661,7 @@ groups.look = async (b, ok) => { // 3.13.0 색과 그리기 부담
 (async () => {
   // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
   const t0 = Date.now(), slow = ['look', 'dash', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
-  const todo = Object.keys(groups).filter((k) => !only || k === only).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
+  const todo = Object.keys(groups).filter((k) => !only.length || only.includes(k)).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
     for (let k; (k = todo.shift());) {
       const log = [], t = Date.now(); const ok = (n, c, d) => { c ? passes++ : fails++; log.push(`${c ? 'PASS' : 'FAIL'}  ${n}${!c && d !== undefined ? '  ' + JSON.stringify(d) : ''}`); };

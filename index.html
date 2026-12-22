@@ -1392,6 +1392,18 @@
     </div>
     <div id="class-card" role="status" hidden></div>
 
+    <!-- 3.15.0 선생님 휴대폰 리모컨: QR 과 연결 확인. 휴대폰에서 한 일은 #remote-note 에 잠깐 -->
+    <div id="modal-remote" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
+        <div class="sb-win duty-win rm-win" role="dialog" aria-modal="true" aria-labelledby="remote-title">
+            <div class="sb-win-head">
+                <h2 id="remote-title" class="sb-win-title"><span class="sb-win-ico sb-tone-sky" aria-hidden="true"><i data-lucide="smartphone"></i></span><span>휴대폰 리모컨</span></h2>
+                <button type="button" onclick="closeModal('modal-remote')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div id="remote-main" class="duty-main"></div>
+        </div>
+    </div>
+    <div id="remote-note" role="status" hidden></div>
+
     <div id="modal-widgets" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win w-[32rem] max-h-[90vh] flex flex-col overflow-hidden animate-pop-in" role="dialog" aria-modal="true" aria-labelledby="sb-we-title">
             <div class="sb-win-head">

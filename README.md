@@ -236,7 +236,15 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.14.0 (지금): 발표 순서·시간
+- v3.15.0 (지금): 전담 모드 · 학급 회의 · 휴대폰 리모컨
+  - 전담 모드: `src/classes.ts`(창 `#modal-classes`, 위 막대의 `#btn-class`, 물어보는 카드 `#class-card`). 저장은 `src/storage.ts` 의 `PER_CLASS`·`PER_BOARD` 에 든 항목만 반마다 `이름@반번호` 로 같은 파일에. **첫 반은 원래 이름 그대로**라 켜기 전의 자료가 첫 반이 되고, 끄면 돌아옴. 새 항목을 만들 때 반마다 달라야 하면 이 목록에 넣을 것
+  - 반을 바꾸면 저장을 끝낸 뒤 화면을 새로 엶(상태가 섞이지 않게). 게임·발표·회의·타이머가 도는 동안과 방금 만진 직후에는 묻지 않음
+  - 학급 회의: `src/council.ts`(창 `#council`, 저장 `sb.council`). 투표는 `src/poll.ts` 의 `askPoll()` 로 QR 투표를 빌려 쓰고 결과를 돌려받음
+  - 휴대폰 리모컨: 칠판 `src/remote.ts`, 휴대폰 `student/remote.ts`, 신호를 담는 법은 `src/game-proto.ts`(`packRemote`·`packCmd`). **보안 규칙은 바꾸지 않음** — 달리기 방의 숫자 칸에 나누어 담음(`seed` ≤ -40000 이면 리모컨). 자리는 0번 하나뿐이고 칠판에서 숫자 네 개를 보고 허락한 기기의 명령만 들음. 명령에는 차례와 시각이 들어 있어 두 번 하거나 8초 넘게 늦은 것은 하지 않음. 이름과 점수는 보내지 않음
+  - 짝지은 방은 `sb.remote` 에 남아 다시 켜면 저절로 이어지고, 5시간 동안 쓰지 않으면 쉼
+  - 도구 모음의 너비와 자리는 판서를 따라감(`src/fit.ts`). 세로 도구 테마는 그대로
+  - 검사: `node tests/check.cjs` 에 `classes` · `align` · `council` · `remote`, `node tests/remote.cjs`(칠판 1대 + 휴대폰 + 학생 기기, 에뮬레이터)
+- v3.14.0: 발표 순서·시간
   - `src/talk.ts`(창 `#talk`, 작은 창 `#floating-talk`, 저장 `sb.talk`), 모양은 `src/talk.css`. 준비 → 순서 카드 → 무대(기다림 → 발표 → 질문) → 마침. 두 창이 같은 상태를 나누어 보이고 `paint()` 가 바뀐 글자와 막만 고침
   - 막은 `--shut`(0.13 열림 ~ 1 닫힘). 시작 전에는 닫혀 있고, 남은 시간만큼 닫히다가 끝나면 다 닫힘. 모둠원 캐릭터는 달리기에서 고른 것(`everyone()`), 모둠을 짜지 않았으면 마이크
   - 시계는 끝나는 시각 기준이고 `onTick`(Rust 1초 신호)도 함께 들어서, 발표 자료에 창이 가려져도 종이 울림. 시간이 다 돼도 저절로 넘어가지 않음

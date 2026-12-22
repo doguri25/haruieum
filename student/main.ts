@@ -1,5 +1,6 @@
 // ============================================================
 // 학생 기기 화면 (3.6.0) — 칠판의 QR 로 들어와 번호·캐릭터를 고르고, 자기 화면에서 크게 보며 직접 달림
+//  - 3.15.0: 선생님 휴대폰 리모컨(remote.ts)도 같은 주소로 들어옴
 //  - 3.8.0: 같은 방 번호로 OX 퀴즈(ox.ts)와 줄다리기(tug.ts)도 함. 3.10.0: 투표(poll.ts)도. 무슨 놀이인지는 칠판이 보낸 신호로 앎(game-proto.ts)
 //  - 달리기 계산은 이 기기에서 함(race-sim). 칠판에는 위치만 보냄 → 인터넷이 느려도 조종이 밀리지 않음
 //  - 출발 시각은 서버 시계로 맞춤. 화면을 껐다 켜거나 새로 고쳐도 지금 시각에 맞춰 이어 달림
@@ -13,11 +14,12 @@ import * as net from "../src/race-net";
 import { countOf, gameOf, sideOf, type Game } from "../src/game-proto";
 import { showOX, stopOX } from "./ox";
 import { showPoll, stopPoll } from "./poll";
+import { isRemote, showRemote, stopRemote } from "./remote";
 import { bandOf, pulled, showTug, stopTug } from "./tug";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "../src/race-track";
 
 const app = document.getElementById("app")!, cv = document.getElementById("track") as HTMLCanvasElement, c = cv.getContext("2d")!;
-let code = "", n = "", char = "", view = "", note = "", nums: string[] = [], seats: Record<string, string> = {}, state: net.RoomState | null = null, rank: Record<string, number> | null = null;
+let code = "", n = "", char = "", view = "", note = "", nums: string[] = [], seats: Record<string, string> = {}, seated = false, state: net.RoomState | null = null, rank: Record<string, number> | null = null;
 let side: 0 | 1 = 0, race: DashRace | null = null, round = -1, sent = 0, sentAs = "", time = 0, w = 0, h = 0, dpr = 1, lane: Lane = { left: 0, width: 0, H: 0, tw: 0, ch: 0 }, bg: HTMLCanvasElement | null = null, stops: Array<() => void> = [], raf = 0;
 
 const band = () => BANDS[(Number(n) - 1 + 90) % BANDS.length];
@@ -33,7 +35,7 @@ function askCode(msg = "") {
   const f = app.querySelector("form")!, i = f.querySelector("input")!; f.addEventListener("submit", (e) => { e.preventDefault(); const k = net.cleanCode(i.value); if (k.length < 6) { askCode("여섯 글자를 모두 적어요"); return; } if (location.hash === `#${k}`) void enter(k); else location.hash = k; }); i.focus();
 }
 function trouble() { page("error", `<h1>연결하지 못했어요</h1><p>와이파이가 켜져 있는지 보고 다시 눌러요.</p><button class="main">다시 연결</button>`, "mid"); on(".main", () => void enter(code)); }
-function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; stopRun(); stopOX(true); stopTug(true); stopPoll(true); }
+function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; seated = false; stopRun(); stopOX(true); stopTug(true); stopPoll(true); stopRemote(); }
 
 async function enter(k: string) {
   leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
@@ -44,17 +46,18 @@ async function enter(k: string) {
   stops.push(
     net.watch<number>(k, "at", (v) => { if (v === null) bye(); }),
     net.watch<Record<string, true>>(k, "nums", (v) => { nums = Object.keys(v ?? {}); if (view === "nums" || view === "load") route(); }),
-    net.watch<Record<string, string>>(k, "seat", (v) => { seats = v ?? {}; if (n && seats[n] !== net.me() && view !== "sit") { n = ""; stopRun(); note = "선생님이 자리를 비웠어요. 번호를 다시 골라요"; route(); } else if (view === "nums") route(); }),
+    net.watch<Record<string, string>>(k, "seat", (v) => { seats = v ?? {}; seated = true; if (gameOf(state?.seed) === "remote") route(); else if (n && seats[n] !== net.me() && view !== "sit") { n = ""; stopRun(); note = "선생님이 자리를 비웠어요. 번호를 다시 골라요"; route(); } else if (view === "nums") route(); }),
     net.watch<Record<string, number>>(k, "rank", (v) => { rank = v; if (state?.p === "end") route(); }),
     net.watch<net.RoomState>(k, "s", (v) => { state = v; if (v && view !== "sit") route(); }),
     net.online((ok) => { if (ok && n) void net.here(code).catch(() => undefined); }),
   );
 }
-function bye() { leave(); page("bye", `<h1>다 끝났어요</h1><p>또 하려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
+function bye() { const far = isRemote(); leave(); page("bye", far ? `<h1>연결을 끊었어요</h1><p>다시 쓰려면 칠판의 ‘휴대폰 리모컨’에서 새 QR을 찍어요.</p>` : `<h1>다 끝났어요</h1><p>또 하려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
 
 /** 지금 상태에 맞는 화면으로 */
 function route() {
-  if (!state) return; if (!n) { stopOX(); stopTug(); stopPoll(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n];
+  if (!state) return; if (gameOf(state.seed) === "remote") { view = "remote"; showRemote(state, seated ? seats : null, { app, code }); return; }
+  if (!n) { stopOX(); stopTug(); stopPoll(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n];
   if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug(); if (!playing || game !== "poll") stopPoll();
   if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; (game === "ox" ? showOX : game === "poll" ? showPoll : showTug)(state, { app, code, n, char, band: band() }); return; }
   if (state.p === "end" && rank?.[n]) result(game); else wait(game);
@@ -87,6 +90,7 @@ const SOON: Record<Game, [string, string, string, string]> = {
   race: ["곧 출발해요", "장애물은 피하고 별은 먹어요", "친구들이 달리고 있어요", "다음 판에 함께 달려요"],
   ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],
   tug: ["곧 줄을 당겨요", "빠르게 눌러요. ‘영차!’ 때는 두 배로 세요", "친구들이 당기고 있어요", "다음 판에 함께 당겨요"],
+  remote: ["", "", "", ""], // 리모컨은 remote.ts 가 그림
   poll: ["곧 투표를 시작해요", "질문은 칠판에서 읽고 여기서 골라요", "친구들이 고르고 있어요", "조금만 기다리면 함께 고를 수 있어요"],
 };
 function wait(game = gameOf(state?.seed)) {

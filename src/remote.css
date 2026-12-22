@@ -1,0 +1,34 @@
+/* ============================================================
+   선생님 휴대폰 리모컨 (3.15.0): 연결 창 #modal-remote · 휴대폰에서 한 일 알림 #remote-note
+   ============================================================ */
+.rm-win { width: min(78rem, 96vw); }
+.rm-win .duty-main { padding: 1.6rem 1.8rem 1.8rem; min-height: min(26rem, 70vh); justify-content: center; }
+.rm-win :is(h3, p, li) { font-family: inherit; word-break: keep-all; }
+.rm-win h3 { margin: 0; font-size: calc(2.1rem * var(--sb-fs, 1)); font-weight: 800; line-height: 1.25; color: rgb(var(--sk-text-1)); }
+.rm-win p { margin: 0; font-size: calc(1.2rem * var(--sb-fs, 1)); font-weight: 600; line-height: 1.5; color: rgb(var(--sk-text-2)); }
+.rm-win .rm-big { font-size: calc(1.5rem * var(--sb-fs, 1)); color: rgb(var(--sk-text-1)); }
+.rm-mid { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; } .rm-mid p { max-width: 34em; }
+.rm-pair { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2.6rem; } .rm-pair > div:last-child { display: flex; flex-direction: column; gap: 0.85rem; }
+.rm-qr { width: min(28rem, 36vw, 56vh); aspect-ratio: 1; padding: 0.4rem; border-radius: 1rem; background: #fff; box-shadow: 0 0 0 1px rgb(var(--sk-line-2)); } .rm-qr svg { display: block; width: 100%; height: 100%; }
+.rm-pair ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 0.7rem; }
+.rm-pair ol li { counter-increment: s; display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.7rem; align-items: start; font-size: calc(1.4rem * var(--sb-fs, 1)); font-weight: 700; line-height: 1.45; color: rgb(var(--sk-text-1)); }
+.rm-pair ol li::before { content: counter(s); display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--brand-600); color: #fff; font-weight: 800; }
+.rm-win .rm-url { font-size: calc(1.1rem * var(--sb-fs, 1)); } .rm-url b { font-size: 1.2em; letter-spacing: 0.06em; white-space: nowrap; color: rgb(var(--sk-text-1)); }
+.rm-row { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.3rem; } .rm-row .sb-w-btn { min-height: 3.4rem; padding: 0 1.6rem; font-size: calc(1.2rem * var(--sb-fs, 1)); }
+/* 휴대폰 그림. 확인할 때는 숫자, 연결되면 표시가 화면에 */
+.rm-phone { position: relative; width: min(16rem, 24vw, 30vh); aspect-ratio: 0.52; display: grid; place-items: center; border-radius: 2rem; background: #fffaf0; box-shadow: inset 0 0 0 0.55rem #2a2f38, 0 18px 34px -18px rgba(0, 0, 0, 0.6); color: #3d2b20; }
+.rm-phone > i:first-child { position: absolute; top: 1rem; left: 50%; width: 26%; height: 0.38rem; margin-left: -13%; border-radius: 1rem; background: #2a2f38; }
+.rm-phone b { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: min(5.2rem, 8vw, 9.8vh); letter-spacing: 0.04em; } .rm-phone svg { width: 46%; height: auto; stroke-width: 2.6; color: #6b7280; }
+.rm-phone:has([data-lucide="moon"]) { background: #3b414c; } .rm-phone:has([data-lucide="moon"]) svg { color: #cbd2dc; } .rm-phone.is-on svg { color: #15803d; }
+.rm-does { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; } .rm-does li { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.5rem; padding: 0 0.85rem; border-radius: 1.3rem; background: rgb(var(--sk-surface-2)); box-shadow: inset 0 0 0 1px rgb(var(--sk-line)); font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 700; color: rgb(var(--sk-text-1)); } .rm-does svg { width: 1.2rem; height: 1.2rem; color: var(--brand-600); }
+[data-tone="dark"] .rm-does svg { color: var(--brand-300); }
+
+/* 휴대폰에서 한 일: 큰 화면(110)과 알람(120) 위로 */
+#remote-note { position: fixed; z-index: 130; left: 50%; top: 12vh; transform: translateX(-50%); display: flex; align-items: center; gap: 0.8rem; max-width: 90vw; padding: 0.8rem 1.8rem 0.8rem 1.3rem; border-radius: 3rem; background: #20262f; color: #fff; box-shadow: 0 0 0 0.25rem #fff, 0 22px 44px -14px rgba(0, 0, 0, 0.6); pointer-events: none; }
+#remote-note[hidden] { display: none; } #remote-note b { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: calc(2.4rem * var(--sb-fs, 1)); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #remote-note svg { flex: none; width: 2.6rem; height: 2.6rem; color: #ffd43b; }
+#remote-note.is-in { animation: rm-in 0.26s ease-out; } @keyframes rm-in { from { opacity: 0; transform: translate(-50%, -1rem) scale(0.94); } }
+/* 큰 화면이 떠 있을 때 휴대폰으로 켠 것은 그 위로 */
+body:has(:is(#race, #ox, #tug, #poll, #cho, #talk, #council):not([hidden])) :is(#modal-picker-result, #floating-timer, #floating-noise-meter).is-remote { z-index: 115 !important; }
+@media (prefers-reduced-motion: reduce) { #remote-note.is-in { animation: none; } }
+@media (max-width: 760px) { .rm-pair { gap: 1.1rem; } .rm-win .duty-main { padding: 1.1rem; } }
+[data-tone="dark"] .rm-phone { border-color: #7d8aa0; }

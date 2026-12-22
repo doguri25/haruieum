@@ -143,6 +143,15 @@ export function addGroup(d: Record<string, number>, r: string, i: string): boole
   setLog([...log, ...add]); save(); told(add.map((e) => ({ sign: 1, e }))); if (!$("floating-score")?.classList.contains("hidden")) render(); return add.some((e) => e.m?.length);
 }
 
+let quick: (typeof past)[number] | null = null;
+/** 휴대폰 리모컨에서 한 모둠·한 학생에게 (3.15.0). 잇달아 준 것은 기록 한 줄로. 이름을 돌려줌(없는 모둠·번호면 빈 글) */
+export function quickScore(k: Tab, id: string, v: number): string {
+  const r = rowsOf(k).find((x) => x.id === id), was = st.tab; if (!r) return ""; st.tab = k; give([id], v, "", ""); st.tab = was; quick = past[past.length - 1]; save(); if (was !== k) { bumped.clear(); flash = ""; }
+  if (!$("floating-score")?.classList.contains("hidden")) render(); return r.name;
+}
+/** 리모컨에서 방금 준 점수만 되돌림. 그 사이 칠판에서 다른 점수를 주었으면 하지 않음 */
+export function quickUndo(): boolean { if (!quick || past[past.length - 1] !== quick) return false; quick = null; undo(); save(); if (!$("floating-score")?.classList.contains("hidden")) render(); return true; }
+
 export function toggleScore(force?: boolean) {
   const el = $("floating-score"); if (!el) return;
   const open = force ?? el.classList.contains("hidden");
