@@ -43,6 +43,10 @@ groups.alarms = async (b, ok) => {
   let p = await open(b, { at: MON + '10:29:50', seed: { smartBoardEndOffset: '0', smartBoardVolume: '0', smartBoardCustomAlarmEnabled: 'true', smartBoardCustomAlarmTime: '10:30', smartBoardCustomAlarmMsg: '우유 마시기', smartBoardCustomAlarmFreq: 'once' } });
   await p.clock.runFor(15000); let a = await alarm(p);
   ok('수업 종과 같은 분의 지정 알람은 함께 나옴', a.on && /2교시 종료/.test(a.t) && /우유/.test(a.m), a);
+  const mus = (p) => p.evaluate(() => ({ cd: document.getElementById('alarm-countdown').innerText, osc: window.__osc || 0 }));
+  const osc = (p) => p.evaluate(() => { const o = AudioContext.prototype.createOscillator; window.__osc = 0; AudioContext.prototype.createOscillator = function () { window.__osc++; return o.call(this); }; });
+  p = await open(b, { at: MON + '10:29:50', seed: { smartBoardEndOffset: '0', smartBoardCustomAlarmEnabled: 'true', smartBoardCustomAlarmTime: '10:30', smartBoardCustomAlarmMsg: '우유', smartBoardCustomAlarmFreq: 'daily' } }); await osc(p); await p.clock.runFor(15000); let m = await mus(p); ok('종과 겹친 지정 알람도 음악이 나옴', m.osc > 5, m);
+  p = await open(b, { at: MON + '14:29:50', seed: { smartBoardEndOffset: '0', smartBoardVolume: '0', smartBoardLeaveWorkEnabled: 'true', smartBoardLeaveWorkTime: '14:30', smartBoardLeaveWorkPopupEnabled: 'true', smartBoardLeaveWorkPopupDuration: 'manual' } }); await p.clock.runFor(150000); a = await alarm(p); ok("종과 겹쳐도 '직접 닫기' 퇴근 안내는 열려 있음", a.on && /수고/.test(a.m), a);
   p = await open(b, { at: '2026-11-28T08:59:50', seed: { smartBoardVolume: '0' } }); await p.clock.runFor(120000); a = await alarm(p); ok('토요일에는 종이 울리지 않음', !a.on, a);
   p = await open(b, { at: MON + '09:10:00' });
   await p.evaluate(() => { toggleTimerPopup(); addTimerTime(60); toggleTimer(); }); await p.clock.runFor(20000);
@@ -116,6 +120,60 @@ groups.shell = async (b, ok) => {
   await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000);
   r = await p.evaluate(() => ({ memo: document.getElementById('sb-memo-text').value, w: [...document.querySelectorAll('#sb-widgets [data-widget]')].filter((e) => !e.hidden).map((e) => e.dataset.widget).join(), s: document.querySelector('.slot-subject').value })); ok('다시 켜도 메모·위젯·오늘 과목 유지', r.memo === '우산 챙기기' && r.w === 'memo,events' && r.s === '창체', r);
   ok('화면 뼈대 묶음 오류 없음', !p.errs.length, p.errs);
+};
+
+groups.windows = async (b, ok) => {
+  const p = await open(b); await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation-duration:.001s!important}' });
+  const bad = []; const ids = await p.evaluate(() => [...document.querySelectorAll('.modal')].map((m) => m.id));
+  for (const [w, h, fs] of [[1920, 1080, 'large'], [1920, 1080, 'xlarge'], [1097, 617, 'large'], [960, 540, 'xlarge']]) {
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate((f) => window.fontScale.set(f), fs); await p.clock.runFor(200);
+    for (const id of [...ids, 'sb-quick']) {
+      await p.evaluate((id) => { ({ 'modal-lunch': () => openLunchModal(), 'modal-calendar': () => openCalendar(), 'modal-settings': () => openSettingsModal(), 'modal-alarm-settings': () => openAlarmSettingsModal(), 'modal-tool-settings': () => openToolSettings(), 'sb-quick': () => window.shell.toggleQuick(true) }[id] || (() => document.getElementById(id).classList.add('active')))(); }, id); await p.clock.runFor(250);
+      const r = await p.evaluate((id) => { const m = document.getElementById(id), box = (id === 'sb-quick' ? m : m.firstElementChild).getBoundingClientRect(); const o = []; if (box.left < -1 || box.right > innerWidth + 1 || box.top < -1 || box.bottom > innerHeight + 1) o.push('창이 화면 밖'); m.querySelectorAll('button,select,input,label').forEach((e) => { const q = e.getBoundingClientRect(); if (q.width && (q.right > box.right + 1 || q.left < box.left - 1)) o.push((e.id || e.textContent.trim().slice(0, 12)) + ' ' + Math.round(q.right - box.right)); }); return o; }, id);
+      if (r.length) bad.push(`${w} ${fs} ${id}: ${r.join(', ')}`); await p.evaluate((id) => { if (id === 'sb-quick') window.shell.toggleQuick(false); else document.getElementById(id).classList.remove('active', 'closing'); }, id);
+    }
+  }
+  ok('모든 창 × 화면·글자 크기 4가지: 버튼이 창 밖으로 나가지 않음', !bad.length, bad);
+  await p.setViewportSize({ width: 1920, height: 1080 }); await p.evaluate(() => { window.fontScale.set('large'); toggleTimerPopup(); }); await p.clock.runFor(600);
+  for (let i = 0; i < 4; i++) { const g = await (await p.$('#floating-timer .sb-resize-grip')).boundingBox(); const x = g.x + g.width / 2, y = g.y + g.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 500, y + 300, { steps: 6 }); await p.mouse.up(); await p.clock.runFor(100); }
+  const r = await p.evaluate(() => { const e = document.getElementById('floating-timer'), q = e.getBoundingClientRect(); return { s: +/scale\(([\d.]+)/.exec(e.style.transform)[1], in: q.left >= -1 && q.top >= -1 && q.right <= innerWidth + 1 && q.bottom <= innerHeight + 1 }; });
+  ok('타이머를 거듭 끌면 화면 가득까지 커지고 화면 안에 있음', r.s > 2 && r.in, r);
+  ok('창 묶음 오류 없음', !p.errs.length, p.errs);
+};
+groups.teacher = async (b, ok) => {
+  let p = await open(b, { w: 1920, h: 1080 });
+  await p.evaluate(() => boardEditor.setHTML('')); await p.click('.ProseMirror'); await p.clock.runFor(100); await p.keyboard.type('이름        점수'); await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); await p.keyboard.type('들여쓰기'); await p.clock.runFor(900);
+  await p.click('#seg-notice'); await p.clock.runFor(700); await p.click('#seg-board'); await p.clock.runFor(700); let h = await p.evaluate(() => boardEditor.getHTML()); ok('여러 칸 띄운 글씨와 Tab 들여쓰기가 판서↔알림장을 오가도 그대로', /이름        점수/.test(h) && /<p>    들여쓰기/.test(h), h);
+  await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); ok('다시 켜도 그대로', /이름        점수/.test(await p.evaluate(() => boardEditor.getHTML())));
+  await p.evaluate(() => boardEditor.setHTML('\n  <p>옛 기록</p>\n  <p>둘째</p>\n')); ok('줄바꿈이 섞인 옛 기록도 빈 줄이 생기지 않음', await p.evaluate(() => boardEditor.getHTML()) === '<p>옛 기록</p><p>둘째</p>', await p.evaluate(() => boardEditor.getHTML()));
+  await p.click('.ProseMirror'); await p.keyboard.press('Control+End'); for (let i = 0; i < 24; i++) await p.keyboard.press('Enter'); await p.keyboard.type('지금 쓰는 줄'); await p.clock.runFor(300);
+  let r = await p.evaluate(() => ({ line: getSelection().getRangeAt(0).getBoundingClientRect().bottom, tool: document.getElementById('notepad-toolbar').getBoundingClientRect().top })); ok('길게 써도 지금 줄이 판서 도구 위에 보임', r.line > 0 && r.line <= r.tool, r);
+  const dbl = []; for (const [sel, id] of [['#btn-tool-qr', 'modal-qr'], ['#btn-tool-picker', 'modal-picker-result'], ['#btn-tool-lunch', 'modal-lunch']]) { await p.dblclick(sel); await p.clock.runFor(500); if (!await p.evaluate((id) => document.getElementById(id).classList.contains('active'), id)) dbl.push(id); await p.evaluate((id) => closeModal(id), id); await p.clock.runFor(400); }
+  await p.dblclick('#btn-tool-timer'); await p.clock.runFor(500); if (await p.evaluate(() => document.getElementById('floating-timer').classList.contains('hidden'))) dbl.push('timer'); await p.dblclick('#btn-dock-overview'); await p.clock.runFor(500); if (await p.evaluate(() => document.getElementById('sb-overview').hidden)) dbl.push('overview'); ok('도구를 두 번 눌러도 열린 채로 있음', !dbl.length, dbl);
+  ok('선생님 묶음 1 오류 없음', !p.errs.length, p.errs);
+  const names = Array(35).fill('').map((_, i) => (i < 28 && i !== 6 ? '학생' + (i + 1) : ''));
+  p = await open(b, { seed: { smartBoardStudentNames: names, smartBoardMaxPicker: '25', smartBoardVolume: '0' } });
+  r = await p.evaluate(() => { const s = new Set(); for (let i = 0; i < 900; i++) { pickRandomNumber(); s.add(document.getElementById('picker-result-text').innerText.replace(/\s+/g, ' ')); } return [...s]; }); ok('뽑기: 28번까지 모두 나오고 빈 7번은 안 나옴', r.length === 27 && r.some((x) => /학생28/.test(x)) && r.every((x) => /학생/.test(x)), r.length);
+  await p.evaluate(() => { closeModal('modal-picker-result'); openSettingsModal(); }); await p.clock.runFor(500);
+  const grid = () => p.evaluate(() => Array.from({ length: 7 }, (_, i) => document.getElementById('sched-1-' + i).value + ' ' + document.getElementById('time-start-' + i).value + '-' + document.getElementById('time-end-' + i).value));
+  const g0 = await grid(); await p.selectOption('#setting-lunch-pos', '3'); const g3 = await grid(); await p.selectOption('#setting-lunch-pos', '5'); await p.selectOption('#setting-lunch-pos', '4'); const g4 = await grid();
+  ok('점심 순서를 바꾸면 과목과 시간 길이가 함께 옮겨지고, 되돌리면 원래대로', g3[3] === '점심 11:30-12:20' && g3[4] === '과학 12:20-13:00' && JSON.stringify(g0) === JSON.stringify(g4), [g3, g4]);
+  await p.selectOption('#setting-lunch-pos', '3'); await p.click('#modal-settings .sb-win-foot button:last-child'); await p.clock.runFor(600); r = await p.evaluate(() => [...document.querySelectorAll('.timetable-slot')].slice(3, 5).map((e) => e.querySelector('.slot-name').textContent + e.querySelector('.slot-subject').value + e.querySelector('.slot-time').textContent)); ok('저장하면 시간표에도 반영', r[0] === '점심점심11:30 - 12:20' && r[1] === '4교시과학12:20 - 13:00', r);
+  ok('선생님 묶음 2 오류 없음', !p.errs.length, p.errs);
+  p = await open(b, { at: MON + '09:34:50', seed: { smartBoardStartOffset: '5', smartBoardEndOffset: '5', smartBoardVolume: '0' } }); await p.clock.runFor(15000); const a1 = await alarm(p); await p.evaluate(() => closeAlarm()); await p.clock.fastForward(10 * 60000 - 14000); await p.clock.runFor(15000); const a2 = await alarm(p);
+  ok("미리 울리는 종은 '몇 분 전'이라고 알림", a1.t === '1교시 종료 5분 전' && a2.t === '2교시 시작 5분 전' && /곧/.test(a2.m), [a1, a2]);
+  await p.evaluate(() => { closeAlarm(); openImageViewer('data:image/gif;base64,R0lGODlhAQABAAAAACw='); showAlarm('종', 'x', false, null, true); }); await p.clock.runFor(400); ok('크게 본 사진 위로 알림이 보임', await p.evaluate(() => { const q = document.getElementById('alarm-title').getBoundingClientRect(); return !!document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)?.closest('#modal-alarm'); }));
+};
+groups.net = async (b, ok) => {
+  const p = await open(b, { at: MON + '07:50:00', seed: { smartBoardSchool: { officeCode: 'B10', code: '7010057', name: '하루초' }, 'sb.widgets': ['lunch', 'events'] } });
+  let mode = 'ok'; const day = (s) => s.replace(/-/g, '');
+  await p.route(/open\.neis\.go\.kr/, (rt) => { if (mode === 'down') return rt.abort(); const u = new globalThis.URL(rt.request().url()), svc = u.pathname.split('/').pop(); const row = svc === 'mealServiceDietInfo' ? [{ MMEAL_SC_CODE: '2', MLSV_YMD: u.searchParams.get('MLSV_YMD'), DDISH_NM: '흑미밥<br/>미역국 (5.6)', CAL_INFO: '700 Kcal' }] : [{ AA_YMD: day('2026-11-25'), EVENT_NM: '학예회', SBTR_DD_SC_NM: '해당없음' }]; return rt.fulfill({ json: { [svc]: [{ head: [{ list_total_count: 1 }, { RESULT: { CODE: 'INFO-000' } }] }, { row }] }, headers: { 'access-control-allow-origin': '*' } }); });
+  const body = () => p.evaluate(() => [document.getElementById('sb-lunch-body').innerText, document.getElementById('sb-events-body').innerText]); const go = async (ms) => { await p.clock.fastForward(ms); await p.waitForTimeout(250); await p.clock.runFor(500); };
+  mode = 'down'; await p.reload({ waitUntil: 'load' }); await p.clock.runFor(4000); await p.waitForTimeout(300); const t0 = await body(); mode = 'ok'; for (let i = 0; i < 6; i++) await go(60000); let t = await body();
+  ok('인터넷 없이 켜면 오류로 알리고, 연결되면 몇 분 안에 학사일정이 나옴', !/없어요/.test(t0[1]) && /학예회/.test(t[1]), [t0, t]);
+  for (let i = 0; i < 32 && !/흑미밥/.test((await body())[0]); i++) await go(60000); t = await body(); ok('급식도 나옴', /흑미밥/.test(t[0]), t);
+  mode = 'down'; for (let i = 0; i < 14; i++) await go(30 * 60000 + 1000); t = await body(); ok('6시간 뒤 다시 받기에 실패해도 보이던 급식은 그대로', /흑미밥/.test(t[0]), t);
+  ok('인터넷 묶음 오류 없음', !p.errs.length, p.errs);
 };
 
 (async () => {

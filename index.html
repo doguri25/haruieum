@@ -813,7 +813,7 @@
                 <div class="flex flex-col space-y-2">
                     <span class="font-bold text-slate-700 text-lg">알람 음악 선택 (약 1분 연주)</span>
                     <div class="flex gap-2">
-                        <select id="setting-alarm-melody" onchange="toggleMp3Input()" class="flex-1 p-3 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-lg font-bold cursor-pointer">
+                        <select id="setting-alarm-melody" onchange="toggleMp3Input()" class="min-w-0 flex-1 p-3 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-lg font-bold cursor-pointer">
                             <option value="1">활기찬 행진곡 (풍성한 화음)</option>
                             <option value="2">다채로운 캐논 (피아노 선율)</option>
                             <option value="3">할아버지의 낡은 시계 (오르골)</option>
@@ -1057,7 +1057,7 @@
                         <h3 class="font-bold text-slate-700 text-lg">학생 명렬표 입력</h3>
                         <button onclick="clearStudentNames()" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-lg text-base border border-red-200 transition">모두 초기화</button>
                     </div>
-                    <p class="text-base text-slate-500 mb-4 bg-slate-50 p-3 rounded-lg border border-slate-100">* 엑셀에서 복사 후 1번 칸에 붙여넣기(Ctrl+V) 하시면 전체가 자동 입력됩니다.</p>
+                    <p class="text-base text-slate-500 mb-4 bg-slate-50 p-3 rounded-lg border border-slate-100">* 엑셀에서 복사 후 1번 칸에 붙여넣기(Ctrl+V) 하시면 전체가 자동 입력됩니다.<br>* 이름을 적으면 뽑기는 이름이 있는 번호만 뽑습니다(빈 번호는 건너뜀). 이름이 없으면 위 인원수대로 뽑습니다.</p>
                     <div class="grid grid-cols-3 gap-3" id="student-list-container"></div>
                 </div>
             </div>

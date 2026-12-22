@@ -201,7 +201,9 @@ export function startLegacyApp() {
                 if(t) { t.classList.remove('hidden'); t.classList.add('flex'); }
             }
 
-            document.querySelectorAll('.modal').forEach(m => m.addEventListener('mousedown', (e) => { if (e.target === m && closeOnOutsideClick) closeModal(m.id); }));
+            document.querySelectorAll('.modal').forEach(m => m.addEventListener('mousedown', (e) => { if (e.target === m && e.detail < 2 && closeOnOutsideClick) closeModal(m.id); }));
+            // 3.3.0: 도구를 두 번 누르는 습관 — 두 번째 누름이 방금 연 창을 바로 닫았음 → 첫 번째만 받음
+            document.addEventListener('click', (e) => { if (e.detail > 1 && e.target.closest?.('.sb-dock-item')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
             
             const unlockAudio = () => {
                 if (!audioUnlocked) {
@@ -543,7 +545,7 @@ export function startLegacyApp() {
             renderSettingsInputs(); 
             if (window.updater) window.updater.renderSettings();
             if (window.skins) window.skins.render();
-            document.getElementById('setting-lunch-pos').value = lunchPos; 
+            { const lp = document.getElementById('setting-lunch-pos'); lp.value = lunchPos; lp.dataset.shown = String(lunchPos); lp.dataset.times = ''; } 
             document.getElementById('toggle-leave-work').checked = isLeaveWorkEnabled; 
             document.getElementById('input-leave-work-time').value = leaveWorkTime; 
             document.getElementById('toggle-leave-work-popup').checked = leaveWorkPopupEnabled;
@@ -686,6 +688,24 @@ export function startLegacyApp() {
         function handleLunchPosChange(val) {
             const keep = {};
             document.querySelectorAll('#settings-schedule-grid input, #settings-time-list input').forEach(i => { if (i.id) keep[i.id] = i.value; });
+            // 3.3.0: 점심이 옮겨 가면 요일마다 과목도, 시간 길이도 같이 옮김 (예전엔 줄 이름만 바뀌어 '점심 = 과학'이 되고 종도 엉뚱하게 울렸음)
+            const sel = document.getElementById('setting-lunch-pos');
+            const from = Number(sel.dataset.shown ?? lunchPos), to = parseInt(val, 10); sel.dataset.shown = String(to);
+            const move = a => { a.splice(to, 0, a.splice(from, 1)[0]); return a; };
+            for (let di = 1; di <= 5; di++) move(timeSlots.map((_, ri) => keep[`sched-${di}-${ri}`])).forEach((v, ri) => { keep[`sched-${di}-${ri}`] = v; });
+            // 시간은 이 창에서 직접 고치지 않았을 때만. 사이 쉬는 시간은 그 자리에 두고 길이만 옮김
+            const times = () => JSON.stringify(timeSlots.map((_, ri) => [keep[`time-start-${ri}`], keep[`time-end-${ri}`]]));
+            const saved = JSON.stringify(timeSlots.map(s => [s.start, s.end]));
+            if (times() === (sel.dataset.times || saved)) {
+                const m = JSON.parse(times()).map(p => p.map(t => { const [h, n] = String(t).split(':').map(Number); return h * 60 + n; }));
+                const gap = m.slice(1).map((p, i) => p[0] - m[i][1]), len = move(m.map(p => p[1] - p[0]));
+                if (len.every(x => x > 0) && gap.every(x => x >= 0)) {
+                    const hm = x => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+                    let t = m[0][0];
+                    len.forEach((l, ri) => { keep[`time-start-${ri}`] = hm(t); keep[`time-end-${ri}`] = hm(t + l); t += l + (gap[ri] || 0); });
+                }
+                sel.dataset.times = times();
+            }
             const prev = lunchPos;
             lunchPos = parseInt(val); applyLunchPosition(); renderSettingsInputs();
             lunchPos = prev; applyLunchPosition();
@@ -1436,7 +1456,10 @@ export function startLegacyApp() {
         
         function pickRandomNumber() {
             try {
-                const res = Math.floor(Math.random() * maxPickerNum) + 1; 
+                // 3.3.0: 명렬표에 이름이 있으면 이름 있는 번호만 (예전엔 인원수 설정만 봐서 26번부터는 절대 안 뽑히고, 전학 간 빈 번호가 나왔음)
+                const named = studentNames.map((n, i) => (n && n.trim() ? i + 1 : 0)).filter(Boolean);
+                const pool = named.length ? named : Array.from({ length: Math.max(1, maxPickerNum) }, (_, i) => i + 1);
+                const res = pool[Math.floor(Math.random() * pool.length)]; 
                 const name = studentNames[res-1]; 
                 const el = document.getElementById('picker-result-text');
                 
@@ -1452,7 +1475,8 @@ export function startLegacyApp() {
                 
                 document.getElementById('modal-picker-result').classList.add('active');
                 
-                if(globalVolume > 0) { 
+                // 3.3.0: 수업 종·안내가 나오는 중이면 효과음을 내지 않음 (예전엔 뽑기를 누르면 종과 안내 음성이 끊겼음)
+                if(globalVolume > 0 && !soundBusy()) { 
                     stopAudio(); initAudio(); 
                     playNote(880, audioCtx.currentTime, 0.1, 'sine'); 
                     playNote(1046.5, audioCtx.currentTime + 0.1, 0.2, 'sine'); 
@@ -1583,13 +1607,21 @@ function checkAlarms(now) {
             if (timeStr === aSt && lastAlarmKey !== sK) {
                 const skip = (startAlarmOffset === 0);
                 // 점심은 "수업이 시작되었습니다" 대신 점심 안내
-                pendingAlarm = isLunch
+                const o = startAlarmOffset;
+                pendingAlarm = o > 0
+                    // 3.3.0: 미리 울리는 종은 '몇 분 전'이라고 알림 (예전엔 5분 전에 '1교시 종료! 쉬는 시간입니다'라고 했음). 직접 적은 안내 문구는 그대로 읽음
+                    ? { key: sK, title: isLunch ? `점심시간 ${o}분 전` : `${slot.name} 시작 ${o}분 전`, msg: isLunch ? '곧 점심시간입니다.' : `곧 [${sub}] 시간입니다.`, tts: isLunch ? `점심시간 ${o}분 전입니다.` : (startAlarmMessage === "수업이 시작되었습니다." ? `수업 시작 ${o}분 전입니다.` : startAlarmMessage), skip: skip, priority: 2 }
+                    : isLunch
                     ? { key: sK, title: '점심시간!', msg: '맛있게 먹고 오세요.', tts: '점심시간입니다. 맛있게 먹고 오세요.', skip: skip, priority: 2 }
                     : { key: sK, title: `${slot.name} 시작!`, msg: `이번 시간은 [${sub}] 입니다.`, tts: startAlarmMessage, skip: skip, priority: 2 };
             } else if (timeStr === aEn && lastAlarmKey !== eK) {
                 const isC = (i === lp); const msg = isC ? closingAlarmMessage : endAlarmMessage; const title = isC ? '오늘 하루 끝!' : `${slot.name} 종료!`; const skip = (endAlarmOffset === 0); 
                 if (!pendingAlarm || pendingAlarm.priority < 1) {
-                    pendingAlarm = (isLunch && !isC)
+                    const o = endAlarmOffset, what = isC ? '하교' : isLunch ? '점심시간 종료' : `${slot.name} 종료`;
+                    const isDefault = msg === (isC ? "오늘 하루도 수고하셨습니다. 하교 시간입니다." : "쉬는 시간입니다.");
+                    pendingAlarm = o > 0
+                        ? { key: eK, title: `${what} ${o}분 전`, msg: isC ? '곧 하교 시간입니다.' : isLunch ? `점심시간이 ${o}분 남았습니다.` : `수업이 ${o}분 남았습니다.`, tts: isDefault || (isLunch && !isC) ? `${isC ? '하교' : isLunch ? '점심시간이 끝나기' : '수업이 끝나기'} ${o}분 전입니다.` : msg, skip: skip, priority: 1 }
+                        : (isLunch && !isC)
                         ? { key: eK, title: '점심시간 끝!', msg: '점심시간이 끝났습니다.', tts: '점심시간이 끝났습니다.', skip: skip, priority: 1 }
                         : { key: eK, title: title, msg: isC ? '하교 시간입니다.' : '쉬는 시간입니다.', tts: msg, skip: skip, priority: 1 };
                 }
@@ -1597,17 +1629,19 @@ function checkAlarms(now) {
         }
     }
     const customDone = () => { if (customAlarmFreq === 'once') { customAlarmEnabled = false; storage.setItem('smartBoardCustomAlarmEnabled', JSON.stringify(false)); const tel = document.getElementById('toggle-custom-alarm'); if(tel) tel.checked = false; } };
+    const leaveManual = leaveWorkPopupEnabled && leaveWorkPopupDuration === 'manual';
     if (pendingAlarm) {
         let msg = pendingAlarm.msg, tts = pendingAlarm.tts || pendingAlarm.msg;
         if (leaveDue) { if (leaveWorkPopupEnabled) msg += '\n선생님, 오늘 하루도 수고 많으셨습니다!'; tts += ' 선생님, 퇴근 시간입니다. 수고하셨습니다.'; }
         if (customDue) { msg += '\n⏰ ' + customAlarmMessage; tts += ' ' + customAlarmMessage; customDone(); }
-        showAlarm(pendingAlarm.title, msg, false, tts, pendingAlarm.skip); lastAlarmKey = pendingAlarm.key;
+        // 3.3.0: 함께 나와도 각자의 설정은 지킴 — 지정 알람은 음악을 내고, '직접 닫기' 퇴근 안내는 저절로 닫히지 않음
+        showAlarm(pendingAlarm.title, msg, false, tts, pendingAlarm.skip && !customDue, leaveDue && leaveManual); lastAlarmKey = pendingAlarm.key;
     } else if (leaveDue) {
         // 같은 분의 지정 알람은 퇴근 안내에 덧붙임 (예전엔 지정 알람이 사라지고 '한 번' 알람은 꺼지지 않아 다음 날 울렸음)
         const cm = customDue ? customAlarmMessage : '';
         if (customDue) customDone();
-        if (leaveWorkPopupEnabled) { showAlarm("퇴근 시간 안내", "선생님, 오늘 하루도 수고 많으셨습니다!" + (cm ? '\n⏰ ' + cm : ''), true, "선생님, 퇴근 시간입니다. 수고하셨습니다." + (cm ? ' ' + cm : ''), true); }
-        else if (cm) { showAlarm("지정 시간 알람", cm, false, "선생님, 퇴근 시간입니다. 수고하셨습니다. " + cm, true); }
+        if (cm) { showAlarm(leaveWorkPopupEnabled ? "퇴근 시간 안내" : "지정 시간 알람", (leaveWorkPopupEnabled ? "선생님, 오늘 하루도 수고 많으셨습니다!\n⏰ " : "") + cm, false, "선생님, 퇴근 시간입니다. 수고하셨습니다. " + cm, false, leaveManual); }
+        else if (leaveWorkPopupEnabled) { showAlarm("퇴근 시간 안내", "선생님, 오늘 하루도 수고 많으셨습니다!", true, "선생님, 퇴근 시간입니다. 수고하셨습니다.", true); }
         else { playTTS("선생님, 퇴근 시간입니다. 수고하셨습니다."); }
         lastAlarmKey = `leave-${currentKey}`;
     } else if (customDue) {
@@ -1617,7 +1651,7 @@ function checkAlarms(now) {
     lastCheckedMinuteStr = timeStr; 
 }
 
-function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false) {
+function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false, keepOpen=false) {
     const modal = document.getElementById('modal-alarm'); if(!modal) return;
     document.getElementById('alarm-title').innerText = t; document.getElementById('alarm-message').innerText = m; modal.classList.add('active');
     if (window.smartboardHost && window.smartboardHost.bringToFront) window.smartboardHost.bringToFront(); // 다른 창 밑에 있어도 보이게
@@ -1629,7 +1663,7 @@ function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false) {
     else if(skipMelody) { playTTS(tts || m); musicDuration = 8; } 
     else { musicDuration = playAlarmMelody(alarmMelody, tts || m); }
     const cel = document.getElementById('alarm-countdown'); if(alarmCountdownIntervalId) clearInterval(alarmCountdownIntervalId);
-    if (isLeave && leaveWorkPopupDuration === 'manual') { if(cel) cel.innerText = `직접 창을 닫아주세요.`; } 
+    if (keepOpen || (isLeave && leaveWorkPopupDuration === 'manual')) { if(cel) cel.innerText = `직접 창을 닫아주세요.`; } 
     else {
         let left = isLeave ? parseInt(leaveWorkPopupDuration) : (Math.max(alarmDurationSec, musicDuration) + 10);
         if(cel) cel.innerText = `${left}초 후 자동 닫힘`;

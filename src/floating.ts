@@ -275,7 +275,8 @@ function attachResize(el: HTMLElement, opts: FloatingOptions) {
       const naturalW = el.offsetWidth, naturalH = el.offsetHeight; // transform 적용 전 크기
       const sx = (x - r.left) / naturalW;
       const sy = (y - r.top) / naturalH;
-      const fit = Math.min((vw - r.left) / naturalW, (vh - r.top) / naturalH);
+      // 화면에 통째로 들어가는 크기까지. 3.3.0: 지금 자리에서 남은 공간으로 재면 화면 아래쪽 창은 거의 못 키웠음 (삐져나온 만큼은 놓을 때 keepInside 가 안으로 옮김)
+      const fit = Math.min(vw / naturalW, vh / naturalH);
       const lo = opts.minScale ?? 0.6;
       const s = clamp((sx + sy) / 2, lo, Math.max(lo, Math.min(opts.maxScale ?? 2.5, fit)));
       el.style.transform = `scale(${s})`;

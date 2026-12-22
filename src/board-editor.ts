@@ -181,6 +181,15 @@ class BoardEditor {
       content: "",
       editorProps: {
         attributes: { class: "sb-rich" },
+        // 3.3.0: 쓰는 줄이 아래쪽 판서 도구에 가리지 않게 그 위에서 멈춤 (예전엔 15줄쯤부터 도구 밑에 숨은 채로 쓰게 됐음)
+        scrollThreshold: { top: 0, left: 0, right: 0, bottom: 104 },
+        scrollMargin: { top: 5, left: 5, right: 5, bottom: 108 },
+        // Tab = 네 칸 띄우기 (예전엔 글꼴 고르기로 초점이 넘어가 이어서 친 글씨가 사라졌음). 목록·표 안에서는 원래 기능
+        handleKeyDown: (view, e) => {
+          if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.altKey || this.editor.isActive("listItem") || this.editor.isActive("table")) return false;
+          view.dispatch(view.state.tr.insertText("    ").scrollIntoView());
+          return true;
+        },
         handleDrop: (_view, event, _slice, moved) => {
           const dropped = Array.from(event.dataTransfer?.files ?? []);
           if (moved || dropped.length === 0) return false;
@@ -277,7 +286,7 @@ class BoardEditor {
   setHTML(html: string) {
     this.docGen++;
     this.lastRange = null; // 2.8.1: 앞 내용에서 기억한 선택 범위가 새 내용의 엉뚱한 글자에 서식을 입히지 않게
-    this.editor.commands.setContent(html || "", { emitUpdate: false });
+    this.editor.commands.setContent(html || "", { emitUpdate: false, parseOptions: { preserveWhitespace: true } }); // 띄어 놓은 여러 칸을 그대로 (3.3.0)
     const { state, view } = this.editor;
     view.updateState(EditorState.create({ doc: state.doc, plugins: state.plugins, selection: state.selection }));
     this.table.update();

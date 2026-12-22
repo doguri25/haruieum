@@ -279,7 +279,7 @@ body:has(.modal.active) .sb-floating { z-index: 45 !important; }
 #btn-tool-activity { bottom: 12.75rem; left: calc(max(25.5rem, calc(25.5rem * (var(--sb-fs, 1) - 0.1))) + 3rem); }
 
 /* 설정 창의 시간·선택 칸이 좁은 화면에서 값이 잘렸음 */
-#input-leave-work-time, #select-leave-work-duration { min-width: 7.5rem; }
+#input-leave-work-time, #select-leave-work-duration { min-width: calc(7.5rem * var(--sb-fs, 1)); }
 #setting-lunch-pos { min-width: 6rem; }
 
 /* 팝업 노트 안내 글씨가 너무 옅었음 (2.4:1 → 4.6:1) */
@@ -304,12 +304,12 @@ button[onclick="changeBgColor('skin')"], button[onclick="changePanelColor('skin'
 #activity-desc { white-space: nowrap; }
 
 /* 글자 크기 고르기 (빠른 설정 · 환경 설정) — src/font-scale.ts */
-.sb-qs-fs { display: flex; align-items: center; gap: 0.7rem; padding: 0.25rem 0.35rem; }
+.sb-qs-fs { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.35rem; }
 .sb-qs-fs .sb-fs-seg { margin-left: auto; }
 .sb-fs-seg { display: inline-flex; gap: 0.2rem; padding: 0.25rem; border-radius: 999px; background: rgb(var(--sk-surface-3)); }
 #sb-quick .sb-fs-seg { background: var(--qs-tile); }
 .sb-fs-seg button {
-  min-height: 2.5rem; padding: 0 0.85rem; border: 0; border-radius: 999px; background: transparent; color: inherit;
+  min-height: 2.5rem; padding: 0 0.65rem; border: 0; border-radius: 999px; background: transparent; color: inherit;
   font: inherit; font-size: calc(0.88rem * var(--sb-fs, 1)); font-weight: 800; white-space: nowrap; cursor: pointer; transition: background-color 0.15s, color 0.15s;
 }
 .sb-fs-seg button:hover { background: rgb(var(--sk-surface-4) / 0.8); }

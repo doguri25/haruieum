@@ -204,14 +204,19 @@ export async function widgetMeal(force = false): Promise<WidgetMeal> {
   if (!school) return { status: "no-school" };
   const d = skipWeekend(dayOnly(new Date()), 1);
   const key = `${school.officeCode}:${school.code}:${ymd(d)}`;
-  // 3.1.1: 같은 날이라도 오래되면 다시 받음 — 비어 있으면 30분, 있으면 6시간.
+  // 3.1.1: 같은 날이라도 오래되면 다시 받음 — 비어 있으면 약 30분(위젯이 30분마다 부르므로 조금 짧게), 있으면 6시간.
   // 예전엔 주말에 받아 둔 '월요일 급식 없음'이 월요일 내내 남는 등 한 번 받은 값이 바뀌지 않았음
   const age = widgetCache ? Date.now() - widgetCache.at : Infinity;
-  const stale = !widgetCache || widgetCache.key !== key || age > (widgetCache.meal ? 6 * 3600_000 : 30 * 60_000);
+  const stale = !widgetCache || widgetCache.key !== key || age > (widgetCache.meal ? 6 * 3600_000 : 25 * 60_000);
   let cached = widgetCache;
   if (force || stale || !cached) {
-    const rows = await neisRows("mealServiceDietInfo", { ATPT_OFCDC_SC_CODE: school.officeCode, SD_SCHUL_CODE: school.code, MLSV_YMD: ymd(d) });
-    cached = widgetCache = { key, meal: rows.length ? rowToMeal(pickLunch(rows)) : null, at: Date.now() };
+    try {
+      const rows = await neisRows("mealServiceDietInfo", { ATPT_OFCDC_SC_CODE: school.officeCode, SD_SCHUL_CODE: school.code, MLSV_YMD: ymd(d) });
+      cached = widgetCache = { key, meal: rows.length ? rowToMeal(pickLunch(rows)) : null, at: Date.now() };
+    } catch (e) {
+      // 3.3.0: 새로 받지 못하면 보이던 급식을 그대로 (3.1.1~3.2.0 은 잘 보이던 식단이 오류 문구로 바뀌었음)
+      if (force || !cached || cached.key !== key) throw e;
+    }
   }
   const rel = relLabel(d);
   const label = rel ? `${rel} 급식` : `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]}) 급식`;

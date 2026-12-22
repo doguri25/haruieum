@@ -282,7 +282,7 @@ function initOverview() {
       return;
     }
     // 빈 곳(검색창·버튼이 아닌 곳)을 누르면 닫힘
-    if (!tgt.closest(".sb-ov-search")) toggleOverview(false);
+    if (e.detail < 2 && !tgt.closest(".sb-ov-search")) toggleOverview(false); // 두 번 눌러 열어도 바로 닫히지 않게
   });
 }
 

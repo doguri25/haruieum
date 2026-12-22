@@ -2,7 +2,7 @@
 #sb-image-viewer {
   position: fixed;
   inset: 0;
-  z-index: 2147482000;
+  z-index: 119; /* 수업 종·타이머 알림(120)이 크게 본 사진·QR 위로 나오게 (3.3.0) */
   background: rgba(2, 6, 23, 0.92);
   display: flex;
   align-items: center;

@@ -132,7 +132,8 @@ export async function upcomingEvents(days = 14): Promise<SchoolEvent[] | null> {
   if (end.getMonth() === now.getMonth()) months.pop();
   for (const [y, mo] of months) {
     if (cache().months[monthKey(y, mo)]) continue;
-    try { await loadMonth(y, mo); } catch { /* 저장된 것만으로 */ }
+    // 3.3.0: 이번 달을 못 받았으면 '일정 없음'이 아니라 오류로 알림 → 위젯이 1분 뒤 다시 시도. 다음 달만 못 받았으면 있는 것만
+    try { await loadMonth(y, mo); } catch (e) { if (mo === now.getMonth()) throw e; }
   }
   const out: SchoolEvent[] = [];
   for (let i = 0; i <= days; i++) out.push(...eventsOn(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)));

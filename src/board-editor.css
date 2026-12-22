@@ -145,3 +145,6 @@
 .sb-table-bar .sb-tb-del:hover { background: #9f1239; }
 .sb-table-bar .sb-tb-x { width: 2.6rem; padding: 0; justify-content: center; color: rgb(var(--sk-text-3)); }
 .sb-table-bar button:focus-visible { outline: 3px solid var(--brand-400); outline-offset: 1px; }
+
+/* 3.3.0: 줄을 맞추려고 띄운 여러 칸이 기록 보기에서도 그대로 */
+#viewer-content { white-space: pre-wrap; }

@@ -123,7 +123,7 @@ export function initUpdater() {
   let retry = 0, retryTimer: number | undefined;
   const auto = async () => {
     window.clearTimeout(retryTimer);
-    if (pending) return;
+    if (installing) return; // 3.3.0: '나중에'를 누른 뒤에도 6시간마다 다시 알림 (3.1.1~3.2.0 은 앱을 다시 켤 때까지 안 나왔음)
     await check(true);
     if (lastCheckFailed && retry < RETRY_MIN.length) retryTimer = window.setTimeout(auto, RETRY_MIN[retry++] * 60_000);
     else if (!lastCheckFailed) retry = 0;
