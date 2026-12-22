@@ -50,10 +50,10 @@
 [data-shape="magnet"] .sb-now-clock { color: var(--mg-yellow); }
 [data-shape="magnet"] .sb-now-date:hover { background: rgb(var(--sk-surface-3)); color: rgb(var(--sk-text-1)); }
 [data-shape="magnet"] .sb-now-clock:hover { color: rgb(var(--sk-text-1)); }
-[data-shape="magnet"] .sb-tt .timetable-slot { background: transparent; border: 2px solid transparent; border-bottom-color: rgb(var(--mg-chalk) / 0.16); border-radius: 0; box-shadow: none; }
+[data-shape="magnet"] .sb-tt .timetable-slot { background: transparent; border: 3px solid transparent; border-radius: 0; box-shadow: inset 0 -2px 0 -1px rgb(var(--mg-chalk) / 0.22); padding-left: 0.4rem; padding-right: 0.55rem; }
 /* 지금 교시: 노란 분필로 두른 네모 */
 [data-shape="magnet"] .sb-tt .timetable-slot.bg-brand-500 { background: rgba(255, 224, 138, 0.1); border: 3px solid var(--mg-yellow) !important; border-radius: 0.7rem; box-shadow: none; transform: none; }
-[data-shape="magnet"] .slot-subject { border-width: 0; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28), 0 4px 8px -3px rgba(0, 0, 0, 0.5); }
+[data-shape="magnet"] .slot-subject { width: 7.4rem; border-width: 0; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28), 0 4px 8px -3px rgba(0, 0, 0, 0.5); }
 [data-shape="magnet"] .timetable-slot.bg-brand-500 .slot-subject { scale: 1; transform: none; --tw-ring-color: transparent; color: #5b3a08; }
 [data-shape="magnet"] .sb-board-head { background: transparent; border-bottom: 2px solid rgb(var(--mg-chalk) / 0.16); }
 [data-shape="magnet"] .sb-seg { background: rgba(0, 0, 0, 0.2); border-radius: 0.5rem; }
