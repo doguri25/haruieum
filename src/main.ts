@@ -54,6 +54,7 @@ import "./polish.css";
 import "./motion.css";
 import "./aurora.css";
 import "./panels.css";  // 3.1.0 창(모달·떠 있는 도구 창) 모양
+import "./themes.css"; // 3.3.0 모양까지 다른 테마 (맨 뒤)
 
 // --- 아이콘 ------------------------------------------------------------
 // 최신 lucide에는 브랜드 아이콘(youtube)이 없어서 비슷한 모양으로 대체

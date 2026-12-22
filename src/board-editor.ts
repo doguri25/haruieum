@@ -16,6 +16,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { loadImageBlob, resolveImageSrc, storeImage } from "./board-images";
 import { openImageViewer } from "./image-viewer";
+import { TableBackspace, TableTools } from "./table-tools";
 
 // --- 사진 노드: 너비/높이(px)·정렬·파일 이름 속성 추가 ------------------------------
 const BoardImage = Image.extend({
@@ -138,6 +139,8 @@ class BoardEditor {
   private container!: HTMLElement;
   private listeners: UpdateListener[] = [];
   private toolbar: HTMLElement | null = null;
+  /** 3.3.0: 표 테두리로 고르기·지우기 (HTML 버튼은 boardEditor.table.… 을 부름) */
+  table!: TableTools;
   /** 마지막으로 잡았던 글자 선택 범위. 글꼴 선택 상자 등을 누르면 브라우저가 선택을 풀어 버리는 경우가
    *  있어, 그때 이 범위에 서식을 적용한다. 편집기 안을 클릭하거나 글자를 치면 지워진다. */
   private lastRange: { from: number; to: number } | null = null;
@@ -162,6 +165,7 @@ class BoardEditor {
         TextStyleKit,
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         TableKit.configure({ table: { resizable: true } }),
+        TableBackspace,
         BoardImage.configure({
           allowBase64: true,
           resize: {
@@ -200,10 +204,13 @@ class BoardEditor {
           return true;
         },
       },
-      onUpdate: () => { this.listeners.forEach((cb) => cb()); this.trackSelection(); },
-      onSelectionUpdate: () => { this.trackSelection(); this.updateImageToolbar(); },
-      onBlur: () => setTimeout(() => this.updateImageToolbar(), 150),
+      onUpdate: () => { this.listeners.forEach((cb) => cb()); this.trackSelection(); this.table?.update(); },
+      onSelectionUpdate: () => { this.trackSelection(); this.updateImageToolbar(); this.table?.update(); },
+      onFocus: () => this.table?.update(),
+      onBlur: () => setTimeout(() => { this.updateImageToolbar(); this.table?.update(); }, 150),
     });
+
+    this.table = new TableTools(this.editor, container);
 
     // 사진 끌어다 놓기. 윈도우 앱에서는 tauri.conf.json 의 dragDropEnabled:false 가 있어야 이 이벤트들이 옴
     // (기본값 true 면 Tauri 가 파일 놓기를 가로채서 아무 반응이 없었음)
@@ -234,8 +241,10 @@ class BoardEditor {
     this.editor.view.dom.addEventListener("mousedown", mark, true);
     this.editor.view.dom.addEventListener("keydown", mark, true);
     // 판서 도구 모음의 버튼은 눌러도 편집기 포커스(=선택)를 뺏지 않게
-    document.getElementById("notepad-toolbar")?.querySelectorAll("button").forEach((b) => b.addEventListener("mousedown", (e) => e.preventDefault()));
-    document.getElementById("image-action-toolbar")?.querySelectorAll("button").forEach((b) => b.addEventListener("mousedown", (e) => e.preventDefault()));
+    // (색 단추는 판 배경에 따라 다시 그려지므로 하나하나가 아니라 도구 모음에 붙임)
+    for (const id of ["notepad-toolbar", "image-action-toolbar", "table-action-toolbar"]) {
+      document.getElementById(id)?.addEventListener("mousedown", (e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); });
+    }
   }
 
   private trackSelection() {
@@ -271,6 +280,7 @@ class BoardEditor {
     this.editor.commands.setContent(html || "", { emitUpdate: false });
     const { state, view } = this.editor;
     view.updateState(EditorState.create({ doc: state.doc, plugins: state.plugins, selection: state.selection }));
+    this.table.update();
   }
   clear() { this.docGen++; this.lastRange = null; this.editor.commands.clearContent(false); }
   isEmpty() { return this.getHTML() === ""; }
@@ -288,6 +298,8 @@ class BoardEditor {
     this.restoreRange();
     this.editor.chain().focus().setColor(c).run();
   }
+  /** 칠한 색을 지워 판의 기본 글자색으로 (판 배경을 바꾸면 따라 바뀜) */
+  unsetColor() { this.restoreRange(); this.editor.chain().focus().unsetColor().run(); }
   /** 선택 영역 글자 크기를 delta 만큼 (선택 안의 여러 크기는 각각) */
   adjustSelectionFontSize(delta: number, fallbackPx: number) {
     if (!this.restoreRange()) return;

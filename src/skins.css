@@ -439,7 +439,7 @@ input[type="range"] { background: transparent; }
 /* 칠판 테마: 판 테두리를 조금 두껍게 */
 [data-skin="chalk"] .panel-bg { border-width: 2px; }
 /* 다크 테마: 팝업 노트 종이색은 그대로 두되 글자만 진하게 */
-[data-skin="dark"] #floating-popup-note, [data-skin="ocean"] #floating-popup-note, [data-skin="graphite"] #floating-popup-note { color: #1e293b; }
+[data-tone="dark"] #floating-popup-note { color: #1e293b; }
 
 /* 테마 선택 카드 (환경설정) */
 .skin-card { border: 2px solid rgb(var(--sk-line)); border-radius: var(--sk-r1); padding: 0.5rem; cursor: pointer; background: rgb(var(--sk-surface)); transition: transform 0.15s, border-color 0.15s; text-align: center; }

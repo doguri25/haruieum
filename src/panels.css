@@ -94,7 +94,7 @@
 #picker-result-text .text-purple-500, #picker-result-text .text-purple-600 { color: #7b2f55; }
 #picker-result-text .text-purple-800 { color: #4a1f45; }
 #picker-result-text .bg-purple-100 { background-color: #f6e7ee; }
-[data-skin="dark"] #picker-result-text .text-purple-500, [data-skin="dark"] #picker-result-text .text-purple-600 { color: #f0a3c4; }
+[data-tone="dark"] #picker-result-text .text-purple-500, [data-tone="dark"] #picker-result-text .text-purple-600 { color: #f0a3c4; }
 
 /* 모달 창이 열려 있으면 떠 있는 창(타이머·학습 약속 등)은 그 뒤로 (예전엔 설정 창의 버튼을 가렸음). 수업 종 알림은 더 위(z 120) */
 body:has(.modal.active) .sb-floating { z-index: 45 !important; }
@@ -234,8 +234,8 @@ body:has(.modal.active) .sb-floating { z-index: 45 !important; }
 /* 소음 측정기 경고 깜빡임(bg-red-100)이 창 바탕색에 가려 보이지 않던 문제 */
 #floating-noise-meter.bg-red-100 { background: #fee2e2; }
 #floating-noise-meter.bg-red-100 .sb-win-head { background: #fecaca; }
-[data-skin="dark"] #floating-noise-meter.bg-red-100 { background: #4c1d1d; }
-[data-skin="dark"] #floating-noise-meter.bg-red-100 .sb-win-head { background: #5f2424; }
+[data-tone="dark"] #floating-noise-meter.bg-red-100 { background: #4c1d1d; }
+[data-tone="dark"] #floating-noise-meter.bg-red-100 .sb-win-head { background: #5f2424; }
 
 /* 지금 교시의 과목 칸: 어두운 테마(다크·바다·그래파이트)에선 bg-white 가 어두운 판넬색이라 진한 과목 글씨가 안 보였음 → 밝은 칸으로 */
 .timetable-slot.bg-brand-500 .slot-subject.bg-white { background-color: #ffffff !important; }
@@ -246,19 +246,19 @@ body:has(.modal.active) .sb-floating { z-index: 45 !important; }
 
 /* 어두운 테마(다크·바다·그래파이트): 밝은 바탕용으로 고른 진한 색 글씨가 어두운 판 위에서 안 보였음 → 밝은 색으로.
    단 연한 색 상자(bg-*-50·100) 안은 바탕이 밝으므로 그대로 */
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) :is(.modal,.sb-widgets,.sb-tool) :is(.text-brand-600,.text-brand-700,.text-brand-800):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: var(--brand-300); }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .modal :is(.text-rose-600,.text-rose-700,.text-rose-800):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: #fda4af; }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .modal :is(.text-emerald-600,.text-emerald-700,.text-emerald-800):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: #6ee7b7; }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .modal :is(.text-blue-600,.text-blue-700):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: #93c5fd; }
+[data-tone="dark"] :is(.modal,.sb-widgets,.sb-tool) :is(.text-brand-600,.text-brand-700,.text-brand-800):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: var(--brand-300); }
+[data-tone="dark"] .modal :is(.text-rose-600,.text-rose-700,.text-rose-800):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: #fda4af; }
+[data-tone="dark"] .modal :is(.text-emerald-600,.text-emerald-700,.text-emerald-800):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: #6ee7b7; }
+[data-tone="dark"] .modal :is(.text-blue-600,.text-blue-700):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100)):not(:is(.bg-emerald-50,.bg-emerald-100,.bg-brand-50,.bg-brand-100,.bg-blue-50,.bg-blue-100,.bg-rose-50,.bg-rose-100,.bg-red-50,.bg-red-100,.bg-amber-50,.bg-amber-100,.bg-orange-50,.bg-orange-100,.bg-yellow-50,.bg-yellow-100,.bg-green-50,.bg-green-100,.bg-sky-50,.bg-sky-100,.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100,.bg-pink-50,.bg-pink-100,.bg-teal-50,.bg-teal-100) *) { color: #93c5fd; }
 /* 급식·날씨 창의 연한 색 상자 안: 테마가 밝게 바꾼 글씨(text-slate-*)를 다시 진하게 (예전엔 흰 바탕에 흰 글씨) */
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) :is(#modal-lunch-content,#modal-weather-content) :is(.bg-emerald-50,.bg-brand-50,.bg-blue-50,.bg-orange-50,.bg-red-50,.bg-rose-50,.bg-amber-50) {
+[data-tone="dark"] :is(#modal-lunch-content,#modal-weather-content) :is(.bg-emerald-50,.bg-brand-50,.bg-blue-50,.bg-orange-50,.bg-red-50,.bg-rose-50,.bg-amber-50) {
   --sk-text-1: 30 41 59; --sk-text-2: 51 65 85; --sk-text-3: 71 85 105; --sk-text-4: 100 116 139; --sk-text-5: 100 116 139;
   color: rgb(var(--sk-text-1));
 }
 /* 위젯·떠 있는 창의 강조색 글씨(자세히·크게·일정 날짜·달리는 타이머 숫자·민감도) */
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) :is(.sb-w-more, .sb-ev-date, .sb-we-count, .sb-noise-row b, #sb-timer-widget[data-state="running"] .sb-wt-time) { color: var(--brand-300); }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) #floating-timer:has(#btn-timer-toggle[data-state="running"]) .sb-timer-display:not(.text-red-500) { color: var(--brand-300); }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .sb-w-more:hover { background: rgb(var(--sk-surface-4)); }
+[data-tone="dark"] :is(.sb-w-more, .sb-ev-date, .sb-we-count, .sb-noise-row b, #sb-timer-widget[data-state="running"] .sb-wt-time) { color: var(--brand-300); }
+[data-tone="dark"] #floating-timer:has(#btn-timer-toggle[data-state="running"]) .sb-timer-display:not(.text-red-500) { color: var(--brand-300); }
+[data-tone="dark"] .sb-w-more:hover { background: rgb(var(--sk-surface-4)); }
 /* 다크 테마의 옅은 글씨(text-slate-400 → --sk-text-5)가 4.5:1 에 조금 모자랐음 */
 [data-skin="dark"] { --sk-text-5: 148 163 184; }
 
@@ -291,9 +291,9 @@ button[onclick="changeBgColor('skin')"], button[onclick="changePanelColor('skin'
 /* 위젯 칸이 넘치면 아래쪽을 흐리게 (src/widgets.ts initScrollCue) */
 .sb-widgets.sb-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5rem), transparent); }
 /* 연한 색 상자 안이라도 칸 자체가 bg-white(어두운 테마에선 어두운 판넬색)면 밝은 글씨로 */
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .modal .bg-white:is(.text-rose-600,.text-rose-700,.text-rose-800) { color: #fda4af; }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .modal .bg-white:is(.text-brand-600,.text-brand-700,.text-brand-800) { color: var(--brand-300); }
-:is([data-skin="dark"],[data-skin="ocean"],[data-skin="graphite"]) .modal .bg-white:is(.text-emerald-600,.text-emerald-700,.text-emerald-800) { color: #6ee7b7; }
+[data-tone="dark"] .modal .bg-white:is(.text-rose-600,.text-rose-700,.text-rose-800) { color: #fda4af; }
+[data-tone="dark"] .modal .bg-white:is(.text-brand-600,.text-brand-700,.text-brand-800) { color: var(--brand-300); }
+[data-tone="dark"] .modal .bg-white:is(.text-emerald-600,.text-emerald-700,.text-emerald-800) { color: #6ee7b7; }
 
 /* ============================================================
    3.2.0 글자 크기(--sb-fs)를 키웠을 때 좁아지는 곳

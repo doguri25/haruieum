@@ -13,6 +13,17 @@ export function fitToWidth(el: HTMLElement, opts: FitOptions = {}) {
 
   const measure = () => {
     raf = 0;
+    // 3.3.0: 테마가 정한 도구 막대 모양 (themes.css 의 --dock-fit). none: 너비를 꽉 채우므로 맞출 것 없음 · height: 세로 도구줄은 높이에 맞춤
+    const fit = getComputedStyle(el).getPropertyValue("--dock-fit").trim();
+    if (fit === "none") { el.style.zoom = ""; mo.takeRecords(); return; }
+    if (fit === "height") {
+      const cs = getComputedStyle(parent);
+      const room = parent.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
+      el.style.zoom = "1";
+      const h = el.scrollHeight;
+      el.style.zoom = h > 0 && room > 0 ? Math.min(max, Math.max(min, room / h)).toFixed(4) : "1";
+      mo.takeRecords(); return;
+    }
     // 다른 형제(설정 버튼 등)가 차지한 너비를 뺀 남은 공간
     const pcs = getComputedStyle(parent);
     const gap = parseFloat(pcs.columnGap || pcs.gap || "0") || 0;

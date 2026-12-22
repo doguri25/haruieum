@@ -94,7 +94,7 @@
 .ProseMirror .selectedCell::after {
   content: "";
   position: absolute; inset: 0;
-  background: rgba(99, 102, 241, 0.15);
+  background: color-mix(in srgb, var(--brand-500) 16%, transparent);
   pointer-events: none;
 }
 .ProseMirror .column-resize-handle {
@@ -123,3 +123,25 @@
 .sb-rich h3 { font-size: 1.15em; font-weight: 700; margin: 0.3em 0; }
 .sb-rich blockquote { border-left: 0.3em solid #94a3b8; padding-left: 0.8em; margin: 0.3em 0; color: #475569; }
 .sb-rich hr { border: 0; border-top: 3px solid #cbd5e1; margin: 0.6em 0; }
+
+/* 표 도구 (3.3.0, src/table-tools.ts) */
+.sb-table-frame { position: absolute; z-index: 5; pointer-events: none; border-radius: 4px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-500) 55%, transparent); }
+.sb-table-frame.is-selected { box-shadow: 0 0 0 4px var(--brand-500); }
+.sb-table-bar {
+  position: absolute; z-index: 109; display: flex; align-items: center; gap: 0.2rem; padding: 0.3rem;
+  border-radius: 1rem; background: rgb(var(--sk-surface)); color: rgb(var(--sk-text-1));
+  border: 1px solid rgb(var(--sk-line-2)); box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.4);
+}
+.sb-table-bar.hidden, .sb-table-frame.hidden { display: none; }
+.sb-tb-cell { display: contents; }
+.sb-table-bar[data-whole="true"] .sb-tb-one { display: none; }
+.sb-table-bar button {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.6rem; padding: 0 0.75rem; border: 0; border-radius: 0.75rem;
+  background: transparent; color: inherit; font: inherit; font-size: calc(0.9rem * var(--sb-fs, 1)); font-weight: 800; white-space: nowrap; cursor: pointer;
+}
+.sb-table-bar button svg { width: 1.15rem; height: 1.15rem; }
+.sb-table-bar button:hover { background: rgb(var(--sk-surface-3)); }
+.sb-table-bar .sb-tb-del { background: #be123c; color: #fff; }
+.sb-table-bar .sb-tb-del:hover { background: #9f1239; }
+.sb-table-bar .sb-tb-x { width: 2.6rem; padding: 0; justify-content: center; color: rgb(var(--sk-text-3)); }
+.sb-table-bar button:focus-visible { outline: 3px solid var(--brand-400); outline-offset: 1px; }

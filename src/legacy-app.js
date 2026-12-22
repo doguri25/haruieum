@@ -454,12 +454,19 @@ export function startLegacyApp() {
         function changePopupNoteColor(col) { popupNoteColor = col; storage.setItem('smartBoardPopupNoteColor', popupNoteColor); applyPopupNoteStyles(); }
         function refreshIcons() { try { if (typeof lucide !== 'undefined') lucide.createIcons(); } catch(e) {} }
         
+        function boardIsDark() {
+            const d = document.documentElement.dataset;
+            return boardBgColor === '#064e3b' || boardBgColor === '#1e293b' || (boardBgColor === 'inherit' && (d.tone === 'dark' || d.shape === 'magnet'));
+        }
         function renderBoardColors() { 
             // ⭐️ 공간 확보를 위해 기본 색상을 4개로 축소
-            const cols = ['#000000', '#ef4444', '#3b82f6', '#10b981']; 
+            // 3.3.0: 첫 단추는 '기본 색'(칠한 색을 지움) — 판이 어두우면 흰 글씨, 밝으면 검은 글씨로 저절로 맞음.
+            // 예전엔 늘 검정이라 칠판·다크에서 써도 보이지 않았음
+            const base = boardIsDark() ? '#ffffff' : '#1e293b';
+            const cols = [base, '#ef4444', '#3b82f6', '#10b981']; 
             const c = document.getElementById('board-colors'); 
             if(c) {
-                c.innerHTML = cols.map(col => `<button onclick="boardEditor.setColor('${col}')" class="w-7 h-7 rounded-full border border-slate-300 hover:scale-110 shadow-sm transition-transform shrink-0" style="background-color: ${col};" title="색상 변경"></button>`).join('') +
+                c.innerHTML = cols.map((col, i) => `<button type="button" onclick="${i ? `boardEditor.setColor('${col}')` : 'boardEditor.unsetColor()'}" class="w-7 h-7 rounded-full border border-slate-300 hover:scale-110 shadow-sm transition-transform shrink-0" style="background-color: ${col};" title="${i ? '색상 변경' : '기본 색'}" aria-label="${['기본 색', '빨강', '파랑', '초록'][i]}"></button>`).join('') +
                 `<div class="relative w-7 h-7 rounded-full border border-slate-300 shadow-sm overflow-hidden hover:scale-110 transition-transform cursor-pointer shrink-0" title="더 많은 색상 고르기" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);">
                     <input type="color" onchange="boardEditor.setColor(this.value)" class="absolute -top-4 -left-4 w-16 h-16 cursor-pointer opacity-0">
                 </div>`;
@@ -500,6 +507,7 @@ export function startLegacyApp() {
                     ed.classList.add('text-slate-800');
                 }
             }
+            renderBoardColors();
         }
 
 

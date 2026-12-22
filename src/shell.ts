@@ -10,7 +10,7 @@
 // 기능 코드(legacy-app.js)의 함수는 window 에 있으므로 이름으로 부름
 // ============================================================
 import { storage } from "./storage";
-import { SKINS, currentSkin } from "./skins";
+import { COLOR_SKINS, SHAPE_SKINS, currentSkin, skinThumb } from "./skins";
 
 const W = window as any;
 const $ = (id: string) => document.getElementById(id);
@@ -126,7 +126,9 @@ async function syncAutostart() {
 function renderSkinSwatches() {
   const box = $("qs-skins"); if (!box) return;
   const cur = currentSkin();
-  box.innerHTML = SKINS.map((k) => `<button type="button" class="sb-swatch" data-skin-id="${k.id}" aria-pressed="${k.id === cur}" title="${esc(k.name)} — ${esc(k.desc)}" aria-label="${esc(k.name)}${k.id === cur ? " (사용 중)" : ""}"><span style="background:${k.preview.page};box-shadow:inset -0.55rem -0.55rem 0 ${k.preview.accent}"></span></button>`).join("");
+  const shapes = $("qs-shapes");
+  if (shapes) shapes.innerHTML = SHAPE_SKINS.map((k) => `<button type="button" data-skin-id="${k.id}" aria-pressed="${k.id === cur}" title="${esc(k.desc)}">${skinThumb(k)}<span>${esc(k.name)}</span></button>`).join("");
+  box.innerHTML = COLOR_SKINS.map((k) => `<button type="button" class="sb-swatch" data-skin-id="${k.id}" aria-pressed="${k.id === cur}" title="${esc(k.name)} — ${esc(k.desc)}" aria-label="${esc(k.name)}${k.id === cur ? " (사용 중)" : ""}"><span style="background:${k.preview.page};box-shadow:inset -0.55rem -0.55rem 0 ${k.preview.accent}"></span></button>`).join("");
 }
 
 export function toggleQuick(force?: boolean) {
@@ -197,9 +199,10 @@ function renderWindows() {
   try { saved = JSON.parse(storage.getItem("smartBoardSavedData") || "[]") || []; } catch { saved = []; }
   // 판 배경색: 지금 보는 판은 실제 색, 다른 판은 저장된 색 ('inherit' = 테마 판 색)
   const bgOf = (m: "board" | "notice") => {
-    if (m === mode) { const c = getComputedStyle($("notepad-editor") || document.body).backgroundColor; return c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent" ? c : ""; }
+    const themed = getComputedStyle($("sb-board") || document.body).backgroundColor; // 3.3.0: '배경 동기화'면 테마의 판 색 (칠판·다크에서도 흰 종이로 보였음)
+    if (m === mode) { const c = getComputedStyle($("notepad-editor") || document.body).backgroundColor; return c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent" ? c : themed; }
     const v = storage.getItem(m === "board" ? "smartBoardNotepadBg_board" : "smartBoardNotepadBg_notice") || (m === "board" ? "#064e3b" : "#ffffff");
-    return v === "inherit" ? "" : v;
+    return v === "inherit" ? themed : v;
   };
   const isDark = (c: string) => {
     const m = c.match(/^#([0-9a-f]{6})$/i), r = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
@@ -340,7 +343,7 @@ export function initShell() {
   document.addEventListener("fullscreenchange", syncFullscreen);
   initOverview();
   syncBell();
-  $("qs-skins")?.addEventListener("click", (e) => {
+  $("sb-quick")?.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-skin-id]");
     if (b?.dataset.skinId) { W.skins?.apply(b.dataset.skinId); renderSkinSwatches(); }
   });
