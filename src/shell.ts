@@ -156,6 +156,7 @@ const TOOLS: Tool[] = [
   { key: "groups", label: "모둠 짜기", icon: "users", tone: "aubergine", words: "모둠 짜기 조 편성 팀 나누기 섞기", run: () => W.classGroups?.open?.("group") },
   { key: "seats", label: "자리 바꾸기", icon: "armchair", tone: "aubergine", words: "자리 바꾸기 배치 좌석 짝 책상 섞기", run: () => W.classGroups?.open?.("seat") },
   { key: "score", label: "점수판", icon: "trophy", tone: "rose", words: "점수판 모둠 점수 개인 점수 칭찬 상점 벌점", run: () => W.score?.toggle?.(true) },
+  { key: "race", label: "달리기 시합", icon: "flag", tone: "orange", words: "달리기 시합 게임 순위 정하기 장애물 캐릭터 운동회 경주 개인 점수", run: () => W.race?.open?.() },
   { key: "timer", label: "타이머", icon: "timer", tone: "orange", words: "타이머 시간 초시계 스톱워치 미리 알림", run: openOnly("floating-timer", "toggleTimerPopup") },
   { key: "noise", label: "소음 측정", icon: "audio-lines", tone: "teal", words: "소음 측정 조용 소리 마이크 시끄러움", run: openOnly("floating-noise-meter", "toggleNoiseMeter") },
   { key: "attention", label: "주목!", icon: "megaphone", tone: "amber", words: "주목 집중 박수 신호 종", run: () => call("playAttentionBell") },

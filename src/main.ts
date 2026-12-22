@@ -21,6 +21,7 @@ import { initWidgets } from "./widgets";
 import { initFontScale } from "./font-scale";
 import { initGroups } from "./groups";
 import { initScore } from "./score";
+import { initRace } from "./race";
 import { initDuty } from "./duty";
 import { initUpdater } from "./updater";
 import { renderVersionModal } from "./version";
@@ -57,6 +58,7 @@ import "./polish.css";
 import "./motion.css";
 import "./aurora.css";
 import "./panels.css";  // 3.1.0 창(모달·떠 있는 도구 창) 모양
+import "./race.css"; // 3.5.0 달리기 시합
 import "./classroom.css"; // 3.4.0 모둠·자리·점수판·당번·D-day
 import "./themes.css"; // 3.3.0 모양까지 다른 테마 (맨 뒤)
 
@@ -172,7 +174,7 @@ async function boot() {
   try { initShell(); } catch (e) { console.error("새 화면 준비 실패:", e); }
   try { initWidgets(); } catch (e) { console.error("첫 화면 위젯 준비 실패:", e); }
   // 3.4.0 모둠·자리, 점수판, 당번·D-day 위젯
-  for (const init of [initGroups, initScore, initDuty]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
+  for (const init of [initGroups, initScore, initDuty, initRace]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
   initFloatingPanels();
   initFit();            // Dock 너비 맞춤
   initMotion();         // 열고 닫는 효과·클릭 효과

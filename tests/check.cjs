@@ -234,9 +234,43 @@ groups.duty = async (b, ok) => {
   ok('당번 묶음 2 오류 없음', !p.errs.length, p.errs);
 };
 
+async function openRace(b, sb = {}) {
+  const names = Array.from({ length: 10 }, (_, i) => '가나다라마바사아자차'[i] + '학생'), seed = { smartBoardStudentNames: JSON.stringify([...names, ...Array(25).fill('')]), 'sb.scores': { g: {}, p: { 1: 20, 2: 10, 3: -5 }, tab: 'g' }, ...sb };
+  const p = await open(b, { seed, ctx: { hasTouch: true } }), peek = () => p.evaluate(() => window.race.peek());
+  return { p, peek, run: async (phase, max = 60) => { for (let i = 0; i < max && (await peek()).phase !== phase; i++) await p.clock.runFor(1000); return peek(); }, act: (d) => p.click(`#race [data-do="${d}"]`) };
+}
+groups.race = async (b, ok) => {
+  const { p, peek, run, act } = await openRace(b);
+  await p.click('#btn-tool-score'); await p.clock.runFor(300); const hid = await p.isHidden('#score-race'); await p.click('#floating-score [data-tab="p"]'); await p.click('#score-race'); await p.clock.runFor(200);
+  ok('달리기: 점수판의 개인 칸에서만 열림, 명렬표 10명', hid && (await p.locator('.rc-kid').count()) === 10);
+  await p.click('[data-kid="1"]'); await p.click('[data-char="dino"]'); const sel = await p.getAttribute('.rc-kid[aria-pressed="true"]', 'data-kid'); await p.click('[data-kid="9"]'); await act('rest');
+  const s = JSON.parse(await p.evaluate(() => localStorage.getItem('sb.race'))); ok('달리기: 캐릭터를 고르면 저장하고 다음 학생으로, 쉬는 학생', s.c[2] === 'dino' && sel === '2' && s.off.join() === '10', [s, sel]);
+  await act('go'); await p.clock.runFor(1000); const B = Object.fromEntries((await peek()).boost); ok('달리기: 점수 1등 +3%, 절반 +1.5%, 0점·마이너스는 그대로', B[1] === 1.03 && Math.abs(B[2] - 1.015) < 1e-9 && B[3] === 1 && B[4] === 1 && !B[10], B);
+  const r = await run('result'), t = r.ranks.map((x) => x[1]); ok('모두 함께: 9명 모두 들어오고 빠른 차례로 순위', r.ranks.length === 9 && new Set(r.ranks.map((x) => x[0])).size === 9 && t.every((x, i) => !i || x >= t[i - 1]) && t[0] > 15 && t[8] < 32, t);
+  const li = await p.locator('.rc-list b').allTextContents(); await act('board'); await p.clock.runFor(500); const html = await p.evaluate(() => window.boardEditor.getHTML()); ok('순위를 판서에 표로', (await p.isHidden('#race')) && li.every((n, i) => html.includes(n) && html.includes(`${i + 1}등`)), html.slice(0, 200));
+
+  ok('달리기 묶음 오류 없음', !p.errs.length, p.errs);
+};
+groups.dash = async (b, ok) => {
+  const { p, peek, run, act } = await openRace(b, { 'sb.race': { off: [10] } });
+  await p.evaluate(() => window.race.open()); await p.click('[data-mode="dash"]'); await act('power'); await act('go'); await p.clock.runFor(200); let q = await peek(); const heats = q.heats.map((x) => x.length).join(), cnt = (z) => [z.course.filter((i) => !i.star).length, z.course.filter((i) => i.star).length].join(), c1 = cnt(q), k1 = JSON.stringify(q.course);
+  ok('직접 달리기: 9명을 고르게 3조로, 점수 힘 끄면 모두 같은 빠르기', heats === '3,3,3' && q.boost.every((x) => x[1] === 1), [heats, q.boost]);
+  await act('dash'); await p.clock.runFor(4200);
+  const pads = await p.evaluate(() => [...document.querySelectorAll('.rc-pad [data-row="0"]')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })), cdp = await p.context().newCDPSession(p); const r0 = (await peek()).players.map((x) => x.row).join();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...pads[0], id: 1 }, { ...pads[2], id: 2 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); const r1 = (await peek()).players.map((x) => x.row).join(); await p.keyboard.press('2'); const r2 = (await peek()).players.map((x) => x.row).join();
+  ok('두 명이 동시에 ◀ 를 눌러도 저마다 왼쪽으로, 숫자 키로도 됨', r0 === '1,1,1' && r1 === '0,1,0' && r2 === '0,0,0', [r0, r1, r2]);
+  await p.evaluate(() => document.getElementById('modal-alarm').classList.add('active')); const a0 = (await peek()).t; await p.clock.runFor(3000); const a1 = (await peek()).t; await p.evaluate(() => document.getElementById('modal-alarm').classList.remove('active')); await p.clock.runFor(500); ok('알람 창이 뜨면 멈췄다가 이어서', a0 === a1 && (await peek()).t > a1, [a0, a1]);
+  q = await run('heat'); const times = q.players.map((x) => x.time); await act('next'); q = await peek(); ok('다음 조: 길은 다르고 장애물·별 개수는 같음', q.heat === 1 && JSON.stringify(q.course) !== k1 && cnt(q) === c1 && c1 === '21,7', [c1, cnt(q)]);
+  await act('dash'); await run('heat'); await act('finish'); await p.clock.runFor(300); q = await peek(); ok('여기까지 순위: 달린 6명만 기록 차례로', q.ranks.length === 6 && times.every((x) => q.ranks.some((y) => y[1] === x)) && q.ranks.every((x, i) => !i || x[1] >= q.ranks[i - 1][1]), q.ranks);
+  await act('retry'); await act('dash'); await p.clock.runFor(1000); await p.keyboard.press('Escape'); const e1 = (await peek()).phase; await p.keyboard.press('Escape'); ok('Esc: 달리는 중이면 준비 화면으로, 한 번 더 누르면 닫힘', e1 === 'setup' && (await p.isHidden('#race')), e1);
+  await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.click('#btn-overview, [onclick*="toggleOverview"]'); await p.clock.runFor(300); await p.click('.sb-ov-tool[data-tool="race"]'); await p.clock.runFor(300);
+  ok('모든 도구에서도 열림, 설정은 그대로', (await p.getAttribute('[data-mode="dash"]', 'aria-pressed')) === 'true' && (await p.getAttribute('[data-do="power"]', 'aria-checked')) === 'false' && (await p.locator('.rc-kid.is-rest').count()) === 1);
+  ok('직접 달리기 묶음 오류 없음', !p.errs.length, p.errs);
+};
+
 (async () => {
   // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
-  const t0 = Date.now(), slow = ['duty', 'teacher', 'alarms', 'bells', 'net', 'themes'];
+  const t0 = Date.now(), slow = ['dash', 'duty', 'teacher', 'race', 'alarms', 'bells', 'net', 'themes'];
   const todo = Object.keys(groups).filter((k) => !only || k === only).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
     for (let k; (k = todo.shift());) {

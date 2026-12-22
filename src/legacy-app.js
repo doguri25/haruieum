@@ -646,7 +646,7 @@ export function startLegacyApp() {
             if(document.getElementById('reset-all').checked && allChecked) { 
                 storage.removeItem('smartBoardSchool'); 
                 storage.removeItem('smartBoardStudentNames'); 
-                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.duty', 'sb.dday'].forEach(k => storage.removeItem(k));
+                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.race', 'sb.duty', 'sb.dday'].forEach(k => storage.removeItem(k));
                 storage.removeItem('smartBoardTimerVisible');
             } 
             alert('선택한 항목이 초기화되었습니다.'); 
@@ -1060,6 +1060,13 @@ export function startLegacyApp() {
             if(audioCtx.state === 'suspended') audioCtx.resume(); 
         }
         
+        /** 3.5.0: 게임 효과음. notes = [[높이, 몇 초 뒤, 길이, 모양]]. 종·알람·말소리가 나는 중이면 조용히 */
+        function playJingle(notes) {
+            if (globalVolume === 0 || soundBusy()) return;
+            initAudio(); const t = audioCtx.currentTime + 0.02;
+            notes.forEach(([f, at, d, type]) => playNote(f, t + at, d, type || 'triangle'));
+        }
+
         function playNote(freq, st, d, type='triangle') { 
             if(!audioCtx || !freq || isNaN(freq)) return; 
             try { 
@@ -1902,6 +1909,7 @@ Object.assign(window, {
     playTTS,
     initAudio,
     playNote,
+    playJingle,
     previewMelody,
     playAlarmMelody,
     playAttentionBell,

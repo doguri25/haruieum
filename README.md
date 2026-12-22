@@ -236,7 +236,9 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.4.0 (지금): 중복 없이 뽑기 · 모둠과 자리 · 점수판 · 당번 · D-day
+- v3.5.0 (지금): 개인 점수로 겨루는 달리기 시합
+  - `src/race-sim.ts` 규칙(화면과 상관없는 계산, 점수 힘은 `POWER` = 최대 3%), `src/race-art.ts` 캐릭터 12종·장애물·운동장 그림(캔버스, 그림 파일 없음), `src/race.ts` 준비·경주·순위 화면(`#race`, 저장 `sb.race`), 모양 `src/race.css`
+- v3.4.0: 중복 없이 뽑기 · 모둠과 자리 · 점수판 · 당번 · D-day
   - 학생 목록은 모두 `getRoster()`(`src/legacy-app.js`) 하나를 씀: 명렬표에 이름이 있으면 이름 있는 번호만, 없으면 1번~인원수. 명렬표가 바뀌면 `sb:roster`, 모둠이 바뀌면 `sb:groups` 이벤트
   - 뽑기 `smartBoardPicked`(번호→그때 이름) · `smartBoardPickerNoRepeat`
   - `src/groups.ts` 모둠·자리(`sb.groups` · `sb.seats`), `src/score.ts` 점수판(`sb.scores`, 창 `#floating-score`), `src/duty.ts` 당번(`sb.duty`)·D-day(`sb.dday`), 모양 `src/classroom.css`

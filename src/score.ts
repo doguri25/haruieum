@@ -29,6 +29,7 @@ function render() {
   document.querySelectorAll<HTMLElement>("#floating-score [data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === st.tab)));
   document.querySelectorAll<HTMLElement>("#floating-score [data-step]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.step) === st.step)));
   ($("score-undo") as HTMLButtonElement).disabled = !past.length;
+  $("score-race")!.hidden = isG;
   const sort = $("score-sort")!; sort.hidden = isG; sort.textContent = st.sort === "no" ? "점수순으로" : "번호순으로";
   $("score-gn")!.hidden = !isG || groups.length > 0; $("score-gn-val")!.textContent = String(st.gn);
   const rows = isG
@@ -40,6 +41,9 @@ function render() {
   box.innerHTML = rows.map((r) => `<div class="score-card${top > 0 && r.v === top ? " is-top" : ""}${bumped === st.tab + r.id ? " is-bump" : ""}" data-id="${r.id}"><button type="button" class="score-add" data-d="1" aria-label="${esc(r.name)} ${st.step}점 더하기 (지금 ${r.v}점)"><b class="score-name">${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}<span class="score-num sb-num">${r.v}</span>${r.own ? `<small class="score-own">개인 점수 합 ${r.own}</small>` : ""}</button><button type="button" class="score-sub" data-d="-1" aria-label="${esc(r.name)} ${st.step}점 빼기"><i data-lucide="minus"></i></button></div>`).join("");
   bumped = ""; icons();
 }
+
+/** 학생 번호 → 개인 점수 (달리기 시합에서 씀) */
+export const personScore = (n: number) => st?.p[n] ?? 0;
 
 export function toggleScore(force?: boolean) {
   const el = $("floating-score"); if (!el) return;
