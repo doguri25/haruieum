@@ -66,7 +66,7 @@
 [data-shape="line"] .timetable-slot.bg-brand-500::after { margin: -0.4rem; width: calc(var(--dot) + 0.8rem); height: calc(var(--dot) + 0.8rem); border: 0; background: var(--mt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' %3E%3Cg fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='14' rx='3'/%3E%3Cpath d='M5 11h14M12 3v8M8 21l2-4M16 21l-2-4'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='8.6' cy='14' r='1.2'/%3E%3Ccircle cx='15.4' cy='14' r='1.2'/%3E%3C/g%3E%3C/svg%3E") center / 66% no-repeat; box-shadow: 0 0 0 0.3rem #fff, 0 0 0 0.55rem var(--mt); }
 [data-shape="line"] .timetable-slot.bg-brand-500 .slot-name { color: var(--brand-700); } [data-shape="line"] .timetable-slot.bg-brand-500 .slot-time { color: rgb(var(--sk-text-1)); }
 [data-shape="line"] .timetable-slot.bg-brand-500 .slot-subject { background-color: var(--mt) !important; color: #fff; scale: 1; transform: none; --tw-ring-color: transparent; }
-[data-shape="line"] .timetable-slot:not(.bg-brand-500) .slot-subject.bg-white { background-color: rgb(var(--sk-surface-3)); }
+[data-shape="line"] .timetable-slot:not(.bg-brand-500) .slot-subject:is(.bg-white, :not([class*=" bg-"])) { background-color: rgb(var(--sk-surface-3)); }
 [data-shape="line"] .sb-widget :is(.sb-w-btn, .sb-wt-add button, .sb-memo-text, .sb-w-cta) { border-radius: 0.4rem; }
 /* 판서·위젯 */
 [data-shape="line"] .sb-board-head { background: rgb(var(--sk-surface)); border-bottom: 0.3rem solid var(--mt); }
