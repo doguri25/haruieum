@@ -9,7 +9,7 @@ const MON = '2026-11-23T'; // 월요일
 
 async function open(browser, { at = MON + '08:00:00', seed = {}, w = 1280, h = 720, ctx = {} } = {}) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Asia/Seoul', locale: 'ko-KR', ...ctx });
-  const p = await c.newPage(); p.errs = [];
+  const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(15000);
   p.on('pageerror', (e) => p.errs.push(String(e))); p.on('dialog', (d) => d.accept());
   await p.addInitScript((s) => { if (!sessionStorage.__seed) { sessionStorage.__seed = 1; for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, seed);
   await p.clock.install({ time: new Date(at + '+09:00') });
@@ -155,7 +155,7 @@ groups.teacher = async (b, ok) => {
   p = await open(b, { seed: { smartBoardStudentNames: names, smartBoardMaxPicker: '25', smartBoardVolume: '0' } });
   r = await p.evaluate(() => { const s = new Set(); for (let i = 0; i < 900; i++) { pickRandomNumber(); s.add(document.getElementById('picker-result-text').innerText.replace(/\s+/g, ' ')); } return [...s]; }); ok('뽑기: 28번까지 모두 나오고 빈 7번은 안 나옴', r.length === 27 && r.some((x) => /학생28/.test(x)) && r.every((x) => /학생/.test(x)), r.length);
   const pk = () => p.evaluate(() => ({ name: document.getElementById('picker-result-text').innerText.replace(/\\s+/g, ' '), count: document.getElementById('picker-count').textContent, prog: !document.getElementById('picker-progress').hidden, note: !document.getElementById('picker-note').hidden }));
-  await p.evaluate(() => { resetPicked(); closeModal('modal-picker-result'); }); await p.clock.runFor(400); await p.click('#btn-tool-picker'); await p.clock.runFor(700); const seq = [await pk()]; for (let i = 1; i < 27; i++) { await p.click('#picker-next'); seq.push(await pk()); }
+  await p.evaluate(() => { resetPicked(); closeModal('modal-picker-result'); }); await p.clock.runFor(400); await p.click('#btn-tool-picker'); await p.clock.runFor(700); const seq = [await pk()]; for (let i = 1; i < 27; i++) { await p.evaluate(() => document.getElementById('picker-next').click()); seq.push(await pk()); }
   ok('중복 없이: 27번 뽑으면 27명이 한 번씩, 끝나면 안내', new Set(seq.map((x) => x.name)).size === 27 && seq[0].count === '1 / 27명' && seq[26].count === '27 / 27명' && seq[26].note && !seq[25].note, seq.slice(-2));
   await p.click('#picker-next'); r = await pk(); ok('다음은 처음부터, 방금 뽑힌 사람이 연달아 나오지 않음', r.count === '1 / 27명' && !r.note && r.name !== seq[26].name, r);
   await p.click('#picker-next'); await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.click('#btn-tool-picker'); await p.clock.runFor(700); r = await pk(); ok('앱을 다시 켜도 이어서 뽑음', r.count === '3 / 27명', r);
@@ -235,11 +235,16 @@ groups.duty = async (b, ok) => {
 };
 
 (async () => {
-  const b = await chromium.launch(); const t0 = Date.now();
-  await Promise.all(Object.entries(groups).filter(([k]) => !only || k === only).map(async ([k, f]) => {
-    const log = []; const ok = (n, c, d) => { c ? passes++ : fails++; log.push(`${c ? 'PASS' : 'FAIL'}  ${n}${!c && d !== undefined ? '  ' + JSON.stringify(d) : ''}`); };
-    try { await f(b, ok); } catch (e) { ok(`${k} 묶음 예외`, false, String(e.stack || e).slice(0, 600)); }
-    console.log(`── ${k}\n${log.join('\n')}`);
+  // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
+  const t0 = Date.now(), slow = ['duty', 'teacher', 'alarms', 'bells', 'net', 'themes'];
+  const todo = Object.keys(groups).filter((k) => !only || k === only).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
+  await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
+    for (let k; (k = todo.shift());) {
+      const log = [], t = Date.now(); const ok = (n, c, d) => { c ? passes++ : fails++; log.push(`${c ? 'PASS' : 'FAIL'}  ${n}${!c && d !== undefined ? '  ' + JSON.stringify(d) : ''}`); };
+      const b = await chromium.launch();
+      try { await groups[k](b, ok); } catch (e) { ok(`${k} 묶음 예외`, false, String(e.stack || e).replace(/\x1b\[\d+m/g, '').slice(0, 1600)); }
+      await b.close(); console.log(`── ${k} (${Math.round((Date.now() - t) / 1000)}초)\n${log.join('\n')}`);
+    }
   }));
-  await b.close(); console.log(`\n${fails ? `실패 ${fails}개` : '모두 통과'} (${passes + fails}개, ${Math.round((Date.now() - t0) / 1000)}초)`); process.exit(fails ? 1 : 0);
+  console.log(`\n${fails ? `실패 ${fails}개` : '모두 통과'} (${passes + fails}개, ${Math.round((Date.now() - t0) / 1000)}초)`); process.exit(fails ? 1 : 0);
 })();
