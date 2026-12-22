@@ -24,6 +24,8 @@ function load(): Save {
   const list = (Array.isArray(s.list) ? s.list : []).filter((q) => q && q.id && Array.isArray(q.o)).map((q) => ({ id: String(q.id), t: String(q.t ?? ""), o: q.o.map(String).slice(0, POLL_MAX), multi: q.multi === true })); list.forEach((q) => { while (q.o.length < 2) q.o.push(""); });
   if (!list.length) list.push({ id: uid(), t: "", o: [...POLL_SETS[1]], multi: false }); return { mode: s.mode === "wall" ? "wall" : "phone", hide: s.hide === true, who: s.who === true, cur: list.some((q) => q.id === s.cur) ? s.cur! : list[0].id, list };
 }
+/** 다른 화면(학급 회의)이 맡긴 투표: 끝나면 표 수를 돌려줌 */
+let back: ((votes: number[] | null) => void) | null = null, mode0: Save["mode"] = "phone";
 type Phase = "setup" | "lobby" | "open" | "shut";
 let g: Stage, ui: HTMLElement, room: GameRoom, st: Save, phase: Phase = "setup", ask: Ask, voters: Kid[] = [], picks = new Map<number, number>(), hands: number[] = [], round = 0, sure = "", shutAt = 0;
 const wall = () => st.mode === "wall", cur = () => st.list.find((q) => q.id === st.cur)!, save = () => storage.setItem(KEY, JSON.stringify(st));
@@ -62,7 +64,7 @@ function begin() {
   acts(); count(); fit();
 }
 function acts() {
-  ui.querySelector(".pl-acts")!.innerHTML = phase === "open" ? `<button type="button" class="rc-btn is-main" data-do="shut">마감하기</button>` : `<button type="button" class="rc-btn" data-do="board"><i data-lucide="clipboard-pen"></i>결과를 판서에 넣기</button><button type="button" class="rc-btn" data-do="again">다시 투표</button>${wall() ? "" : `<button type="button" class="rc-btn" data-do="reopen">더 받기</button>`}<button type="button" class="rc-btn is-main" data-do="setup">다음 질문</button>`;
+  ui.querySelector(".pl-acts")!.innerHTML = phase === "open" ? `<button type="button" class="rc-btn is-main" data-do="shut">마감하기</button>` : back ? `<button type="button" class="rc-btn" data-do="again">다시 투표</button>${wall() ? "" : `<button type="button" class="rc-btn" data-do="reopen">더 받기</button>`}<button type="button" class="rc-btn is-main" data-do="close">결과를 가지고 회의로</button>` : `<button type="button" class="rc-btn" data-do="board"><i data-lucide="clipboard-pen"></i>결과를 판서에 넣기</button><button type="button" class="rc-btn" data-do="again">다시 투표</button>${wall() ? "" : `<button type="button" class="rc-btn" data-do="reopen">더 받기</button>`}<button type="button" class="rc-btn is-main" data-do="setup">다음 질문</button>`;
   icons(); ui.querySelector<HTMLElement>(".pl-acts .is-main")?.focus({ preventScroll: true });
 }
 const tally = () => (wall() ? hands : ask.o.map((_, i) => [...picks.values()].filter((m) => m & (1 << i)).length));
@@ -118,9 +120,13 @@ function key(e: KeyboardEvent): boolean {
   const i = t.dataset.o === undefined ? 0 : Number(t.dataset.o) + 1, next = ui.querySelector<HTMLElement>(`[data-o="${i}"]`); if (next) next.focus(); else ui.querySelector<HTMLElement>('[data-do="addo"]')?.click(); return true;
 }
 export function openPoll() { g.open(); }
+/** 질문과 보기를 정해 바로 QR 을 띄움. 창을 닫으면 done 에 표 수(마감하지 않았으면 null) */
+export function askPoll(q: { t: string; o: string[]; multi: boolean }, done: (votes: number[] | null) => void) {
+  g.open(); mode0 = st.mode; st.mode = "phone"; const x: Ask = { id: "council", t: q.t, o: q.o.slice(0, POLL_MAX), multi: q.multi }; st.list = [x, ...st.list.filter((y) => y.id !== "council")]; st.cur = x.id; back = done; setup(); void room.open();
+}
 export function initPoll() {
   g = new Stage("poll", "투표·의견 모으기", {
-    draw: () => { if (g?.w) g.backdrop((q) => g.field(q, g.h * 0.4)); }, still: () => true, act, key, close: () => { room.drop(); phase = "setup"; voters = []; }, open: () => { st = load(); setup(); },
+    draw: () => { if (g?.w) g.backdrop((q) => g.field(q, g.h * 0.4)); }, still: () => true, act, key, close: () => { const f = back, v = phase === "shut" && ask.id === "council" ? tally() : null; back = null; room.drop(); phase = "setup"; voters = []; if (f) { st.mode = mode0; st.list = st.list.filter((q) => q.id !== "council"); if (!st.list.length) st.list.push(fresh()); st.cur = st.list[0].id; save(); window.setTimeout(() => f(v), 0); } }, open: () => { st = load(); setup(); },
     esc: () => { if (phase === "setup") g.close(); else if (phase === "lobby") { if (!room.joined().length) room.drop(); toSetup(); } else if (phase === "open" && cast()) shut(); else toSetup(); },
   }); ui = g.ui; st = load(); ask = cur(); ui.addEventListener("input", typed);
   room = new GameRoom(ui, { kids: () => everyone(), wait: packPoll({ stage: "wait", kind: 0, multi: false, n: 2 }), go: "투표 시작!", phase: () => (phase === "lobby" ? "lobby" : phase === "setup" ? "" : "play"), lobby: () => go("lobby"), changed: absorb, small: (k) => `${k.n}번` });

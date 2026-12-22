@@ -30,6 +30,7 @@ export const TOOLS: Tool[] = [
   { key: "talk", group: "class", label: "발표 순서·시간", short: "발표", icon: "presentation", tone: "rose", words: "발표 순서 시간 모둠 발표 제비뽑기 차례 정하기 질문 무대 종 타이머", run: () => W.talk?.open?.() },
   { key: "noise", group: "class", label: "소음 측정", icon: "audio-lines", tone: "teal", words: "소음 측정 조용 소리 마이크 시끄러움", run: openOnly("floating-noise-meter", "toggleNoiseMeter") },
   { key: "attention", group: "class", label: "주목!", icon: "megaphone", tone: "amber", words: "주목 집중 박수 신호 종", run: () => call("playAttentionBell") },
+  { key: "council", group: "class", label: "학급 회의", short: "회의", icon: "gavel", tone: "green", words: "학급 회의 진행판 안건 의견 결정 회의록 사회자 기록자 다수결 자치 어린이회 의사봉", run: () => W.council?.open?.() },
   { key: "poll", group: "class", label: "투표·의견", short: "투표", icon: "chart-bar", tone: "violet", words: "투표 의견 모으기 설문 qr 학급 회의 다수결 찬성 반대 이해도 거수 손들기 선거", run: () => W.poll?.open?.() },
   { key: "qr", group: "class", label: "QR 코드", short: "QR", icon: "qr-code", tone: "slate", words: "qr 큐알 코드 링크 주소", run: () => W.qr?.open?.() },
   { key: "youtube", group: "class", label: "유튜브", icon: "youtube", tone: "red", words: "유튜브 영상 동영상 노래 youtube", run: () => call("openYouTube") },
