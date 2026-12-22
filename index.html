@@ -17,6 +17,9 @@
         [data-theme="chalkboard"] { --brand-50: #f0f8f5; --brand-100: #dceee7; --brand-300: #9ccbbb; --brand-400: #5ba38d; --brand-500: #2e7d66; --brand-600: #1f6350; --brand-700: #184e3f; --brand-800: #113a2f; }
         [data-theme="cobalt"] { --brand-50: #f1f5ff; --brand-100: #e0e8fd; --brand-300: #b1c5f8; --brand-400: #7c9df0; --brand-500: #3f70e3; --brand-600: #2f5fd0; --brand-700: #244ba8; --brand-800: #1b3777; }
         [data-theme="lake"] { --brand-50: #eff9fc; --brand-100: #ddf1f7; --brand-300: #8fd0e4; --brand-400: #3fa8c9; --brand-500: #1286ab; --brand-600: #0b6b8a; --brand-700: #08546d; --brand-800: #06394b; }
+        [data-theme="grape"] { --brand-50: #f7fee7; --brand-100: #ecfccb; --brand-300: #bef264; --brand-400: #93cf2c; --brand-500: #6fa81a; --brand-600: #4d7c0f; --brand-700: #3f6212; --brand-800: #365314; }
+        [data-theme="cherry"] { --brand-50: #fff1f5; --brand-100: #ffe0ea; --brand-300: #ff9dbb; --brand-400: #fb6f99; --brand-500: #e8437a; --brand-600: #c21d53; --brand-700: #9d1644; --brand-800: #7c1237; }
+        [data-theme="dancheong"] { --brand-50: #fdf3ee; --brand-100: #f9e0d6; --brand-300: #e9a08c; --brand-400: #d96c55; --brand-500: #c64a37; --brand-600: #ab3226; --brand-700: #8a251b; --brand-800: #6c1d15; }
         [data-theme="noeul"], [data-theme="ubuntu"] { --brand-50: #fef3ee; --brand-100: #fde4d8; --brand-300: #f8ad8c; --brand-400: #f48a61; --brand-500: #ef6b3f; --brand-600: #c4471f; --brand-700: #9c3517; --brand-800: #7b2f55; }
         [data-theme="teal"] { --brand-50: #f0fdfa; --brand-100: #ccfbf1; --brand-300: #5eead4; --brand-400: #2dd4bf; --brand-500: #14b8a6; --brand-600: #0f766e; --brand-700: #115e59; --brand-800: #115e59; }
         @keyframes bounce-short { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-20px);} 60% {transform: translateY(-10px);} }
@@ -472,11 +475,15 @@
                 <div class="sb-win-head">
                     <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-rose" aria-hidden="true"><i data-lucide="trophy"></i></span>점수판</h3>
                     <span class="sb-fs-seg" role="group" aria-label="점수 종류"><button type="button" data-tab="g" aria-pressed="true">모둠</button><button type="button" data-tab="p" aria-pressed="false">개인</button></span>
+                    <button type="button" id="score-logbtn" class="sb-win-act" aria-pressed="false" title="누구에게 어떤 사유로 점수를 주었는지 보기"><i data-lucide="history"></i><span>기록</span></button>
                     <button type="button" onclick="window.score.toggle(false)" class="sb-win-x" title="닫기" aria-label="점수판 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
                 </div>
                 <div id="score-body" class="score-grid"></div>
-                <div class="score-foot">
-                    <span class="score-steps"><span>한 번에</span><span class="sb-fs-seg" role="group" aria-label="점수 단위"><button type="button" data-step="1" aria-pressed="true">1점</button><button type="button" data-step="5" aria-pressed="false">5점</button><button type="button" data-step="10" aria-pressed="false">10점</button></span></span>
+                <div id="score-log" class="score-log" hidden></div>
+                <div id="score-foot" class="score-foot">
+                    <button type="button" id="score-many" class="sb-w-btn sb-w-btn-primary"><i data-lucide="list-checks" aria-hidden="true"></i>여럿 고르기</button>
+                    <button type="button" id="score-ask" class="score-sw" role="switch" aria-checked="true" title="끄면 누르는 대로 바로 점수를 줘요"><i aria-hidden="true"></i>사유 고르기</button>
+                    <span id="score-steps" class="score-steps"><span>한 번에</span><span class="sb-fs-seg" role="group" aria-label="점수 단위"><button type="button" data-step="1" aria-pressed="true">1점</button><button type="button" data-step="5" aria-pressed="false">5점</button><button type="button" data-step="10" aria-pressed="false">10점</button></span></span>
                     <span id="score-gn" class="cr-step" role="group" aria-label="모둠 수"><span>모둠 수</span><button type="button" data-gn="-1" aria-label="모둠 수 줄이기"><i data-lucide="minus"></i></button><b id="score-gn-val">6</b><button type="button" data-gn="1" aria-label="모둠 수 늘리기"><i data-lucide="plus"></i></button></span>
                     <button type="button" id="score-sort" class="sb-w-btn" hidden>점수순으로</button>
                     <button type="button" id="score-race" class="sb-w-btn is-primary" onclick="window.race.open()" hidden><i data-lucide="flag" aria-hidden="true"></i>달리기 시합</button>
@@ -484,6 +491,9 @@
                     <button type="button" id="score-undo" class="sb-w-btn" title="방금 한 점수를 되돌리기 (초기화도 되돌려요)">되돌리기</button>
                     <button type="button" id="score-reset" class="sb-w-btn">초기화</button>
                 </div>
+                <div id="score-foot2" class="score-foot" hidden></div>
+                <div id="score-sheet" class="score-veil" hidden></div>
+                <p id="score-say" class="sr-only" role="status"></p>
             </div>
 
             <!-- FLOATING NOISE METER (소음 측정기, 3.1.0 새 창 모양) -->
@@ -684,7 +694,7 @@
                             <label class="flex items-center cursor-pointer hover:text-brand-600"><input type="checkbox" id="reset-table" class="mr-1.5 w-4 h-4"> 시간표</label>
                             <label class="flex items-center cursor-pointer hover:text-brand-600"><input type="checkbox" id="reset-alarm" class="mr-1.5 w-4 h-4"> 알람설정</label>
                             <div class="w-px h-4 bg-slate-300 mx-2"></div>
-                            <label class="flex items-center cursor-pointer text-red-500 hover:text-red-700"><input type="checkbox" id="reset-all" onchange="toggleAllReset(this)" class="mr-1.5 w-4 h-4 accent-red-500"> 전체선택</label>
+                            <label class="flex items-center cursor-pointer text-red-600 hover:text-red-700"><input type="checkbox" id="reset-all" onchange="toggleAllReset(this)" class="mr-1.5 w-4 h-4 accent-red-500"> 전체선택</label>
                         </div>
                         <button onclick="document.getElementById('modal-reset-confirm').classList.add('active')" class="px-5 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg font-bold transition flex items-center shadow-sm">
                             선택된 항목 초기화
@@ -759,12 +769,14 @@
                         <h3 class="text-lg font-bold text-slate-800 mb-3">강조 색상</h3>
                         <div class="flex gap-2.5">
                             <button onclick="changeTheme('noeul')" class="w-10 h-10 rounded-full bg-[#ef6b3f] border-2 border-white shadow-md hover:scale-110 transition-transform" title="노을 주황 (오로라 기본)" aria-label="노을 주황"></button>
-                            <button onclick="changeTheme('default')" class="w-10 h-10 rounded-full bg-[#4f46e5] border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
-                            <button onclick="changeTheme('green')" class="w-10 h-10 rounded-full bg-[#10b981] border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
-                            <button onclick="changeTheme('orange')" class="w-10 h-10 rounded-full bg-[#f97316] border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
-                            <button onclick="changeTheme('pink')" class="w-10 h-10 rounded-full bg-[#f43f5e] border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
-                            <button onclick="changeTheme('purple')" class="w-10 h-10 rounded-full bg-[#9333ea] border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
-                            <button onclick="changeTheme('teal')" class="w-10 h-10 rounded-full bg-[#0d9488] border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
+                            <button onclick="changeTheme('default')" class="w-10 h-10 rounded-full bg-[#4f46e5] border-2 border-white shadow-md hover:scale-110 transition-transform" title="남보라" aria-label="남보라"></button>
+                            <button onclick="changeTheme('green')" class="w-10 h-10 rounded-full bg-[#10b981] border-2 border-white shadow-md hover:scale-110 transition-transform" title="초록" aria-label="초록"></button>
+                            <button onclick="changeTheme('orange')" class="w-10 h-10 rounded-full bg-[#f97316] border-2 border-white shadow-md hover:scale-110 transition-transform" title="주황" aria-label="주황"></button>
+                            <button onclick="changeTheme('pink')" class="w-10 h-10 rounded-full bg-[#f43f5e] border-2 border-white shadow-md hover:scale-110 transition-transform" title="분홍" aria-label="분홍"></button>
+                            <button onclick="changeTheme('purple')" class="w-10 h-10 rounded-full bg-[#9333ea] border-2 border-white shadow-md hover:scale-110 transition-transform" title="보라" aria-label="보라"></button>
+                            <button onclick="changeTheme('teal')" class="w-10 h-10 rounded-full bg-[#0d9488] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청록" aria-label="청록"></button>
+                            <button onclick="changeTheme('grape')" class="w-10 h-10 rounded-full bg-[#6fa81a] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청포도" aria-label="청포도"></button>
+                            <button onclick="changeTheme('cherry')" class="w-10 h-10 rounded-full bg-[#c21d53] border-2 border-white shadow-md hover:scale-110 transition-transform" title="체리" aria-label="체리"></button>
                         </div>
                     </div>
 
@@ -1060,8 +1072,8 @@
                     <div class="flex items-center justify-between">
                         <h3 class="font-bold text-slate-700 text-lg">Dock(도구 모음) 위치</h3>
                         <div class="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200 shadow-inner">
-                            <button id="tool-pos-btn-top" onclick="setTempToolPos('top')" class="px-4 py-2 rounded-lg font-bold text-base transition text-slate-500 hover:text-slate-700"><span class="sb-pos-dock">위</span><span class="sb-pos-rail">오른쪽</span></button>
-                            <button id="tool-pos-btn-bottom" onclick="setTempToolPos('bottom')" class="px-4 py-2 rounded-lg font-bold text-base transition bg-white shadow-sm text-brand-600"><span class="sb-pos-dock">아래 (기본)</span><span class="sb-pos-rail">왼쪽 (기본)</span></button>
+                            <button id="tool-pos-btn-top" onclick="setTempToolPos('top')" class="px-4 py-2 rounded-lg font-bold text-base transition text-slate-500 hover:text-slate-700"><span class="sb-pos-dock">위</span><span class="sb-pos-rail">오른쪽</span><span class="sb-pos-hanok">마루</span></button>
+                            <button id="tool-pos-btn-bottom" onclick="setTempToolPos('bottom')" class="px-4 py-2 rounded-lg font-bold text-base transition bg-white shadow-sm text-brand-600"><span class="sb-pos-dock">아래 (기본)</span><span class="sb-pos-rail">왼쪽 (기본)</span><span class="sb-pos-hanok">처마 밑 (기본)</span></button>
                         </div>
                     </div>
                 </div>

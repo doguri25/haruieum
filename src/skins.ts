@@ -4,7 +4,7 @@
 import { storage } from "./storage";
 
 /** 화면 모양 (3.3.0, src/themes.css). dock: 떠 있는 도구 막대 · magnet: 자석 칠판 · sheet: 색종이 · rail: 세로 도구줄 */
-export type SkinShape = "dock" | "magnet" | "sheet" | "rail";
+export type SkinShape = "dock" | "magnet" | "sheet" | "rail" | "line" | "pixel" | "tray" | "hanok"; // 뒤의 넷은 3.9.0 (src/themes-more.css)
 export interface Skin {
   id: string; name: string; desc: string; brand: string;
   shape?: SkinShape; // 생략하면 dock
@@ -18,6 +18,10 @@ export const SKINS: Skin[] = [
   { id: "colorpaper", name: "색종이", desc: "판마다 다른 색, 아래를 채운 큰 도구 버튼", brand: "cobalt", shape: "sheet", preview: { page: "#2f5fd0", surface: "#ffffff", accent: "#ffd43b", text: "#1d2440" } },
   { id: "rail",   name: "옆줄",       desc: "도구를 세로줄로, 판서가 가장 넓음", brand: "lake", shape: "rail", preview: { page: "#ffffff", surface: "#ffffff", accent: "#0b6b8a", text: "#16222b" } },
   { id: "rail-night", name: "옆줄 밤", desc: "옆줄의 어두운 화면", brand: "lake", shape: "rail", dark: true, preview: { page: "#11181d", surface: "#11181d", accent: "#3fa8c9", text: "#e9eff3" } },
+  { id: "metro",  name: "노선도",     desc: "시간표가 화면 위를 지나는 지하철 노선, 지금 교시에 열차가 서 있음", brand: "green", shape: "line", preview: { page: "#e2e7eb", surface: "#ffffff", accent: "#047857", text: "#181d21" } },
+  { id: "pixel",  name: "픽셀 모험",  desc: "옛날 게임 화면, 도구는 아이템 칸", brand: "cobalt", shape: "pixel", preview: { page: "#8fd3fa", surface: "#ffffff", accent: "#ffe14d", text: "#1a1b3a" } },
+  { id: "tray",   name: "급식판",     desc: "식판 칸마다 하나씩, 위젯은 판서 아래에 가로로", brand: "noeul", shape: "tray", preview: { page: "#9ed6c4", surface: "#ffffff", accent: "#c4471f", text: "#2c2622" } },
+  { id: "hanok",  name: "한옥",       desc: "처마 밑 청사초롱이 도구, 판은 창호지 문", brand: "dancheong", shape: "hanok", preview: { page: "#decdac", surface: "#fffdf6", accent: "#ab3226", text: "#302014" } },
   { id: "light",  name: "밝은 기본",  desc: "깔끔한 흰 바탕",        brand: "default", preview: { page: "#f1f5f9", surface: "#ffffff", accent: "#6366f1", text: "#1e293b" } },
   { id: "dark",   name: "다크",       desc: "어두운 교실·저녁 수업",   brand: "default", dark: true, preview: { page: "#0f172a", surface: "#1e293b", accent: "#818cf8", text: "#f1f5f9" } },
   { id: "chalk",  name: "칠판",       desc: "녹색 칠판과 크림색 판",   brand: "green",   preview: { page: "#173a2e", surface: "#fbf7ec", accent: "#10b981", text: "#2a2823" } },
@@ -28,6 +32,8 @@ export const SKINS: Skin[] = [
   { id: "lavender", name: "라벤더",   desc: "연보라 그라데이션",         brand: "purple",  preview: { page: "#f0ecfa", surface: "#ffffff", accent: "#7c3aed", text: "#2e244a" } },
   { id: "graphite", name: "그라파이트", desc: "차분한 흑연색 다크",       brand: "teal", dark: true, preview: { page: "#141518", surface: "#202226", accent: "#2dd4bf", text: "#f0f1f3" } },
   { id: "sunset", name: "선셋",       desc: "따뜻한 복숭아·코랄 그라데이션", brand: "orange", preview: { page: "#fff1ec", surface: "#ffffff", accent: "#f97316", text: "#4a2c24" } },
+  { id: "grape",  name: "청포도",     desc: "산뜻한 연두와 짙은 잎 색",      brand: "grape", preview: { page: "#e2f0c6", surface: "#ffffff", accent: "#6fa81a", text: "#202e12" } },
+  { id: "cherry", name: "초코 체리",  desc: "따뜻한 초콜릿색 다크와 체리 분홍", brand: "cherry", dark: true, preview: { page: "#241714", surface: "#36241f", accent: "#fb6f99", text: "#fdf3ec" } },
 ];
 
 const KEY = "smartBoardSkin";
@@ -51,7 +57,7 @@ function markSkin(skin: Skin) {
 
 /** 테마 미리보기 (작은 그림). 모양이 다른 테마는 실제 배치대로 그림 */
 export function skinThumb(k: Skin): string {
-  const { page, surface, accent } = k.preview;
+  const { page, surface, accent, text } = k.preview;
   const r = (x: number, y: number, w: number, h: number, f: string, rx = 1.5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
   const row = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join("");
   let g: string;
@@ -68,6 +74,22 @@ export function skinThumb(k: Skin): string {
     const line = k.dark ? "#2c3840" : "#d5dee3", dim = k.dark ? "#6b7d88" : "#9fb0ba";
     g = r(0, 0, 9, 60, k.dark ? "#182127" : "#eff3f5", 0) + row(7, (i) => r(2.6, 5 + i * 7.4, 3.8, 3.8, i === 1 ? accent : dim, 1)) + r(33, 6, 0.8, 54, line, 0) + r(74, 6, 0.8, 54, line, 0) + r(9, 5.4, 87, 0.8, line, 0)
       + r(13, 10, 16, 5, k.preview.text, 1) + row(5, (i) => r(13, 21 + i * 7, 16, 2.4, i === 1 ? accent : dim, 1)) + r(38, 11, 22, 3, k.preview.text, 1) + r(78, 11, 14, 2.4, dim, 1) + r(78, 34, 14, 2.4, dim, 1);
+  } else if (k.shape === "line") {
+    const c = ["#7a4c97", "#0052a4", "#c8102e", "#d4650a", "#00863e", "#5b57b5"], x = (i: number) => 32 + i * 11.5;
+    g = r(0, 0, 96, 5, text, 0) + r(0, 5, 96, 14, "#fff", 0) + r(4, 9, 18, 6, text, 1) + r(32, 11, 57.5, 2, accent, 1) + r(32, 11, 23, 2, "#b3bec6", 1) + row(6, (i) => `<circle cx="${x(i)}" cy="12" r="${i === 2 ? 3.6 : 2.2}" fill="${i === 2 ? accent : "#fff"}" stroke="${i < 2 ? "#b3bec6" : accent}" stroke-width="1.3"/>`)
+      + r(4, 22, 68, 25, "#fff", 1) + r(4, 25.5, 68, 1, accent, 0) + r(75, 22, 17, 11, "#fff", 1) + r(75, 36, 17, 11, "#fff", 1) + r(0, 50, 96, 10, text, 0) + row(6, (i) => `<circle cx="${20.5 + i * 11}" cy="55" r="3.3" fill="${c[i]}" stroke="#fff" stroke-width=".9"/>`);
+  } else if (k.shape === "pixel") {
+    const w = (x: number, y: number, a: number, b: number, f: string) => r(x, y - 1.2, a, b + 2.4, text, 0) + r(x - 1.2, y, a + 2.4, b, text, 0) + r(x, y, a, b, f, 0);
+    g = r(0, 44, 96, 4, "#5fbf6a", 0) + r(0, 48, 96, 12, "#8a5a34", 0) + r(0, 0, 96, 4, text, 0) + w(5, 8, 19, 36, "#2b3585") + w(28, 8, 41, 36, "#fff") + w(73, 8, 18, 9, "#2b3585") + w(73, 21, 18, 23, "#fffdf4") + r(75, 11, 14, 3, accent, 0)
+      + row(5, (i) => r(10, 12 + i * 6.4, 11, 2.6, i === 1 ? accent : "#fff", 0)) + r(6.6, 18.2, 2, 3, accent, 0) + r(17.5, 49.5, 61, 9, text, 0) + row(7, (i) => r(18.7 + i * 8.6, 50.7, 7, 6.6, "#e9d6a6", 0) + r(20.4 + i * 8.6, 52.2, 3.6, 3.6, ["#7a2f6a", "#c81e2c", "#c2480c", "#0b7a6c", "#5a48c8", "#3d7a1c", "#2b3585"][i], 0));
+  } else if (k.shape === "tray") {
+    const d = (x: number, y: number, a: number, b: number, f: string, q = 3) => r(x, y, a, b, "#9fadb4", q) + r(x, y + 0.9, a, b - 0.6, f, q);
+    g = r(3, 5, 90, 42, "#d3dade", 6) + d(6.5, 8.5, 20, 9, "#fff", 4.5) + d(6.5, 20.5, 20, 23, "#fff") + d(30, 8.5, 59.5, 22, "#fff") + d(30, 33.5, 18, 10, "#fff") + d(50.7, 33.5, 18, 10, "#fff2be") + d(71.5, 33.5, 18, 10, "#ffded1") + r(9.5, 26.5, 14, 3, accent, 1.5)
+      + row(6, (i) => `<circle cx="${22 + i * 10.4}" cy="53.6" r="4.1" fill="#fff"/><circle cx="${22 + i * 10.4}" cy="53.6" r="1.7" fill="${["#6d3bb0", "#c81e2c", "#c2480c", "#0b7a6c", "#96660a", "#3d7a1c"][i]}"/>`);
+  } else if (k.shape === "hanok") {
+    const f = (x: number, y: number, a: number, b: number) => r(x, y, a, b, "#6b4226", 0.5) + r(x + 1.2, y + 1.2, a - 2.4, b - 2.4, surface, 0);
+    g = r(0, 0, 96, 6, "#333d44", 0) + row(17, (i) => `<circle cx="${i * 6}" cy="6.4" r="2" fill="#56636c"/>`) + r(0, 8.2, 96, 2.4, "#1d6b5b", 0) + row(16, (i) => r(2 + i * 6, 8.8, 2, 1.2, i % 2 ? "#f0b840" : "#b8392c", 0)) + row(7, (i) => r(19.6 + i * 9.3, 10.6, 0.6, 3, "#7a2018", 0) + r(17.2 + i * 9.3, 13, 5.4, 3.8, i % 3 === 1 ? "#1f7a62" : "#c63a2d", 1) + r(17.2 + i * 9.3, 16.2, 5.4, 2.2, i % 3 === 1 ? "#b8392c" : "#24508f", 0.8))
+      + r(0, 54, 96, 6, "#9a6538", 0) + f(4, 21.5, 20, 9) + f(4, 32.5, 20, 23) + f(27, 21.5, 43, 34) + f(73, 21.5, 19, 16) + f(73, 39.5, 19, 16) + r(6, 39, 16, 3, accent, 0);
   } else {
     g = r(0, 0, 96, 5, k.id === "aurora" ? "#3a2440" : surface, 0) + r(4, 9, 20, 9, surface, 2.5) + r(4, 21, 20, 23, surface, 2.5) + r(27, 9, 43, 35, surface, 2.5) + r(73, 9, 19, 16, surface, 2.5) + r(73, 28, 19, 16, surface, 2.5)
       + r(6.5, 29, 15, 3, accent, 1.5) + r(24, 48, 48, 9, surface, 3) + row(5, (i) => r(28.5 + i * 8.2, 50, 5.2, 5.2, accent, 1.6));

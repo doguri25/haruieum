@@ -236,7 +236,14 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.8.0 (지금): OX 퀴즈 · 줄다리기
+- v3.9.0 (지금): 점수 사유와 기록 · 새 테마 6개
+  - 점수판(`src/score.ts`, 모양 `src/score.css`): 여럿 고르기(모둠·개인 한꺼번에), 사유 고르기, 기록 보기·하나 지우기·표로 복사. 되돌리기는 점수와 기록을 함께 되돌림(50번)
+  - 기록 `src/score-log.ts`: 사유 목록 `sb.scoreWhy`, 기록 `sb.scoreLog`(파일 `score-log.json`, 가장 새 것 20,000개까지, 백업에 포함). 이 PC 밖으로 보내지 않음. OX 퀴즈·줄다리기 점수는 놀이 이름이 사유
+  - 새 모양(`src/themes-more.css`, `data-shape`): `line` 노선도 · `pixel` 픽셀 모험 · `tray` 급식판 · `hanok` 한옥. 본문을 격자로 짜서 시간표·위젯·도구 자리까지 바꿈(집중 모드에서는 판서만). 한옥은 도구가 기본으로 위(처마 밑)
+  - 색만 다른 테마 `grape` 청포도 · `cherry` 초코 체리, 강조색 `grape` · `cherry` · `dancheong`
+  - 글꼴: Do Hyeon · Hahmlet(`@fontsource`), Galmuri11(`src/fonts/`, 라이선스 `Galmuri-LICENSE.txt`). 모두 SIL OFL 1.1
+  - 검사: 테마 21개를 반씩 나눠 두 묶음(`themes` · `themes2`)이 함께 봄, 점수 사유는 `reasons`
+- v3.8.0: OX 퀴즈 · 줄다리기
   - 함께 쓰는 틀: `src/game-room.ts` QR 대기실(달리기에서 떼어 냄, 열어 둔 방 번호 `sb.room`), `src/game-stage.ts` 화면 전체 창, 모양 `src/games.css`. 달리기 규칙·화면은 그대로
   - 통신: `src/game-proto.ts`. 달리기가 쓰던 칸을 그대로 쓰고 `s.seed` 가 음수면 다른 게임(−100번대 OX, −200번대 줄다리기) → 보안 규칙은 3.6.0 과 같아 다시 게시하지 않아도 됨
   - OX 퀴즈: `src/ox.ts`(창 `#ox`, 저장 `sb.ox`), 붙여 넣은 글에서 문제 찾기 `src/ox-bank.ts`. 문제 글은 인터넷으로 보내지 않고, 답은 공개할 때 O 인지 X 인지만 보냄

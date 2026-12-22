@@ -289,10 +289,10 @@ fn serve_image(app: &tauri::AppHandle, request: &tauri::http::Request<Vec<u8>>) 
 }
 
 // ---------- 2.7.0: 데이터 백업·복원 ----------
-// 백업 파일(.zip) 안: <저장소>.json (settings·board·notice·saved-boards·popup-note), images/<사진>, alarm/<소리>,
+// 백업 파일(.zip) 안: <저장소>.json (settings·board·notice·saved-boards·popup-note·score-log), images/<사진>, alarm/<소리>,
 //                      haruieum-backup.json (만든 날짜·버전 표시용)
 // 창 위치(.window-state.json)와 사이트 로그인은 PC 마다 다르므로 넣지 않음.
-const STORE_NAMES: [&str; 5] = ["settings", "board", "notice", "saved-boards", "popup-note"];
+const STORE_NAMES: [&str; 6] = ["settings", "board", "notice", "saved-boards", "popup-note", "score-log"];
 const BACKUP_MARK: &str = "haruieum-backup.json";
 
 /// 표시용 시각 문자열(JS 가 넘김)은 숫자·하이픈만

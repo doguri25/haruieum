@@ -6,6 +6,7 @@
 //  - 문제와 답은 인터넷으로 보내지 않음 (답은 공개할 때 O 인지 X 인지만). 붙여넣기는 ox-bank.ts, 신호는 game-proto.ts
 //  - 저장: "sb.ox" { mode, out, mix, sec, cur, sets:[{ id, name, q:[{ t 문제, a 0=O 1=X null=안 고름, w 풀이 }] }] }. 결과는 저장하지 않음
 // ============================================================
+import { copyText } from "./copy";
 import { OX, packCount, packSide } from "./game-proto";
 import { everyone, GameRoom, type Kid, quitButton } from "./game-room";
 import { calm, held, play, Stage } from "./game-stage";
@@ -84,7 +85,7 @@ function pasteBox() {
 }
 function putIn() { const r = parse(ui.querySelector<HTMLTextAreaElement>(".ox-in")!.value), s = set(); s.q = [...s.q.filter((q) => q.t.trim()), ...r.q.map((q) => ({ ...q, t: q.t.slice(0, 200), w: q.w.slice(0, 120) }))].slice(0, 100); save(); setup(); const l = ui.querySelector(".ox-list")!; l.scrollTop = l.scrollHeight; }
 async function copyAsk() {
-  let ok = false; try { await navigator.clipboard.writeText(ASK_AI); ok = true; } catch { const a = document.createElement("textarea"); a.value = ASK_AI; ui.append(a); a.select(); try { ok = document.execCommand("copy"); } catch { /* 아래에서 안내 */ } a.remove(); }
+  const ok = await copyText(ASK_AI);
   const p = ui.querySelector(".ox-found"), a = ui.querySelector<HTMLTextAreaElement>(".ox-in"); if (!p || !a) return; if (ok) p.textContent = "복사했어요. AI 채팅에 붙여 넣고, 받은 답을 여기에 붙여 넣어요"; else { a.value = ASK_AI; a.select(); p.textContent = "이 글을 복사해서 AI 채팅에 붙여 넣어요"; } a.focus();
 }
 
@@ -136,7 +137,7 @@ function result() {
   icons(); ui.querySelector<HTMLElement>(".is-main")?.focus();
 }
 function gift(top: boolean) {
-  if (scored) return; scored = true; addPerson(Object.fromEntries(places.filter((x) => (top ? x.rank === 1 : x.m.right)).map((x) => [x.m.n, top ? 1 : x.m.right])));
+  if (scored) return; scored = true; addPerson(Object.fromEntries(places.filter((x) => (top ? x.rank === 1 : x.m.right)).map((x) => [x.m.n, top ? 1 : x.m.right])), "OX 퀴즈", "circle-question-mark");
   ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? "1등에게 1점씩" : "맞힌 개수만큼"} 더했어요. 점수판에서 되돌릴 수 있어요</span>`;
 }
 function toBoard() {

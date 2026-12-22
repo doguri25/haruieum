@@ -50,6 +50,8 @@ import "@fontsource/nunito/400.css";
 import "@fontsource/nunito/600.css";
 import "@fontsource/nunito/700.css";
 import "@fontsource/nunito/800.css";
+import "@fontsource/do-hyeon"; // 3.9.0 노선도 테마
+import "@fontsource/hahmlet/700.css"; // 3.9.0 한옥 테마
 import "@fontsource/nunito/900.css"; // 3.2.0 시계 숫자 (둥글고 아주 굵게)
 import "./tailwind.css";
 import "./responsive.css";
@@ -63,7 +65,9 @@ import "./panels.css";  // 3.1.0 창(모달·떠 있는 도구 창) 모양
 import "./race.css"; // 3.5.0 달리기 시합
 import "./games.css";   // 3.8.0 OX 퀴즈 · 줄다리기
 import "./classroom.css"; // 3.4.0 모둠·자리·점수판·당번·D-day
+import "./score.css"; // 3.9.0 점수판의 사유·기록
 import "./themes.css"; // 3.3.0 모양까지 다른 테마 (맨 뒤)
+import "./themes-more.css"; // 3.9.0 노선도·픽셀 모험·급식판·한옥, 청포도·초코 체리
 
 // --- 아이콘 ------------------------------------------------------------
 // 최신 lucide에는 브랜드 아이콘(youtube)이 없어서 비슷한 모양으로 대체

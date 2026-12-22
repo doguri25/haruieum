@@ -86,21 +86,34 @@ groups.table = async (b, ok) => {
   ok('표 묶음 오류 없음', !p.errs.length, p.errs);
   p = await open(b, { ctx: { hasTouch: true } }); await make(p); await p.evaluate(() => boardEditor.table.close()); await tick(); q = await box(p); await p.touchscreen.tap(q.l - 14, q.t + q.h / 2); await tick(); s = await st(p); ok('손가락: 테두리 근처를 눌러 선택', s.sel === 9 && s.whole === 'true', s);
 };
-groups.themes = async (b, ok) => {
-  const p = await open(b, { at: MON + '10:50:00' });
+// 테마가 많아 반씩 나눠 두 묶음이 함께 봄
+const themeFit = async (p, ok, half) => {
   await p.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' });
   const bad = [];
-  for (const id of await p.evaluate(() => [...document.querySelectorAll('#skin-cards .skin-card')].map((e) => e.getAttribute('onclick').match(/'(.+)'/)[1]))) for (const [w, h] of [[960, 540], [1280, 720], [1920, 1080]]) for (const rev of [false, true]) {
+  const ids = await p.evaluate(() => [...document.querySelectorAll('#skin-cards .skin-card')].map((e) => e.getAttribute('onclick').match(/'(.+)'/)[1])); ok(`테마 고르는 카드 21개 (${half + 1}/2)`, ids.length === 21, ids);
+  for (const id of ids.filter((_, i) => i % 2 === half)) for (const [w, h] of [[960, 540], [1280, 720], [1920, 1080]]) for (const rev of [false, true]) {
     await p.setViewportSize({ width: w, height: h });
     await p.evaluate(([id, rev]) => { window.skins.apply(id); window.fontScale.set(rev ? 'xlarge' : 'large'); document.getElementById('main-layout-container').classList.toggle('flex-row-reverse', rev); document.getElementById('right-layout-container').classList.toggle('sb-dock-top', rev); }, [id, rev]); await p.clock.runFor(400);
     const r = await p.evaluate(() => { const o = []; const W = innerWidth, H = innerHeight; const inside = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= W + 1 && r.top >= -1 && r.bottom <= H + 1; };
       document.querySelectorAll('.sb-dock-item').forEach((e) => { if (!inside(e)) o.push('도구 밖 ' + e.textContent.trim()); });
       document.querySelectorAll('.timetable-slot').forEach((s) => { const a = s.getBoundingClientRect(), c = s.querySelector('.slot-subject').getBoundingClientRect(); if (c.right > a.right + 1) o.push('과목 칸 밖'); });
       const tb = document.getElementById('notepad-toolbar').getBoundingClientRect(), bd = document.getElementById('sb-board').getBoundingClientRect(); if (tb.left < bd.left - 1 || tb.right > bd.right + 1 || tb.bottom > bd.bottom + 1) o.push('판서 도구 밖'); if (bd.width < W * 0.4) o.push('판이 좁음'); if (document.documentElement.scrollWidth > W + 1) o.push('가로 스크롤');
-      const xs = [...document.querySelectorAll('.slot-subject')].map((e) => Math.round(e.getBoundingClientRect().left)); const act = document.querySelector('.timetable-slot.bg-brand-500 .slot-subject'); const others = [...document.querySelectorAll('.timetable-slot:not(.bg-brand-500) .slot-subject')].map((e) => Math.round(e.getBoundingClientRect().left)); if (Math.max(...others) - Math.min(...others) > 1) o.push('과목 칸이 삐뚤 ' + (Math.max(...others) - Math.min(...others))); return [...new Set(o)]; });
+      const side = document.documentElement.dataset.shape === 'line' ? 'top' : 'left'; const others = [...document.querySelectorAll('.timetable-slot:not(.bg-brand-500) .slot-subject')].map((e) => Math.round(e.getBoundingClientRect()[side])); if (Math.max(...others) - Math.min(...others) > 1) o.push('과목 칸이 삐뚤 ' + (Math.max(...others) - Math.min(...others))); return [...new Set(o)]; });
     if (r.length) bad.push(`${id} ${w} ${rev ? '아주 크게·반대' : '크게'}: ${r.join(', ')}`);
   }
-  ok('모든 테마 × 화면 3가지 × 배치 2가지: 넘침 없음', !bad.length, bad);
+  ok(`모든 테마 × 화면 3가지 × 배치 2가지: 넘침 없음 (${half + 1}/2)`, !bad.length, bad);
+};
+groups.themes2 = async (b, ok) => { const p = await open(b, { at: MON + '10:50:00' }); await themeFit(p, ok, 1);
+  await p.setViewportSize({ width: 1280, height: 720 }); await p.evaluate(() => { window.fontScale.set('large'); document.getElementById('main-layout-container').classList.remove('flex-row-reverse'); document.getElementById('right-layout-container').classList.remove('sb-dock-top'); window.widgets.set(['lunch', 'memo', 'timer']); });
+  const place = async (id) => { await p.evaluate((id) => window.skins.apply(id), id); await p.clock.runFor(400); return p.evaluate(() => { const q = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width }; }; return { shape: document.documentElement.dataset.shape, board: q('#sb-board'), tt: q('.sb-tt'), now: q('.sb-now'), wid: q('#sb-widgets'), dock: q('#sb-dock-inner'), font: getComputedStyle(document.querySelector('.sb-now-date')).fontFamily }; }); };
+  let r = await place('metro'); ok('노선도: 시간표가 판서 위에 가로로, 판서가 가장 넓음', r.shape === 'line' && r.tt.b <= r.board.t && r.tt.w > 900 && r.board.w > 1000 && /Do Hyeon/.test(r.font), r);
+  r = await place('pixel'); ok('픽셀 모험: 시계는 위젯 위, 시간표는 반대쪽', r.shape === 'pixel' && r.now.l > r.board.r && r.now.b <= r.wid.t + 8 && r.tt.r < r.board.l && /Galmuri/.test(r.font), r);
+  r = await place('tray'); ok('급식판: 위젯이 판서 아래 가로로', r.shape === 'tray' && r.wid.t >= r.board.b && r.wid.w > 800, r);
+  r = await place('hanok'); const up = r.dock.b <= r.board.t; await p.evaluate(() => document.getElementById('right-layout-container').classList.add('sb-dock-top')); r = await place('hanok'); ok('한옥: 도구가 처마 밑, 위치를 바꾸면 마루로', r.shape === 'hanok' && up && r.dock.t >= r.board.b, r);
+  await p.click('#btn-focus'); await p.clock.runFor(400); const f = []; for (const id of ['metro', 'pixel', 'tray', 'hanok']) { r = await place(id); if (r.tt.w || r.wid.w || r.board.w < 1200) f.push([id, r.board.w, r.tt.w]); } ok('새 테마 집중 모드: 판서만 가득', !f.length, f); await p.click('#btn-focus-exit');
+  ok('테마 묶음 2 오류 없음', !p.errs.length, p.errs); };
+groups.themes = async (b, ok) => {
+  const p = await open(b, { at: MON + '10:50:00' }); await themeFit(p, ok, 0);
   await p.evaluate(() => window.shell.toggleQuick(true)); await p.click('#qs-shapes [data-skin-id="rail"]'); await p.clock.runFor(300);
   const r = await p.evaluate(() => ({ ...document.documentElement.dataset, brand: document.body.dataset.theme, col: getComputedStyle(document.getElementById('sb-dock-inner')).flexDirection }));
   ok('빠른 설정에서 옆줄 테마로 바꾸면 도구가 세로로', r.shape === 'rail' && r.skin === 'rail' && r.brand === 'lake' && r.col === 'column', r);
@@ -205,7 +218,7 @@ groups.groups = async (b, ok) => {
   ok('모둠 묶음 오류 없음', !p.errs.length, p.errs);
 };
 groups.score = async (b, ok) => {
-  const p = await open(b, { seed: { ...roster, 'sb.groups': { count: 2, groups: [{ name: '해', m: [1, 2, 3] }, { name: '달', m: [4, 5, 6, 8] }] } } });
+  const p = await open(b, { seed: { ...roster, 'sb.scores': { ask: false }, 'sb.groups': { count: 2, groups: [{ name: '해', m: [1, 2, 3] }, { name: '달', m: [4, 5, 6, 8] }] } } });
   const v = (id) => p.evaluate((id) => document.querySelector(`#score-body [data-id="${id}"] .score-num`)?.textContent, id); const top = () => p.evaluate(() => [...document.querySelectorAll('.score-card.is-top .score-name')].map((e) => e.textContent).join());
   await p.click('#btn-tool-score'); await p.clock.runFor(300); await p.click('[data-id="0"] .score-add'); await p.click('#floating-score [data-step="5"]'); await p.click('[data-id="1"] .score-add'); await p.click('[data-id="0"] .score-sub'); ok('모둠 점수: 1점·5점 더하기와 빼기, 1등 표시', (await v(0)) === '-4' && (await v(1)) === '5' && (await top()) === '달', [await v(0), await v(1), await top()]);
   await p.click('#floating-score [data-tab="p"]'); const n = await p.evaluate(() => document.querySelectorAll('.score-card').length); await p.click('[data-id="3"] .score-add'); await p.click('[data-id="8"] .score-add'); await p.click('[data-id="8"] .score-add'); await p.click('#score-sort'); const first = await p.evaluate(() => document.querySelector('.score-name').textContent);
@@ -215,6 +228,30 @@ groups.score = async (b, ok) => {
   await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.click('#btn-tool-score'); await p.clock.runFor(300); ok('다시 켜도 점수 그대로', (await v(8)) === '10' && (await v(3)) === '5');
   const fit = await p.evaluate(() => { const r = document.getElementById('floating-score').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); ok('점수판이 화면 안에 다 들어옴', fit);
   ok('점수 묶음 오류 없음', !p.errs.length, p.errs);
+};
+// 3.9.0 여럿에게 한꺼번에 · 사유 · 기록
+groups.reasons = async (b, ok) => {
+  const p = await open(b, { at: MON + '10:00:00', seed: { ...roster, 'sb.groups': { count: 2, groups: [{ name: '해', m: [1, 2, 3] }, { name: '달', m: [4, 5, 6, 8] }] } } }), F = '#floating-score ';
+  const v = (id) => p.evaluate((id) => document.querySelector(`#score-body [data-id="${id}"] .score-num`)?.textContent, id), st = () => p.evaluate(() => JSON.parse(localStorage.getItem('sb.scores'))), log = () => p.evaluate(() => JSON.parse(localStorage.getItem('sb.scoreLog') || '[]')), txt = (q) => p.evaluate((q) => document.querySelector(q)?.innerText.replace(/\s+/g, ' ').trim() ?? '', q), hid = (q) => p.evaluate((q) => document.querySelector(q).hidden, q);
+  await p.click('#btn-tool-score'); await p.clock.runFor(300); await p.click('[data-id="0"] .score-add'); const h = await txt('.score-shead h4'), n = await p.locator('.score-why').count(), z = await v(0); await p.click('[data-why="1"]'); let l = await log();
+  ok('사유 고르기: 카드를 누르면 사유가 뜨고, 고르면 그때 점수와 기록', h === '해' && n === 9 && z === '0' && (await v(0)) === '1' && l.length === 1 && l[0].r === '친구 돕기' && l[0].v === 1 && l[0].n[0] === '해' && !l[0].m && (await hid('#score-sheet')), [h, n, z, l]);
+  await p.click('[data-id="1"] .score-sub'); const side = await p.getAttribute(F + '[data-side="minus"]', 'aria-pressed'); await p.click('[data-act="both"]'); await p.click('[data-why="2"]'); let s = await st(); l = await log(); ok('빼기 사유, 모둠원 개인 점수도 함께', side === 'true' && s.g[1] === -1 && [4, 5, 6, 8, 11].every((k) => s.p[k] === -1) && l[1].v === -1 && l[1].r === '수업 방해' && l[1].m.join() === '4,5,6,8,11', [side, s, l[1]]);
+  await p.click('#score-undo'); s = await st(); ok('되돌리기는 점수와 기록을 함께', !s.g[1] && !Object.keys(s.p).length && (await log()).length === 1, s);
+  await p.click(F + '[data-tab="p"]'); await p.click('#score-many'); await p.click('[data-id="3"] .score-add'); await p.click('[data-team="1"]'); const c = await txt('.score-count'), none = (await log()).length; await p.click('[data-act="give"]'); const who = await txt('.score-shead h4'); await p.click('[data-why="0"]'); await p.clock.runFor(100); s = await st(); l = await log();
+  ok('여럿 고르기: 한 명 + 모둠 단추로 골라 한 번에', c === '6명 골랐어요' && none === 1 && /외 3명$/.test(who) && [3, 4, 5, 6, 8, 11].every((k) => s.p[k] === 1) && !s.p[1] && l[1].ids.join() === '3,4,5,6,8,11' && !(await p.locator('.score-tick').count()), [c, who, s.p, l[1]]);
+  await p.click('#score-many'); await p.click('[data-act="all"]'); const all = await txt('.score-count'); await p.click('[data-act="take"]'); await p.click('[data-why="-1"]'); s = await st(); ok('모두 골라 사유 없이 빼기', all === '11명 골랐어요' && s.p[1] === -1 && !s.p[3] && (await log())[2].ids.length === 11, [all, s.p]);
+  await p.click('#score-many'); await p.keyboard.press('Escape'); ok('Esc 로 고르기를 그만둠', (await hid('#score-foot2')) && !(await p.isHidden('#floating-score')));
+  await p.click('[data-id="1"] .score-add'); await p.click('[data-act="editwhy"]'); await p.fill('[data-name="0"]', '<b>질문</b>'); await p.click('[data-pt="0/1"]'); await p.click('[data-pt="0/1"]'); await p.click('[data-icon="0"]'); await p.click('[data-seticon="mic"]'); await p.click('[data-delwhy="7"]'); await p.click('[data-act="addwhy"]'); await p.keyboard.type('새 사유'); await p.keyboard.press('Enter'); await p.click('[data-act="editdone"]');
+  const w = await p.evaluate(() => JSON.parse(localStorage.getItem('sb.scoreWhy'))), first = await txt('.score-why'); await p.click('[data-why="0"]'); l = await log(); ok('사유 고치기: 이름·점수·그림·추가·지우기, 빈 줄은 버림', w.plus.length === 8 && w.plus[7].r === '새 사유' && w.plus[0].i === 'mic' && w.minus.length === 6 && /<b>질문<\/b>/.test(first) && (await v(1)) === '2' && l[3].v === 3 && l[3].r === '<b>질문</b>', [w.plus, first, l[3]]);
+  await p.clock.fastForward(86400000 * 8); await p.clock.runFor(500); await p.click('[data-id="8"] .score-add'); await p.click('[data-why="1"]'); await p.click('#score-logbtn'); const week = await txt('.slog-main'); await p.click('[data-span="all"]'); await p.click('[data-who="8"]'); const mine = await txt('.slog-main'), rows = await p.locator('.slog-row').count();
+  ok('기록: 이번 주만, 전체에서 한 학생만', /^\+1/.test(week) && !/질문/.test(week) && rows === 3 && /^\+2 −1/.test(mine) && /친구 돕기 1번/.test(mine) && /발표 1번/.test(mine), [week, mine, rows]);
+  await p.click('[data-who=""]'); const dels = await p.locator('.slog-del').count(); await p.locator('.slog-del').nth(1).click(); const kept = (await log()).length; await p.locator('.slog-del.is-sure').click(); s = await st(); l = await log(); ok('기록 한 줄 지우기는 두 번 눌러야 하고 점수도 되돌림', dels === 4 && kept === 5 && l.length === 4 && s.p[1] === -1, [dels, kept, s.p[1]]);
+  await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } }); }); await p.click('[data-act="copy"]'); const clip = (await p.evaluate(() => window.__clip)).split('\n'); ok('엑셀용으로 복사: 한 사람에 한 줄', clip[0] === '날짜\t시간\t번호\t이름\t사유\t점수' && clip.length === 1 + 6 + 11 + 1 && /^2026-11-23\t10:0\d\t3\t.+\t발표\t1$/.test(clip[1]), clip.slice(0, 3));
+  await p.click('#score-logbtn'); await p.click('#score-reset'); await p.click('[data-id="2"] .score-add'); await p.click('[data-why="1"]'); await p.click('#score-logbtn'); await p.click('[data-span="all"]'); const re = await txt('.slog-row.is-reset'); await p.locator('.slog-del').last().click(); await p.locator('.slog-del.is-sure').click(); s = await st(); ok('초기화도 기록에 남고, 그 전 기록을 지워도 지금 점수는 그대로', /0점부터 다시/.test(re) && JSON.stringify(s.p) === '{"2":1}', [re, s.p]);
+  await p.click('[data-act="clearlog"]'); await p.click('[data-act="clearlog"]'); const gone = (await log()).length; await p.click('[data-act="undo"]'); ok('기록 비우기도 되돌릴 수 있음, 점수는 그대로', gone === 0 && (await log()).length > 3 && (await st()).p[2] === 1, gone);
+  await p.click('#score-logbtn'); await p.click('#score-ask'); await p.click('[data-id="2"] .score-add'); await p.click('[data-id="2"] .score-add'); l = await log(); const e = l[l.length - 1]; await p.click('#score-undo'); const u = (await log()).pop().v; ok('사유 고르기를 끄면 바로 점수, 잇달아 누른 것은 기록 한 줄로', e.v === 2 && e.r === '' && u === 1 && (await v(2)) === '2', [e, u]);
+  await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.click('#btn-tool-score'); await p.click('#score-logbtn'); ok('다시 켜도 기록과 설정이 그대로', (await p.locator('.slog-row').count()) > 1 && (await st()).ask === false);
+  ok('사유 묶음 오류 없음', !p.errs.length, p.errs);
 };
 groups.duty = async (b, ok) => {
   const neis = (p) => p.route(/open\.neis\.go\.kr/, (rt) => { const svc = new globalThis.URL(rt.request().url()).pathname.split('/').pop(); return rt.fulfill({ json: svc === 'SchoolSchedule' ? { [svc]: [{ head: [{ list_total_count: 2 }, { RESULT: { CODE: 'INFO-000' } }] }, { row: [{ AA_YMD: '20261201', EVENT_NM: '개교기념일', SBTR_DD_SC_NM: '휴업일' }, { AA_YMD: '20261218', EVENT_NM: '학예회', SBTR_DD_SC_NM: '해당없음' }] }] } : { RESULT: { CODE: 'INFO-200' } }, headers: { 'access-control-allow-origin': '*' } }); });
@@ -287,7 +324,7 @@ groups.quiz = async (b, ok) => {
 
 (async () => {
   // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
-  const t0 = Date.now(), slow = ['dash', 'duty', 'teacher', 'quiz', 'race', 'alarms', 'bells', 'net', 'themes'];
+  const t0 = Date.now(), slow = ['dash', 'duty', 'teacher', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
   const todo = Object.keys(groups).filter((k) => !only || k === only).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
     for (let k; (k = todo.shift());) {

@@ -1,7 +1,7 @@
 {
   "name": "smartboard-v2",
   "private": true,
-  "version": "3.8.0",
+  "version": "3.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,9 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource/do-hyeon": "^5.3.1",
     "@fontsource/gamja-flower": "^5.3.0",
+    "@fontsource/hahmlet": "^5.3.1",
     "@fontsource/jua": "^5.3.0",
     "@fontsource/nanum-gothic": "^5.3.0",
     "@fontsource/nanum-myeongjo": "^5.3.0",

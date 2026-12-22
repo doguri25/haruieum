@@ -91,7 +91,7 @@ function result() {
     ${!wall() && w !== null ? `<div class="ox-gift"><span>개인 점수에 더하기</span><button type="button" class="rc-btn" data-do="gift">이긴 편 모두 1점</button></div>` : ""}
     <div class="rc-row"><button type="button" class="rc-btn" data-do="setup">준비 화면으로</button><button type="button" class="rc-btn" data-do="close">닫기</button>${wall() ? "" : `<button type="button" class="rc-btn" data-do="reteam">편 다시 나누기</button>`}<button type="button" class="rc-btn is-main" data-do="rematch">한 번 더</button></div></div>`; icons(); ui.querySelector<HTMLElement>(".is-main")?.focus();
 }
-function gift() { if (scored) return; scored = true; const w = wins[0] > wins[1] ? 0 : 1; addPerson(Object.fromEntries(team(w).map((m) => [m.n, 1]))); ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${TEAM[w]} ${team(w).length}명에게 1점씩 더했어요. 점수판에서 되돌릴 수 있어요</span>`; }
+function gift() { if (scored) return; scored = true; const w = wins[0] > wins[1] ? 0 : 1; addPerson(Object.fromEntries(team(w).map((m) => [m.n, 1])), "줄다리기", "hand-grab"); ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${TEAM[w]} ${team(w).length}명에게 1점씩 더했어요. 점수판에서 되돌릴 수 있어요</span>`; }
 
 // ---------------------------------------------------------------- 그리기
 /** 깃발이 이만큼(화면 너비) 움직이면 이김 */
