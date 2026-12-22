@@ -551,6 +551,16 @@
                 </div>
             </div>
 
+            <!-- 발표 순서·시간의 작은 창 (3.14.0, src/talk.ts). 판서를 보여 주며 발표할 때 -->
+            <div id="floating-talk" class="sb-tool sb-tool-talk hidden absolute top-28 right-8 w-[21.25rem] flex-col z-[100] overflow-hidden">
+                <div class="sb-win-head">
+                    <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-rose" aria-hidden="true"><i data-lucide="presentation"></i></span>발표</h3>
+                    <button type="button" class="sb-win-act" data-do="talk-big"><i data-lucide="maximize-2"></i><span>크게</span></button>
+                    <button type="button" class="sb-win-x" data-do="talk-shut" title="닫기" aria-label="발표 창 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+                </div>
+                <div id="talk-mini" class="sb-tool-body"></div>
+            </div>
+
             <!-- FLOATING NOISE METER (소음 측정기, 3.1.0 새 창 모양) -->
 <div id="floating-noise-meter" class="sb-tool sb-tool-noise hidden absolute bottom-28 right-[25rem] w-[22.5rem] flex-col z-[100] overflow-hidden animate-pop-in">
     <div class="sb-win-head">

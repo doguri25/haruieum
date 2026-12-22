@@ -236,7 +236,13 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.13.0 (지금): 테마 색 새로 다듬기 · 강조 색 직접 고르기 · 더 빠르게
+- v3.14.0 (지금): 발표 순서·시간
+  - `src/talk.ts`(창 `#talk`, 작은 창 `#floating-talk`, 저장 `sb.talk`), 모양은 `src/talk.css`. 준비 → 순서 카드 → 무대(기다림 → 발표 → 질문) → 마침. 두 창이 같은 상태를 나누어 보이고 `paint()` 가 바뀐 글자와 막만 고침
+  - 막은 `--shut`(0.13 열림 ~ 1 닫힘). 시작 전에는 닫혀 있고, 남은 시간만큼 닫히다가 끝나면 다 닫힘. 모둠원 캐릭터는 달리기에서 고른 것(`everyone()`), 모둠을 짜지 않았으면 마이크
+  - 시계는 끝나는 시각 기준이고 `onTick`(Rust 1초 신호)도 함께 들어서, 발표 자료에 창이 가려져도 종이 울림. 시간이 다 돼도 저절로 넘어가지 않음
+  - 순서와 어디까지 했는지는 14일 동안 간직(`run`). 그 사이 없어진 모둠·학생은 빠짐. 오늘 결석(기분 출석)은 처음부터 빠짐. '3교시에 맞추기' 는 `lessonNow()`(shell.ts)로 계산, 바뀌는 시간 20초씩을 더함
+  - 게임 무대 `Stage` 에 `plain`(캔버스 없이) 추가. 검사는 `node tests/check.cjs talk`
+- v3.13.0: 테마 색 새로 다듬기 · 강조 색 직접 고르기 · 더 빠르게
   - 색은 손으로 고르지 않고 계산함: `node scripts/palette.mjs` → `src/palette.css`(테마마다의 도구 색 15가지, 과목 색 `.sj-*`, 배경 그림). 계산식은 `src/oklch.ts`(OKLCH, 대비 4.5:1 보장). `src/palette.css` 는 손으로 고치지 말 것
   - 강조색: `src/accent.ts`. 준비된 색은 `index.html` 의 `[data-theme]`, 직접 고른 색은 `smartBoardTheme` 에 `#rrggbb` 로 저장하고 여덟 단계를 계산
   - 글꼴: 한글 글꼴을 조각 950개에서 파일 하나씩으로(`src/fonts.css`, `scripts/fonts.py`), 그림 문자는 코드에 나오는 것만(`vite.config.ts` 의 `virtual:used-icons`). 새 아이콘은 이름을 따옴표로 적기만 하면 들어감

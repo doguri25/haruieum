@@ -21,6 +21,8 @@ export interface Hooks {
   key?(e: KeyboardEvent): boolean;
   open(): void;
   close(): void;
+  /** 캔버스에 그리지 않음 (발표). 되풀이도 돌지 않음 */
+  plain?: boolean;
 }
 
 export class Stage {
@@ -42,10 +44,10 @@ export class Stage {
       if (on.key?.(e)) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.key === "Tab") { const f = [...this.ui.querySelectorAll<HTMLElement>("button:not([disabled]):not([tabindex]), input, textarea")].filter((x) => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement as HTMLElement), j = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i === f.length - 1 ? 0 : i + 1; e.preventDefault(); f[j].focus(); }
     }, true);
-    new ResizeObserver(() => { if (this.isOpen) this.resize(); }).observe(el);
+    if (!on.plain) new ResizeObserver(() => { if (this.isOpen) this.resize(); }).observe(el);
   }
   set phase(p: string) { this.el.dataset.phase = p; this.bg = null; }
-  open() { if (this.isOpen) return; this.isOpen = true; this.from = document.activeElement as HTMLElement; this.el.hidden = false; this.on.open(); this.resize(); this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); }
+  open() { if (this.isOpen) return; this.isOpen = true; this.from = document.activeElement as HTMLElement; this.el.hidden = false; this.on.open(); if (this.on.plain) return; this.resize(); this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); }
   close() { if (!this.isOpen) return; this.isOpen = false; cancelAnimationFrame(this.raf); this.on.close(); this.el.hidden = true; this.ui.innerHTML = ""; this.bg = null; this.from?.focus?.(); }
   resize() {
     const b = this.el.getBoundingClientRect(); if (!b.width) return;

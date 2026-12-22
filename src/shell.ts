@@ -35,6 +35,11 @@ function readSlots(): Slot[] {
     .filter((s) => !isNaN(s.start) && !isNaN(s.end));
 }
 
+/** 지금 하고 있는 수업 (발표 시간 계산, 3.14.0). 쉬는 시간·점심·쉬는 날이면 null */
+export function lessonNow(now = new Date()): { name: string; end: number } | null {
+  if (!computeStatus(now).live) return null; const t = now.getHours() * 60 + now.getMinutes(), s = readSlots().find((x) => x.subject && t >= x.start && t < x.end); return s ? { name: s.name, end: s.end } : null;
+}
+
 interface Status { badge: string; title: string; sub: string; progress: number; live: boolean }
 const label = (s: Slot) => (s.name === "점심" ? "점심시간" : `${s.name}${s.subject ? " " + s.subject : ""}`);
 
@@ -394,6 +399,7 @@ export function initShell() {
   watchRunning("floating-score", "score", shown);
   watchRunning("floating-handin", "handin", shown);
   watchRunning("floating-mood", "mood", shown);
+  watchRunning("floating-talk", "talk", shown);
   watchRunning("modal-lunch", "lunch", (el) => el.classList.contains("active"));
 
 }

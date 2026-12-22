@@ -133,6 +133,9 @@ export function addPerson(d: Record<number, number>, r: string, i: string) {
 }
 /** 모둠 차례(0부터) → 이름과 모둠원. 모둠을 짜지 않았으면 점수판에 정한 모둠 수만큼 (초성 퀴즈에서 씀, 3.12.0) */
 export const teamList = () => (st ? rowsOf("g").map(({ id, name, m }) => ({ id, name, m })) : []);
+/** 짜 둔 모둠이 없을 때 쓰는 모둠 수 (발표 순서에서도 바꿈, 3.14.0). 짜 두었으면 0 */
+export const teamCount = () => (loadGroups().groups.length ? 0 : st?.gn ?? 0);
+export function setTeamCount(n: number) { st.gn = Math.min(12, Math.max(2, n)); save(); if (!$("floating-score")?.classList.contains("hidden")) render(); }
 /** 게임에서 얻은 점수를 한꺼번에 모둠 점수에. '모둠원 개인 점수도 함께' 를 켜 두었으면 개인에게도. 개인에게도 주었으면 true */
 export function addGroup(d: Record<string, number>, r: string, i: string): boolean {
   const rows = rowsOf("g"), by = new Map<number, string[]>(); for (const x of rows) { const v = d[x.id]; if (v) by.set(v, [...(by.get(v) ?? []), x.id]); } if (!by.size) return false; remember();
