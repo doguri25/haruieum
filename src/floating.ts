@@ -154,10 +154,10 @@ function setPos(el: HTMLElement, opts: FloatingOptions, left: number, top?: numb
 }
 
 function bringToFront(el: HTMLElement) {
-  // 100~119 사이를 씀: 알람 팝업(z 120)보다는 항상 아래, 일반 창보다는 위
+  // 100~109 사이를 씀: 게임·투표 화면(z 110)과 알람 팝업(z 120)보다는 항상 아래, 일반 창보다는 위 (3.11.0: 예전엔 119까지라 창을 여러 번 만지면 게임 위로 올라왔음)
   if (el.style.zIndex === String(zCounter)) return; // 이미 맨 위
-  if (zCounter >= 119) {
-    // 2.8.1: 예전엔 119 다음에 100으로 되돌아가서, 방금 누른 창이 오히려 다른 창 뒤로 갔음 → 지금 순서대로 100부터 다시 매김
+  if (zCounter >= 109) {
+    // 2.8.1: 예전엔 끝 번호 다음에 100으로 되돌아가서, 방금 누른 창이 오히려 다른 창 뒤로 갔음 → 지금 순서대로 100부터 다시 매김
     const others = registry.map((r) => r.el).filter((e) => e !== el)
       .sort((a, b) => (Number(a.style.zIndex) || 0) - (Number(b.style.zIndex) || 0));
     zCounter = 99;
@@ -324,7 +324,9 @@ export function makeFloating(opts: FloatingOptions) {
   el.addEventListener("pointerdown", () => bringToFront(el), true);
 
   // 숨김 → 표시로 바뀔 때 저장된 자리로 되돌리고 화면 안에 있는지 확인
-  new MutationObserver(() => { if (isVisible(el)) applyState(el, opts); })
+  // 3.11.0: 새로 열린 창은 맨 위로 (먼저 열어 둔 창 뒤에 숨어 안 열린 것처럼 보였음)
+  let shown = isVisible(el);
+  new MutationObserver(() => { const v = isVisible(el); if (v) { applyState(el, opts); if (!shown) bringToFront(el); } shown = v; })
     .observe(el, { attributes: true, attributeFilter: ["class"] });
 
   registry.push({ el, opts });
@@ -336,8 +338,10 @@ export function refitFloating(id: string) {
   const r = registry.find((x) => x.opts.id === id);
   if (r) keepInside(r.el, r.opts);
 }
-declare global { interface Window { refitFloating: typeof refitFloating } }
-window.refitFloating = refitFloating;
+/** 이미 열려 있는 창을 앞으로 (모든 도구에서 다시 골랐을 때, 3.11.0) */
+export function raiseFloating(id: string) { const r = registry.find((x) => x.opts.id === id); if (r) bringToFront(r.el); }
+declare global { interface Window { refitFloating: typeof refitFloating; raiseFloating: typeof raiseFloating } }
+window.refitFloating = refitFloating; window.raiseFloating = raiseFloating;
 
 /** 앱의 떠 있는 팝업 전부 등록 */
 export function initFloatingPanels() {

@@ -31,6 +31,7 @@ function cache(): CacheFile {
   try {
     const c = JSON.parse(storage.getItem(CACHE_KEY) || "null") as CacheFile | null;
     mem = c && c.school === school && c.months ? c : { school, months: {} };
+    for (const [k, m] of Object.entries(mem.months)) if (!Array.isArray(m?.events)) delete mem.months[k]; // 깨진 달은 다시 받음
   } catch { mem = { school, months: {} }; }
   return mem;
 }
@@ -86,6 +87,11 @@ export async function loadMonth(y: number, m0: number, force = false): Promise<M
     const parts = await Promise.all(ranges.map(([a, b]) => fetchRange(a, b, school)));
     partial = parts.some((p) => p.length >= 5);
     events = parts.flat();
+    // 3.11.0: 잘린 주에 오늘이 있으면 오늘은 따로 확인. 예전엔 일정 창을 열면 오늘 휴업일이 빠져 종이 울릴 수 있었음
+    const now = new Date();
+    if (partial && key === monthKey(now.getFullYear(), now.getMonth())) {
+      try { events.push(...await fetchRange(now, now, school)); } catch { events.push(...(hit?.events.filter((e) => e.date === ymd(now)) ?? [])); }
+    }
   }
   // 2.8.1: 받는 동안 학교를 바꿨으면 버림 (예전엔 앞 학교의 일정이 새 학교 것으로 저장됐음)
   if (getSchool()?.code !== school.code) return null;
@@ -186,9 +192,9 @@ function draw(y: number, m0: number) {
     const date = new Date(y, m0, d), key = ymd(date), evs = byDay.get(key) ?? [], dow = date.getDay();
     const hol = evs.some((e) => e.holiday);
     const isToday = key === today;
-    const num = isToday ? "bg-brand-500 text-white shadow-md" : hol || dow === 0 ? "text-red-500" : dow === 6 ? "text-blue-500" : "text-slate-700";
+    const num = isToday ? "bg-brand-700 text-white shadow-md" : hol || dow === 0 ? "text-red-500" : dow === 6 ? "text-blue-500" : "text-slate-700";
     const labels = evs.slice(0, 2).map((e) => `<span class="block w-full truncate text-[0.7rem] leading-tight font-bold ${e.holiday ? "text-rose-600" : "text-indigo-600"}" title="${esc(e.name)}">${esc(e.name)}</span>`).join("");
-    const more = evs.length > 2 ? `<span class="text-[0.65rem] text-slate-400 leading-tight">+${evs.length - 2}</span>` : "";
+    const more = evs.length > 2 ? `<span class="text-[0.65rem] text-slate-500 leading-tight">+${evs.length - 2}</span>` : "";
     html += `<div class="h-[4.5rem] rounded-xl px-0.5 pt-1 flex flex-col items-center overflow-hidden ${hol ? "bg-rose-50" : ""}">
         <span class="flex items-center justify-center w-8 h-8 rounded-full font-bold text-lg shrink-0 ${num}">${d}</span>${labels}${more}</div>`;
   }
@@ -202,11 +208,11 @@ function draw(y: number, m0: number) {
           const badge = e.holiday ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold whitespace-nowrap">${esc(e.kind)} · 종 안 울림</span>` : "";
           return `<div class="flex items-center py-1.5 border-b border-slate-100 last:border-0"><span class="w-24 shrink-0 font-bold ${e.holiday ? "text-rose-600" : "text-slate-500"}">${d.getDate()}일 (${WEEKDAYS[d.getDay()]})</span><span class="font-bold text-slate-800">${esc(e.name)}</span>${badge}</div>`;
         }).join("")
-      : `<div class="text-slate-400 font-bold py-2">${getSchool() ? (mc ? "이번 달 학사일정이 없습니다." : "") : ""}</div>`;
+      : `<div class="text-slate-500 font-bold py-2">${getSchool() ? (mc ? "이번 달 학사일정이 없습니다." : "") : ""}</div>`;
   }
 
   const school = getSchool();
-  if (!school) setStatus("급식 창(🍴)에서 학교를 고르면 학사일정과 휴업일이 표시되고, 휴업일에는 종이 울리지 않습니다.");
+  if (!school) setStatus("급식 창에서 학교를 고르면 학사일정과 휴업일이 표시되고, 휴업일에는 종이 울리지 않습니다.");
   else if (mc?.partial) setStatus(`${school.name} 학사일정 · 인증키 없이 받아 일부 일정이 빠졌을 수 있어요 (급식 창 → 학교 검색 → NEIS 인증키)`, true);
   else if (mc) setStatus(`${school.name} 학사일정 (NEIS)`);
 }

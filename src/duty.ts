@@ -100,8 +100,9 @@ function initDutyEvents() {
   $("modal-duty")?.addEventListener("change", (e) => {
     const t = e.target as HTMLInputElement, id = t.closest<HTMLElement>("[data-id]")?.dataset.id; if (!id) return;
     const list = loadDuty(), d = list.find((x) => x.id === id); if (!d) return;
-    if (t.classList.contains("duty-name")) d.name = t.value.trim() || d.name;
-    else if (t.classList.contains("duty-every")) { d.every = t.value as Every; d.last = startKey(d.every); }
+    // 3.11.0: 이름만 고쳤으면 목록을 다시 그리지 않음 (예전엔 적다가 바로 누른 '빼기'·'지우기'가 듣지 않았음)
+    if (t.classList.contains("duty-name")) { d.name = t.value.trim() || d.name; t.value = d.name; storage.setItem(D_KEY, JSON.stringify(list)); renderDuty(); return; }
+    if (t.classList.contains("duty-every")) { d.every = t.value as Every; d.last = startKey(d.every); }
     saveDuty(list);
   });
   $("duty-roles-add")?.addEventListener("click", () => {

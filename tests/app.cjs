@@ -13,12 +13,18 @@ const week = (f) => JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].map((d) =>
 (async () => {
   try {
     // 3.2.0 을 쓰던 사람의 설정, 본 파일은 0바이트 (.bak 에서 되살아나야 함)
-    reset({ 'settings.json': '', 'settings.json.bak': JSON.stringify({ 'sb.v3.aurora': '1', smartBoardSkin: 'aurora', smartBoardTheme: 'noeul', smartBoardSchedule: week('백업국어') }) });
+    reset({ 'settings.json': '', 'settings.json.bak': JSON.stringify({ 'sb.v3.aurora': '1', smartBoardSkin: 'aurora', smartBoardTheme: 'noeul', smartBoardSchedule: week('백업국어'), smartBoardStudentNames: JSON.stringify(['가온', '나래', ...Array(33).fill('')]) }), 'saved-boards.json': JSON.stringify({ smartBoardSavedData: JSON.stringify([1, 2].map((id) => ({ id, title: '[판서] ' + id, date: 'd', content: '<p>글</p>' }))) }) });
     let a = await launch(), r = await a.ex(`return { skin: document.documentElement.dataset.skin, shape: document.documentElement.dataset.shape, dock: document.querySelectorAll('.sb-dock-item').length, ok: !!window.shell && !!window.boardEditor };`);
     await sleep(1500);
     ok('시작: 쓰던 오로라 테마 그대로, 화면 준비됨', r.skin === 'aurora' && r.shape === 'dock' && r.dock === 14 && r.ok, r);
     ok('0바이트 저장 파일은 .bak 에서 되살림', /백업국어/.test(json('settings.json')?.smartBoardSchedule || ''), json('settings.json'));
     r = await a.ex(`const f = document.fonts; return { n: f.check('900 40px Nunito', '09'), j: f.check('40px Jua', '월'), g: f.check('800 20px "Nanum Gothic"', '급') };`); ok('글꼴이 앱 안에서 로드됨', r.n && r.j && r.g, r);
+    // 3.11.0: 앱 안에서는 confirm() 이 묻지도 않고 지나갔음 → 우리 창으로 묻는지, 묻는 동안 그대로인지
+    const asked = () => a.ex(`return document.getElementById('modal-ask').classList.contains('active');`), left = () => JSON.parse(json('saved-boards.json').smartBoardSavedData).length, press = (v) => a.ex(`document.querySelector('[data-ask="${v}"]').click();`), del = `document.querySelector('#modal-saved-list button[title="삭제"]').click();`;
+    await a.ex(`openSavedBoards();`); await sleep(500); await a.ex(del); await sleep(900); const q1 = [await asked(), left()]; await press(0); await sleep(500); const q2 = [await asked(), left()]; await a.ex(del); await sleep(400); await press(1); await sleep(1200); const q3 = left(); await a.ex(`closeModal('modal-saved-list');`);
+    ok('앱에서 기록 삭제: 묻고, 취소하면 그대로, 지우기를 눌러야 하나만', q1[0] && q1[1] === 2 && !q2[0] && q2[1] === 2 && q3 === 1, [q1, q2, q3]);
+    await a.ex(`openToolSettings(); void clearStudentNames();`); await sleep(900); const q4 = [await asked(), /가온/.test(json('settings.json').smartBoardStudentNames)]; await press(0); await a.ex(`closeModal('modal-tool-settings'); document.querySelectorAll('.timetable-slot')[1]?.querySelector('.slot-time').click();`); await sleep(900); const q5 = [await asked(), json('settings.json').smartBoardMutedPeriods || '{}'], day = await a.ex(`return document.querySelectorAll('.timetable-slot').length;`); if (q5[0]) await press(0); await sleep(300);
+    ok('앱에서 명렬표 비우기·교시 종 끄기: 묻는 동안 그대로', q4[0] && q4[1] && q5[1] === '{}' && (q5[0] || !day) && !(await asked()), [q4, q5, day]);
     const shapes = {}; for (const id of ['magnet', 'colorpaper', 'rail', 'rail-night']) { await a.ex(`window.skins.apply('${id}');`); await sleep(700); shapes[id] = await a.ex(`const W = innerWidth, H = innerHeight; const out = [...document.querySelectorAll('.sb-dock-item')].filter(e => { const r = e.getBoundingClientRect(); return r.right > W + 1 || r.bottom > H + 1 || r.left < -1 || !r.width; }).length; return { out, col: getComputedStyle(document.getElementById('sb-dock-inner')).flexDirection, bd: Math.round(document.getElementById('sb-board').getBoundingClientRect().width / W * 100) };`); }
     ok('새 테마 4개: 도구가 모두 화면 안, 옆줄은 세로', Object.values(shapes).every((x) => !x.out && x.bd > 45) && shapes.rail.col === 'column' && shapes.magnet.col === 'row', shapes);
     await a.ex(`boardEditor.setHTML('<p>앞</p>'); boardEditor.focus(); boardEditor.insertTable(2, 2);`); await sleep(400);

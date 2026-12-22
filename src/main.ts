@@ -17,6 +17,8 @@ import { initFit } from "./fit";
 import { initMotion } from "./motion";
 import { initSkins, migrateToV3 } from "./skins";
 import { initShell } from "./shell";
+import { initConfirm } from "./confirm";
+import { initTapGuard } from "./tap-guard";
 import { initWidgets } from "./widgets";
 import { initFontScale } from "./font-scale";
 import { initGroups } from "./groups";
@@ -77,7 +79,18 @@ import "./themes-more.css"; // 3.9.0 노선도·픽셀 모험·급식판·한옥
 // --- 아이콘 ------------------------------------------------------------
 // 최신 lucide에는 브랜드 아이콘(youtube)이 없어서 비슷한 모양으로 대체
 const iconSet = { ...icons, Youtube: icons.SquarePlay };
-const lucideGlobal = { createIcons: () => createIcons({ icons: iconSet }) };
+// 3.11.0: 라이브러리는 부를 때마다 화면의 모든 아이콘을 새것으로 바꿔 끼움 → 누르고 있던 아이콘이 사라져 그 클릭이 없어졌음.
+// 아직 안 그렸거나 이름이 바뀐 것만 그림
+const drawnIcons = new WeakMap<Element, string>();
+const lucideGlobal = {
+  createIcons: () => {
+    const todo = [...document.querySelectorAll("[data-lucide]")].filter((el) => drawnIcons.get(el) !== el.getAttribute("data-lucide"));
+    if (!todo.length) return;
+    todo.forEach((el) => el.setAttribute("data-icon-new", el.getAttribute("data-lucide")!));
+    createIcons({ icons: iconSet, nameAttr: "data-icon-new" });
+    document.querySelectorAll("[data-icon-new]").forEach((el) => { drawnIcons.set(el, el.getAttribute("data-lucide")!); el.removeAttribute("data-icon-new"); });
+  },
+};
 
 // --- Tauri 호스트 기능 (legacy-app.js 가 window.smartboardHost 로 사용) ----
 const smartboardHost = {
@@ -141,7 +154,9 @@ async function installCloseFlush() {
     closing = true;
     // 저장이 끝나면 창을 실제로 없앰. (destroy 는 core:window:allow-destroy 권한이 필요 —
     //  2.2.0 까지는 이 권한이 빠져 있어 창 닫기 버튼이 듣지 않았음)
-    try { await Promise.race([storage.flushAll(), new Promise((r) => setTimeout(r, 3000))]); } catch (e) { console.error("종료 전 저장 실패:", e); }
+    // 3.11.0: 저장이 막혀 있으면 조금 기다렸다 두 번까지 더
+    const flush = async () => { for (let i = 0; i < 3; i++) { await storage.flushAll(); if (!storage.failing) return; await new Promise((r) => setTimeout(r, 500)); } };
+    try { await Promise.race([flush(), new Promise((r) => setTimeout(r, 3000))]); } catch (e) { console.error("종료 전 저장 실패:", e); }
     try { await win.destroy(); } catch (e) { console.error("창 닫기 실패:", e); closing = false; }
   });
   // 창이 뒤로 가거나 최소화될 때도 한 번 저장
@@ -181,6 +196,7 @@ async function boot() {
   initFontScale();      // 3.2.0 글자 크기 (다른 화면을 그리기 전에)
   migrateToV3();        // 3.0.0 처음 실행: 새 디자인으로 (legacy 가 설정을 읽기 전에)
   initSkins();          // 디자인 테마 (legacy 가 바탕색을 덧입히기 전에)
+  initTapGuard(); initConfirm(); // 3.11.0 두 번 누르기 막기 · 확인 창
   startLegacyApp();
   // 3.0 새 화면: 수업 상태·빠른 설정·모든 도구 모아 보기·집중 모드·위젯 (문제가 생겨도 나머지 시작은 계속)
   try { initShell(); } catch (e) { console.error("새 화면 준비 실패:", e); }

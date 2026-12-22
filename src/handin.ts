@@ -4,7 +4,7 @@
 //  - '안 낸 학생만' 보기 · 복사, 결석처럼 낼 필요가 없는 학생은 '결석·제외' 로 빼 둠
 //  - '점수 주기' 는 낸 학생에게 한꺼번에 개인 점수를 줌 (score.ts). 이미 준 학생은 건너뛰고, 점수판에서 되돌리면 여기서도 안 준 것으로
 //  - 다 걷으면 '다 걷었어요' → 지난 제출물. 지난 것은 엑셀에 붙여 넣는 표로 복사
-//  - 저장: "sb.handin" { list:[{ id, name, day, done:[번호], off:[번호], gave:{번호:점수를 준 때}, end }], cur, less }
+//  - 저장: "sb.handin" { list:[{ id, name, day, done:[번호], off:[번호], gave:{번호:점수를 준 때}, end, kids:[다 걷을 때 있던 번호] }], cur, less }
 // ============================================================
 import { copyText } from "./copy";
 import { iso, showWidget, uid } from "./duty";
@@ -15,16 +15,18 @@ import { storage } from "./storage";
 
 const $ = (id: string) => document.getElementById(id);
 const KEY = "sb.handin", ICON = "book-open-check", KEEP = 100, QUICK = ["숙제", "가정통신문", "일기장", "독서록", "준비물", "회신서"];
-export interface Item { id: string; name: string; day: string; done: number[]; off: number[]; gave: Record<string, number>; end: boolean }
+export interface Item { id: string; name: string; day: string; done: number[]; off: number[]; gave: Record<string, number>; end: boolean; kids?: number[] }
 interface State { list: Item[]; cur: string; less: boolean }
 
 const nums = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((n) => n > 0))] : []);
 function load(): State {
   let s: Partial<State> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
-  const list = (Array.isArray(s.list) ? s.list : []).filter((x) => x && typeof x.name === "string" && x.id).map((x) => ({ id: String(x.id), name: x.name, day: String(x.day || ""), done: nums(x.done), off: nums(x.off), gave: x.gave && typeof x.gave === "object" ? x.gave : {}, end: x.end === true }));
+  const list = (Array.isArray(s.list) ? s.list : []).filter((x) => x && typeof x.name === "string" && x.id).map((x) => ({ id: String(x.id), name: x.name, day: String(x.day || ""), done: nums(x.done), off: nums(x.off), gave: x.gave && typeof x.gave === "object" ? x.gave : {}, end: x.end === true, ...(Array.isArray(x.kids) ? { kids: nums(x.kids) } : {}) }));
   return { list, cur: String(s.cur ?? ""), less: s.less === true };
 }
-let st: State, mode: "tap" | "off" | "new" | "old" | "give" | "del" | "name" = "tap", last: { n: number; id: string } | null = null, giving = "", note = "", sweep = 0;
+let st: State, mode: "tap" | "off" | "new" | "old" | "give" | "del" | "name" = "tap", last: { n: number; id: string } | null = null, giving = "", note = "", sweep = 0, drawn = "";
+/** 방금 누른 번호와 때. 톡톡 두 번 누르면 냈다가 바로 취소되므로 잠깐은 같은 번호를 받지 않음 (3.11.0) */
+const just = new Map<string, number>();
 /** '안 낸 학생만' 에서 방금 낸 칸. 바로 빼면 다른 칸이 밀려 옆 번호를 누르게 되므로 잠깐 두었다가 치움 */
 const stay = new Set<number>();
 function save() {
@@ -36,14 +38,16 @@ const day = (s: string) => { const [, m, d] = s.split("-").map(Number); return m
 const reason = (x: Item) => `${x.name} 제출`;
 /** 명렬표에 있는 학생 기준으로 셈 (전학 간 번호는 세지 않음) */
 function count(x: Item) {
-  const off = new Set(x.off), done = new Set(x.done), kids = roster().filter((k) => !off.has(k.n));
+  const off = new Set(x.off), done = new Set(x.done), kids = roster().filter((k) => !off.has(k.n) && (!x.kids || x.kids.includes(k.n))); // 다 걷은 뒤에 전학 온 학생은 빼고
   return { all: kids.length, done: kids.filter((k) => done.has(k.n)), left: kids.filter((k) => !done.has(k.n)) };
 }
+/** 같은 이름으로 걷는 것이 또 있는지 (어제 숙제와 오늘 숙제) → 날짜를 함께 보여 줌 */
+const twin = (x: Item) => open().some((y) => y !== x && y.name === x.name);
 /** 오늘 걷는 것 (아침 활동 화면에서 씀) */
-export const openItems = () => (st ? open().map((x) => { const c = count(x); return { id: x.id, name: x.name, done: c.done.length, all: c.all }; }) : []);
+export const openItems = () => (st ? open().map((x) => { const c = count(x); return { id: x.id, name: twin(x) ? `${x.name} (${day(x.day)})` : x.name, done: c.done.length, all: c.all }; }) : []);
 
 // ---------------------------------------------------------------- 그리기
-const seg = (x: Item) => { const c = count(x), full = c.all > 0 && !c.left.length; return `<b>${esc(x.name)}</b><span class="sb-num">${full ? `<i data-lucide="check" aria-label="모두 냄"></i>` : ""}${c.done.length}<small>/${c.all}</small></span>`; };
+const seg = (x: Item) => { const c = count(x), full = c.all > 0 && !c.left.length; return `<b>${esc(x.name)}${twin(x) ? `<small class="hi-day">${day(x.day)}</small>` : ""}</b><span class="sb-num">${full ? `<i data-lucide="check" aria-label="모두 냄"></i>` : ""}${c.done.length}<small>/${c.all}</small></span>`; };
 /** 첫 화면 위젯. 누가 안 냈는지는 보이지 않게 수만 */
 export function renderHandin() {
   const body = $("sb-handin-body"); if (!body || !st) return; const list = open();
@@ -63,6 +67,7 @@ function tiles(box: HTMLElement, x: Item, show: Student[], empty: string) {
 function render() {
   const el = $("floating-handin"), box = $("handin-body"); if (!el || !box || !shown()) return;
   const f = document.activeElement as HTMLElement | null, was = f && el.contains(f) ? ["n", "act", "item", "give"].map((k) => (f.dataset[k] !== undefined ? `[data-${k}="${CSS.escape(f.dataset[k]!)}"]` : "")).find(Boolean) : undefined;
+  const typed = $("handin-name") as HTMLInputElement | null, keep = typed && el.contains(typed) ? { v: typed.value, on: typed === f, a: typed.selectionStart, b: typed.selectionEnd, of: drawn } : null;
   const list = open(); if (!list.some((x) => x.id === st.cur)) st.cur = list[list.length - 1]?.id ?? "";
   const x = list.find((y) => y.id === st.cur); if (!x && mode !== "old") mode = "new"; const past = st.list.filter((y) => y.end);
   $("handin-old")!.setAttribute("aria-pressed", String(mode === "old")); $("handin-old")!.hidden = !past.length; if (mode === "old" && !past.length) mode = x ? "tap" : "new";
@@ -84,8 +89,10 @@ function render() {
       : mode === "del" ? `<span class="hi-say">'${esc(x!.name)}' 확인 내용을 지울까요?</span><button type="button" class="sb-w-btn is-danger" data-act="drop">지우기</button><button type="button" class="sb-w-btn" data-act="tap">그만두기</button>`
       : mode === "name" ? `<form class="hi-form" data-form="name"><input id="handin-name" maxlength="20" value="${esc(x!.name)}" aria-label="새 이름" autocomplete="off"><button type="submit" class="sb-w-btn sb-w-btn-primary">바꾸기</button></form><button type="button" class="sb-w-btn hi-end" data-act="ask-del">지우기</button><button type="button" class="sb-w-btn" data-act="tap">그만두기</button>`
       : `${sw("less", st.less, "안 낸 학생만")}<span class="hi-say" role="status">${esc(note)}</span>${last && last.id === x!.id ? `<button type="button" class="sb-w-btn" data-act="undo">되돌리기</button>` : ""}
-        <span class="hi-acts"><button type="button" class="sb-w-btn hi-ico" data-act="name" title="이름 바꾸기 · 지우기" aria-label="이름 바꾸기, 지우기"><i data-lucide="pencil"></i></button><button type="button" class="sb-w-btn" data-act="off">결석·제외</button><button type="button" class="sb-w-btn" data-act="copy"${c.left.length ? "" : " disabled"}><i data-lucide="clipboard-copy"></i>안 낸 학생 복사</button><button type="button" class="sb-w-btn" data-act="give"${fresh ? "" : " disabled"}><i data-lucide="star"></i>${c.done.length && !fresh ? "점수 줌" : "점수 주기"}</button><button type="button" class="sb-w-btn${full ? " sb-w-btn-primary" : ""}" data-act="end"><i data-lucide="check-check"></i>다 걷었어요</button></span>`;
+        <span class="hi-acts"><button type="button" class="sb-w-btn hi-ico" data-act="name" title="이름 바꾸기 · 지우기" aria-label="이름 바꾸기, 지우기"><i data-lucide="pencil"></i></button><button type="button" class="sb-w-btn" data-act="off">결석·제외</button><button type="button" class="sb-w-btn" data-act="copy"${c.left.length ? "" : " disabled"}><i data-lucide="clipboard-copy"></i>안 낸 학생 복사</button><button type="button" class="sb-w-btn" data-act="give"${fresh ? "" : " disabled"}><i data-lucide="star"></i>${c.done.length && !fresh ? "점수 줌" : "점수 주기"}</button><button type="button" class="sb-w-btn${full ? " sb-w-btn-primary" : ""}" data-act="end" data-of="${x!.id}"><i data-lucide="check-check"></i>다 걷었어요</button></span>`;
   }
+  // 적는 중에 다시 그려도 적던 글과 커서는 그대로
+  drawn = `${mode}/${mode === "name" ? st.cur : ""}`; const now = $("handin-name") as HTMLInputElement | null; if (keep && now && keep.of === drawn && now !== typed) { now.value = keep.v; if (keep.on) { now.focus({ preventScroll: true }); now.setSelectionRange(keep.a, keep.b); } }
   icons(); if (was) (el.querySelector<HTMLElement>(was) ?? (mode === "tap" ? box.querySelector<HTMLElement>("[data-n]") : null))?.focus({ preventScroll: true });
 }
 
@@ -104,16 +111,16 @@ function tap(x: Item, n: number) {
 }
 const tabs = (rows: string[][]) => rows.map((r) => r.map((c) => c.replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
 /** 지난 제출물까지 학생마다 한 줄: 낸 것 O, 안 낸 것 X, 제외 - */
-const table = () => { const L = st.list, kids = roster(); return tabs([["번호", "이름", ...L.map((x) => `${x.name} (${day(x.day)})`), "안 낸 횟수"], ...kids.map((k) => { const c = L.map((x) => (x.off.includes(k.n) ? "-" : x.done.includes(k.n) ? "O" : "X")); return [String(k.n), k.name, ...c, String(c.filter((v) => v === "X").length)]; })]); };
+const table = () => { const L = st.list, kids = roster(); return tabs([["번호", "이름", ...L.map((x) => `${x.name} (${day(x.day)})`), "안 낸 횟수"], ...kids.map((k) => { const c = L.map((x) => (x.off.includes(k.n) || (x.kids && !x.kids.includes(k.n)) ? "-" : x.done.includes(k.n) ? "O" : "X")); return [String(k.n), k.name, ...c, String(c.filter((v) => v === "X").length)]; })]); };
 
 function click(e: Event) {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; const d = b.dataset, x = open().find((y) => y.id === st.cur), keep = note; if (d.n && (e as MouseEvent).detail) return; note = ""; if (!d.n) stay.clear(); // 번호 칸은 손을 뗄 때 (아래 press)
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; const d = b.dataset, x = open().find((y) => y.id === st.cur), keep = note; if (d.n && (e as MouseEvent).detail) return; note = ""; if (!d.n) { stay.clear(); window.clearTimeout(sweep); } // 번호 칸은 손을 뗄 때 (아래 press)
   if (d.item !== undefined) { st.cur = d.item; mode = "tap"; last = null; }
   else if (d.make) { make(d.make); return; }
   else if (d.n && x) tap(x, Number(d.n));
   else if (d.give && x) { const to = count(x).done.filter((k) => !x.gave[k.n]), v = Number(d.give); giving = x.id; addPerson(Object.fromEntries(to.map((k) => [k.n, v])), reason(x), ICON); giving = ""; mode = "tap"; last = null; note = `${to.length}명에게 ${v}점씩 주었어요`; }
-  else if (d.again) { const y = st.list.find((z) => z.id === d.again); if (y) { y.end = false; st.cur = y.id; mode = "tap"; } }
-  else if (d.drop) { if (b.classList.contains("is-sure")) st.list = st.list.filter((y) => y.id !== d.drop); else { b.classList.add("is-sure"); b.textContent = "지우기"; return; } }
+  else if (d.again) { const y = st.list.find((z) => z.id === d.again); if (y) { y.end = false; delete y.kids; st.cur = y.id; mode = "tap"; } }
+  else if (d.drop) { if (b.classList.contains("is-sure")) st.list = st.list.filter((y) => y.id !== d.drop); else { b.classList.add("is-sure"); b.textContent = "정말 지우기"; return; } }
   else switch (d.act) {
     case "tap": case "new": case "off": case "give": case "name": mode = d.act; break;
     case "ask-del": mode = "del"; break;
@@ -121,7 +128,7 @@ function click(e: Event) {
     case "undo": if (x && last) { const n = last.n; x.done = x.done.includes(n) ? x.done.filter((v) => v !== n) : [...x.done, n]; last = null; note = "되돌렸어요"; } break;
     case "copy": if (x) { const { left } = count(x); void copyText(`${x.name} 안 낸 학생: ${left.map((k) => nameOf(k, k.n)).join(", ")}`).then((ok) => { note = ok ? "복사했어요" : "복사하지 못했어요"; render(); }); } return;
     case "table": void copyText(table()).then((ok) => { note = ok ? "복사했어요. 엑셀에 붙여 넣어요" : "복사하지 못했어요"; render(); }); return;
-    case "end": if (x) { x.end = true; last = null; st.cur = ""; note = "지난 제출물로 옮겼어요"; } break;
+    case "end": if (x) { x.end = true; x.kids = roster().map((k) => k.n); last = null; st.cur = ""; note = "지난 제출물로 옮겼어요"; } break;
     case "drop": st.list = st.list.filter((y) => y !== x); st.cur = ""; mode = "tap"; last = null; break;
     default: note = keep; if (b.id !== "handin-old") return; mode = mode === "old" ? "tap" : "old"; note = "";
   }
@@ -135,13 +142,14 @@ function press(box: HTMLElement) {
   box.addEventListener("pointercancel", (e) => down.delete(e.pointerId));
   window.addEventListener("pointerup", (e) => {
     const d = down.get(e.pointerId), x = open().find((y) => y.id === st.cur); down.delete(e.pointerId); if (!d || !x || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 32 || (mode !== "off" && x.off.includes(d.n))) return;
+    const id = `${x.id}/${mode}/${d.n}`, at = performance.now(); if (at - (just.get(id) ?? -1e9) < 600) return; just.set(id, at);
     note = ""; tap(x, d.n); save(); render();
   });
 }
 export function toggleHandin(force?: boolean, id?: string) {
   const el = $("floating-handin"); if (!el) return; const on = force ?? el.classList.contains("hidden");
   if (id !== undefined || !shown()) { mode = "tap"; last = null; note = ""; if (id) st.cur = id; }
-  el.classList.toggle("hidden", !on); el.classList.toggle("flex", on); if (on) render();
+  el.classList.toggle("hidden", !on); el.classList.toggle("flex", on); if (on) { render(); window.raiseFloating?.("floating-handin"); }
 }
 export function initHandin() {
   const el = $("floating-handin"); if (!el) return; st = load(); el.addEventListener("click", click); press($("handin-body")!);
@@ -151,7 +159,7 @@ export function initHandin() {
   document.addEventListener("sb:roster", () => { renderHandin(); render(); });
   document.addEventListener("sb:score", (ev) => {
     let hit = false; for (const { sign, e } of (ev as CustomEvent<ScoreChange[]>).detail) { if (e.i !== ICON || e.k !== "p") continue; for (const id of e.ids) {
-      const x = st.list.find((y) => (sign < 0 ? y.gave[id] === e.t : giving ? y.id === giving : reason(y) === e.r && !y.gave[id])); if (!x) continue; hit = true; if (sign > 0) x.gave[id] = e.t; else delete x.gave[id]; } }
+      const x = [...st.list].reverse().find((y) => (sign < 0 ? y.gave[id] === e.t : giving ? y.id === giving : reason(y) === e.r && !y.gave[id] && y.done.includes(Number(id)))); if (!x) continue; hit = true; if (sign > 0) x.gave[id] = e.t; else delete x.gave[id]; } }
     if (hit) { save(); if (!giving) render(); }
   });
   renderHandin();

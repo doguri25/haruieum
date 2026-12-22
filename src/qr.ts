@@ -51,7 +51,7 @@ function render() {
   storage.setItem("smartBoardQrText", input.value);
   current = text ? make(text) : null;
   (el("qr-actions") as HTMLElement | null)?.classList.toggle("invisible", !current);
-  if (!text) { out.innerHTML = `<div class="text-slate-300 font-bold text-xl">링크나 글을 입력하세요</div>`; if (msg) msg.textContent = ""; return; }
+  if (!text) { out.innerHTML = `<div class="font-bold text-xl" style="color:#5b6779">위 칸에 링크나 글을 넣으세요</div>`; if (msg) msg.textContent = ""; return; }
   if (!current) { out.innerHTML = `<div class="text-red-500 font-bold text-xl">글자가 너무 길어 QR 코드를 만들 수 없습니다</div>`; if (msg) msg.textContent = ""; return; }
   // margin 은 픽셀 단위 → 칸 크기(8)를 곱해 2칸 (2.8.1: 예전엔 2px 라 어두운 테마에서 인식이 잘 안 됐음)
   out.innerHTML = current.createSvgTag({ cellSize: 8, margin: MARGIN * 8, scalable: true });
@@ -75,9 +75,9 @@ export async function showQrLarge() {
 }
 
 export async function insertQrToBoard() {
-  if (!current) return;
-  const blob = await toPng(current, 10);
-  (window as any).closeModal?.("modal-qr");
+  if (!current || !el("modal-qr")?.classList.contains("active")) return;
+  const code = current; (window as any).closeModal?.("modal-qr"); // 먼저 닫음: 두 번 누르면 두 개가 들어갔음 (3.11.0)
+  const blob = await toPng(code, 10);
   await window.boardEditor.insertPreparedImage(blob, 280, "QR 코드");
 }
 

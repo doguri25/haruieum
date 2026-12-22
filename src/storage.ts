@@ -44,6 +44,8 @@ class AppStorage {
   private blocked = new Set<Bucket>();
   /** 저장 파일을 읽다 문제가 있었음 → '처음 실행'으로 보고 예전 데이터를 가져와 덮어쓰지 않게 */
   private loadProblem = false;
+  /** 저장에 실패해 다시 시도하는 중인 것 → 몇 번째인지 (3.11.0) */
+  private failed = new Map<Bucket, number>();
   /** 저장 실패 시 화면에 알리기 위한 콜백 (main.ts 가 설정) */
   onError: ((msg: string) => void) | null = null;
 
@@ -189,10 +191,13 @@ class AppStorage {
     this.dirty.delete(b);
     window.clearTimeout(this.timers.get(b));
     const p = invoke<void>("save_store", { name: b, content: this.serialize(b) })
+      .then(() => { this.failed.delete(b); })
       .catch((e) => {
         console.error(`${b} 저장 실패:`, e);
-        this.dirty.add(b); // 다음 기회에 다시 시도
-        this.onError?.(`저장에 실패했습니다 (${b}): ${e}`);
+        // 3.11.0: 잠시 뒤 스스로 다시 시도 (예전엔 그 항목을 또 고칠 때까지 저장되지 않았음. 백신이 파일을 잠깐 잡고 있을 때 등)
+        this.dirty.add(b); const n = (this.failed.get(b) ?? 0) + 1; this.failed.set(b, n);
+        window.clearTimeout(this.timers.get(b)); this.timers.set(b, window.setTimeout(() => void this.flush(b), Math.min(60, 5 * n) * 1000));
+        if (n === 1 || n % 10 === 0) this.onError?.(`저장에 실패했습니다. 잠시 뒤 다시 저장해 볼게요. (${b}: ${e})`);
       })
       .finally(() => this.saving.delete(b));
     this.saving.set(b, p);
@@ -203,6 +208,8 @@ class AppStorage {
     await Promise.all(BUCKETS.map((b) => this.flush(b)));
   }
 
+  /** 저장에 실패해 다시 시도하는 중인지 */
+  get failing() { return this.failed.size > 0; }
   hasUnsaved() { return this.dirty.size > 0 || this.saving.size > 0; }
   /** 시작할 때 읽지 못한·깨진 저장소가 있었거나 복원 중 → 이때는 '안 쓰는 사진 정리'를 하지 않음 (2.8.2) */
   get unsafeForCleanup() { return this.loadProblem || this.blocked.size > 0 || this.suspended; }

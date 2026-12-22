@@ -112,22 +112,25 @@ export function saveUpdateSettings() {
   const u = el("setting-update-url") as HTMLInputElement | null;
   const a = el("toggle-auto-update") as HTMLInputElement | null;
   if (u) storage.setItem("smartBoardUpdateUrl", u.value.trim());
-  if (a) storage.setItem("smartBoardAutoUpdate", String(a.checked));
+  // 3.11.0: 켜고 끄는 것이 바로 적용됨 (예전엔 꺼도 앱을 다시 켤 때까지 알림이 나왔음)
+  const was = isAutoUpdate(); if (a) storage.setItem("smartBoardAutoUpdate", String(a.checked)); if (!was && isAutoUpdate()) wake?.();
 }
 
+let wake: (() => void) | null = null;
 export function initUpdater() {
-  if (!isTauri() || !isAutoUpdate() || !getUpdateUrl()) return;
+  if (!isTauri() || !getUpdateUrl()) return;
   // 3.1.1: 켜자마자 인터넷이 아직 안 잡혀 확인에 실패하면 2·5·15·30분 뒤 다시 (예전엔 6시간 뒤까지 기다려
   //        6시간 안에 끄는 PC는 업데이트를 영영 못 받았음). 인터넷이 다시 연결돼도 바로 확인
   const RETRY_MIN = [2, 5, 15, 30];
   let retry = 0, retryTimer: number | undefined;
   const auto = async () => {
     window.clearTimeout(retryTimer);
-    if (installing) return; // 3.3.0: '나중에'를 누른 뒤에도 6시간마다 다시 알림 (3.1.1~3.2.0 은 앱을 다시 켤 때까지 안 나왔음)
+    if (installing || !isAutoUpdate()) return; // 3.3.0: '나중에'를 누른 뒤에도 6시간마다 다시 알림 (3.1.1~3.2.0 은 앱을 다시 켤 때까지 안 나왔음)
     await check(true);
     if (lastCheckFailed && retry < RETRY_MIN.length) retryTimer = window.setTimeout(auto, RETRY_MIN[retry++] * 60_000);
     else if (!lastCheckFailed) retry = 0;
   };
+  wake = () => { retry = 0; void auto(); };
   window.setTimeout(() => void auto(), 8000);                 // 시작 8초 뒤 한 번
   window.setInterval(() => { retry = 0; void auto(); }, 6 * 3600 * 1000); // 이후 6시간마다
   window.addEventListener("online", () => { if (lastCheckFailed) { retry = 0; void auto(); } });

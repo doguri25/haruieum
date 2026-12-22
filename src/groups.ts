@@ -74,7 +74,8 @@ function resizeSeats(dr: number, dc: number) {
   const at = (r: number, c: number) => (r < s.rows && c < s.cols ? r * s.cols + c : -1);
   const n: Seats = { rows, cols, cells: [], fixed: [] };
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = at(r, c); n.cells.push(i < 0 ? 0 : s.cells[i]); if (s.fixed.includes(i)) n.fixed.push(r * cols + c); }
-  write(S_KEY, fitSeats(n, roster().map((x) => x.n)));
+  fitSeats(n, roster().map((x) => x.n)); if (dr < 0 && n.rows >= s.rows) return; // 3.11.0: 줄일 수 없을 때 자리와 고정이 흐트러지지 않게
+  write(S_KEY, n);
 }
 const neighbours = (s: Seats) => { const o = new Set<string>(); s.cells.forEach((a, i) => { const b = s.cells[i + 1]; if ((i + 1) % s.cols && a > 0 && b > 0) o.add([a, b].sort((x, y) => x - y).join("-")); }); return o; };
 export function shuffleSeats() {

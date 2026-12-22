@@ -6,6 +6,7 @@
 //  - 투표가 끝나도 방은 그대로 → 다음 질문을 QR 없이 이어서. 창을 닫으면 방도 닫음
 //  - 저장: "sb.poll" { mode, hide, who, cur, list:[{ id, t 질문, o:[보기], multi }] }
 // ============================================================
+import { askConfirm } from "./confirm";
 import { uid } from "./duty";
 import { packPoll, pickOf, POLL_COLOR, POLL_INK, POLL_MAX, POLL_SETS } from "./game-proto";
 import { everyone, GameRoom, type Kid, quitButton } from "./game-room";
@@ -105,7 +106,10 @@ function act(b: HTMLElement) {
     case "newask": { const x = fresh(); st.list = [x, ...st.list.filter((y) => y.t.trim() || y.o.some((o) => o.trim()))].slice(0, KEEP); st.cur = x.id; save(); setup(); ui.querySelector<HTMLElement>(".pl-ask")?.focus(); return; }
     case "delask": if (was !== "ask" && q.t.trim()) { sure = "ask"; break; } st.list = st.list.filter((x) => x !== q); if (!st.list.length) st.list.push(fresh()); st.cur = st.list[0].id; break;
     case "addo": q.o.push(""); save(); setup(); ui.querySelector<HTMLElement>(`[data-o="${q.o.length - 1}"]`)?.focus(); return;
-    default: if (d.mode) { st.mode = d.mode as Save["mode"]; if (wall()) room.drop(); } else if (d.ask) st.cur = d.ask; else if (d.set) q.o = [...POLL_SETS[Number(d.set)]]; else if (d.delo) q.o.splice(Number(d.delo), 1); else return;
+    default: if (d.mode) {
+      const to = d.mode as Save["mode"], in_ = room.joined().length;
+      if (to === "wall" && !wall() && in_) { void askConfirm(`들어와 있는 학생 ${in_}명이 나가게 돼요. 다시 하려면 QR로 또 들어와야 해요.`, { title: "QR 방을 닫을까요?", ok: "방 닫기" }).then((yes) => { if (!yes || phase !== "setup") return; st.mode = to; room.drop(); save(); setup(); }); return; }
+      st.mode = to; if (wall()) room.drop(); } else if (d.ask) st.cur = d.ask; else if (d.set) q.o = [...POLL_SETS[Number(d.set)]]; else if (d.delo) q.o.splice(Number(d.delo), 1); else return;
   }
   const f = ["do", "mode", "ask", "set", "delo"].find((k) => d[k]), v = f && d[f]; save(); setup(); if (f) ui.querySelector<HTMLElement>(`[data-${f}="${v}"]`)?.focus({ preventScroll: true });
 }

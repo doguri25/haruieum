@@ -11,13 +11,14 @@
 // ============================================================
 import { storage } from "./storage";
 import { COLOR_SKINS, SHAPE_SKINS, currentSkin, skinThumb } from "./skins";
+import { GROUPS, TOOLS, toolOf, type Tool } from "./tools";
+import { DOCK_MAX, applyDock, canDock, dockKeys, dockName, isDefault, moveDock, resetDock, toggleDock, whenDocked } from "./dock";
 
 const W = window as any;
 const $ = (id: string) => document.getElementById(id);
 const call = (name: string, ...args: unknown[]) => { const f = W[name]; if (typeof f === "function") return f(...args); console.warn(`${name} 함수가 없습니다`); };
 const icons = () => W.lucide?.createIcons();
 const esc = (v: string) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-const anyModalOpen = () => !!document.querySelector(".modal.active");
 
 // ---------------------------------------------------------------- 지금 수업 상태
 interface Slot { name: string; subject: string; start: number; end: number; startStr: string; endStr: string }
@@ -146,48 +147,8 @@ export async function toggleAutostart() {
   await syncAutostart();
 }
 
-// ---------------------------------------------------------------- 모든 도구 모아 보기
-interface Tool { key: string; label: string; icon: string; tone: string; words: string; run: () => void }
-const openSettingsAt = (id: string) => { call("openSettingsModal"); window.setTimeout(() => $(id)?.scrollIntoView({ block: "start", behavior: "smooth" }), 120); };
-// 3.1.1: 모아 보기에선 떠 있는 창이 가려져 열려 있는지 안 보이므로, 누르면 '열기'만 (예전엔 열려 있던 타이머·노트를 닫아 버렸음)
-const openOnly = (elId: string, fn: string) => () => { if ($(elId)?.classList.contains("hidden") ?? true) call(fn); };
-const TOOLS: Tool[] = [
-  { key: "picker", label: "뽑기", icon: "dices", tone: "plum", words: "뽑기 랜덤 학생 번호 이름 발표 순서 추첨 중복 없이", run: () => call("pickRandomNumber") },
-  { key: "groups", label: "모둠 짜기", icon: "users", tone: "aubergine", words: "모둠 짜기 조 편성 팀 나누기 섞기", run: () => W.classGroups?.open?.("group") },
-  { key: "seats", label: "자리 바꾸기", icon: "armchair", tone: "aubergine", words: "자리 바꾸기 배치 좌석 짝 책상 섞기", run: () => W.classGroups?.open?.("seat") },
-  { key: "score", label: "점수판", icon: "trophy", tone: "rose", words: "점수판 모둠 점수 개인 점수 칭찬 상점 벌점", run: () => W.score?.toggle?.(true) },
-  { key: "handin", label: "제출물 확인", icon: "inbox", tone: "green", words: "제출물 확인 숙제 과제 검사 가정통신문 회신서 걷기 안 낸 학생 일기장 독서록", run: () => W.handin?.toggle?.(true) },
-  { key: "goal", label: "우리 반 목표", icon: "thermometer", tone: "red", words: "우리 반 목표 온도계 보상 학급 온도계 칭찬 모으기 점수", run: () => W.goal?.open?.() },
-  { key: "poll", label: "투표·의견", icon: "chart-bar", tone: "violet", words: "투표 의견 모으기 설문 qr 학급 회의 다수결 찬성 반대 이해도 거수 손들기 선거", run: () => W.poll?.open?.() },
-  { key: "race", label: "달리기 시합", icon: "flag", tone: "orange", words: "달리기 시합 게임 순위 정하기 장애물 캐릭터 운동회 경주 개인 점수", run: () => W.race?.open?.() },
-  { key: "ox", label: "OX 퀴즈", icon: "circle-question-mark", tone: "sky", words: "ox 오엑스 퀴즈 게임 문제 골든벨 정리 살아남기 패자부활", run: () => W.ox?.open?.() },
-  { key: "tug", label: "줄다리기", icon: "hand-grab", tone: "teal", words: "줄다리기 게임 청군 백군 운동회 모둠 대항 편", run: () => W.tug?.open?.() },
-  { key: "timer", label: "타이머", icon: "timer", tone: "orange", words: "타이머 시간 초시계 스톱워치 미리 알림", run: openOnly("floating-timer", "toggleTimerPopup") },
-  { key: "noise", label: "소음 측정", icon: "audio-lines", tone: "teal", words: "소음 측정 조용 소리 마이크 시끄러움", run: openOnly("floating-noise-meter", "toggleNoiseMeter") },
-  { key: "attention", label: "주목!", icon: "megaphone", tone: "amber", words: "주목 집중 박수 신호 종", run: () => call("playAttentionBell") },
-  { key: "youtube", label: "유튜브", icon: "youtube", tone: "red", words: "유튜브 영상 동영상 노래 youtube", run: () => call("openYouTube") },
-  { key: "tinkerbell", label: "팅커벨", icon: "sparkles", tone: "violet", words: "팅커벨 사이트 학습 퀴즈", run: () => call("openExternalSite", "tinkerbell") },
-  { key: "iscream", label: "아이스크림", icon: "ice-cream-cone", tone: "pink", words: "아이스크림 사이트 학습 수업자료", run: () => call("openExternalSite", "iscream") },
-  { key: "lunch", label: "급식", icon: "utensils", tone: "green", words: "급식 점심 식단 메뉴 알레르기 칼로리 학교", run: () => call("openLunchModal") },
-  { key: "popupnote", label: "팝업 노트", icon: "sticky-note", tone: "gold", words: "팝업 노트 메모 쪽지", run: openOnly("floating-popup-note", "togglePopupNote") },
-  { key: "qr", label: "QR 코드", icon: "qr-code", tone: "slate", words: "qr 큐알 코드 링크 주소", run: () => W.qr?.open?.() },
-  { key: "weather", label: "날씨", icon: "sun", tone: "sky", words: "날씨 미세먼지 기온 비 눈 지역", run: () => call("openWeather") },
-  { key: "calendar", label: "학사일정", icon: "calendar-days", tone: "rose", words: "학사일정 달력 휴일 방학 행사 쉬는 날", run: () => call("openCalendar") },
-  { key: "duty", label: "당번·1인 1역", icon: "clipboard-list", tone: "teal", words: "당번 1인 1역 일인일역 역할 급식 칠판 우유", run: () => W.duty?.open?.() },
-  { key: "dday", label: "D-day", icon: "calendar-heart", tone: "plum", words: "d-day 디데이 남은 날 방학 현장학습 시험", run: () => W.dday?.open?.() },
-  { key: "morning", label: "아침 활동", icon: "sunrise", tone: "amber", words: "아침 활동 할 일 자습 책 읽기 우유 등교 1교시 전", run: () => W.morning?.open?.() },
-  { key: "saved", label: "지난 기록", icon: "folder-open", tone: "aubergine", words: "지난 기록 보관 판서 알림장 불러오기 목록", run: () => call("openSavedBoards") },
-  { key: "save", label: "지금 보관", icon: "archive", tone: "aubergine", words: "보관 저장 기록 남기기", run: () => call("saveBoard") },
-  { key: "focus", label: "집중 모드", icon: "maximize-2", tone: "ink", words: "집중 모드 크게 전체 판서만", run: () => toggleFocus(true) },
-  { key: "bells", label: "교시 알람", icon: "bell-ring", tone: "orange", words: "교시 알람 종소리 수업 종 쉬는 시간 멜로디", run: () => call("openAlarmSettingsModal") },
-  { key: "time", label: "시간·지정 알람", icon: "alarm-clock", tone: "orange", words: "시간 지정 알람 시계 24시간 퇴근", run: () => call("openTimeSettingsModal") },
-  { key: "tools", label: "도구 설정", icon: "settings-2", tone: "graphite", words: "도구 설정 dock 숨기기 학생 명렬표 뽑기 번호 위치", run: () => call("openToolSettings") },
-  { key: "backup", label: "데이터 백업", icon: "database", tone: "graphite", words: "데이터 백업 복원 저장 옮기기 새 pc", run: () => openSettingsAt("settings-backup") },
-  { key: "widgets", label: "위젯 편집", icon: "layout-panel-left", tone: "plum", words: "위젯 편집 첫 화면 오른쪽 칸 고르기 순서 메모", run: () => W.widgets?.openEditor?.() },
-  { key: "theme", label: "디자인 테마", icon: "palette", tone: "orange", words: "디자인 테마 스킨 색 배경 오로라 다크 칠판", run: () => openSettingsAt("skin-cards") },
-  { key: "settings", label: "환경 설정", icon: "settings", tone: "graphite", words: "환경 설정 시간표 과목 학교 업데이트", run: () => call("openSettingsModal") },
-  { key: "about", label: "버전 정보", icon: "info", tone: "slate", words: "버전 정보 업데이트 만든 사람", run: () => call("showVersionInfo") },
-];
+// ---------------------------------------------------------------- 모든 도구 모아 보기 (목록은 tools.ts, 아래 도구 모음은 dock.ts)
+let editing = false, picked = "";
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
 function htmlLines(html: string, max = 4): string[] {
@@ -235,20 +196,47 @@ function renderWindows() {
     card("saved", `지난 기록 · ${saved.length}개`, `<span class="sb-ov-list">${saved.length ? saved.slice(0, 3).map((b) => `<span><b>${esc(b.title || "제목 없음")}</b><i>${esc(b.date || "")}</i></span>`).join("") : `<span class="sb-ov-blank">아직 보관한 기록이 없어요</span>`}</span>`, false);
 }
 
+const tile = (t: Tool, on: boolean) => `<button type="button" class="sb-ov-tool" data-tool="${t.key}"${editing ? ` aria-pressed="${on}"` : ""}><span class="sb-tile sb-tone-${t.tone}"><i data-lucide="${t.icon}"></i>${editing ? `<span class="sb-ov-mark"><i data-lucide="${on ? "check" : "plus"}"></i></span>` : ""}</span><span class="sb-ov-tool-label">${esc(t.label)}</span></button>`;
 function renderGrid(q = "") {
   const grid = $("sb-ov-grid"); if (!grid) return;
-  const nq = norm(q);
-  const hits = TOOLS.filter((t) => !nq || norm(t.label + " " + t.words).includes(nq));
-  grid.innerHTML = hits.map((t) => `<button type="button" class="sb-ov-tool" data-tool="${t.key}"><span class="sb-tile sb-tone-${t.tone}"><i data-lucide="${t.icon}"></i></span><span class="sb-ov-tool-label">${esc(t.label)}</span></button>`).join("");
+  const nq = norm(q), inDock = editing ? dockKeys() : [];
+  const hits = TOOLS.filter((t) => (!editing || canDock(t.key)) && (!nq || norm(t.label + " " + (t.short || "") + " " + t.words).includes(nq)));
+  // 3.11.0: 도구가 많아져 용도별로 묶음. 찾는 중에는 묶지 않고 맞는 것만
+  grid.classList.toggle("is-found", !!nq);
+  grid.innerHTML = nq ? hits.map((t) => tile(t, inDock.includes(t.key))).join("") : GROUPS.map((g) => `<section class="sb-ov-group" data-group="${g.id}"><h3>${g.name}</h3><div>${hits.filter((t) => t.group === g.id).map((t) => tile(t, inDock.includes(t.key))).join("")}</div></section>`).join("");
   const empty = $("sb-ov-empty");
   if (empty) { empty.hidden = hits.length > 0; empty.textContent = hits.length ? "" : `‘${q}’에 맞는 도구가 없어요. 다른 낱말로 찾아보세요.`; }
   // 검색 중에는 열린 화면 대신 결과만
-  const wins = $("sb-ov-windows"); if (wins) wins.hidden = !!nq;
+  const wins = $("sb-ov-windows"); if (wins) wins.hidden = !!nq || editing;
   icons();
 }
 
+// ---- 도구 모음 고치기 (3.11.0)
+function renderDockEdit(note = "") {
+  const box = $("sb-ov-dock"), btn = $("sb-ov-edit"), hint = $("sb-ov-hint"); if (!box || !btn) return;
+  $("sb-overview")?.classList.toggle("is-editing", editing); box.hidden = !editing; btn.hidden = editing;
+  if (hint) hint.hidden = editing;
+  if (!editing) { box.innerHTML = ""; return; }
+  const keys = dockKeys(), at = keys.indexOf(picked); if (at < 0) picked = "";
+  const btnOf = (act: string, icon: string, name: string, off = false) => `<button type="button" data-dock="${act}"${off ? " disabled" : ""}><i data-lucide="${icon}"></i>${name}</button>`;
+  box.innerHTML = `<div class="sb-ov-dockhead"><h3>아래 도구 모음 <b>${keys.length}</b></h3><p role="status">${note || (picked ? `‘${esc(dockName(toolOf(picked)!))}’의 자리를 옮기거나 빼요` : "아래에서 누르면 넣거나 빠져요. 순서를 바꾸려면 여기 있는 도구를 먼저 눌러요")}</p>
+    <div class="sb-ov-dockacts">${picked ? btnOf("left", "arrow-left", "앞으로", at === 0) + btnOf("right", "arrow-right", "뒤로", at === keys.length - 1) + btnOf("out", "minus", "빼기") : btnOf("reset", "rotate-ccw", "처음대로", isDefault())}${btnOf("done", "check", "다 했어요")}</div></div>
+    <div class="sb-ov-strip">${keys.map((k) => { const t = toolOf(k)!; return `<button type="button" data-pick="${k}" aria-pressed="${k === picked}"><span class="sb-tile sb-tone-${t.tone}"><i data-lucide="${t.icon}"></i></span><span>${esc(dockName(t))}</span></button>`; }).join("") || `<span class="sb-ov-blank">비어 있어요. 아래에서 자주 쓰는 도구를 눌러 넣으세요</span>`}</div>`;
+  icons();
+}
+function setEditing(on: boolean) { editing = on; picked = ""; renderDockEdit(); renderGrid(($("sb-ov-input") as HTMLInputElement | null)?.value || ""); }
+/** 도구 설정 창의 단추에서: 모아 보기를 고치기 상태로 엶 */
+export function editDock() { call("closeModal", "modal-tool-settings"); toggleOverview(true); setEditing(true); }
+function pressTool(key: string) {
+  if (!editing) { runTool(key); return; }
+  const had = dockKeys().includes(key), ok = toggleDock(key); if (ok) picked = had ? "" : picked;
+  renderDockEdit(ok ? "" : `도구 모음에는 ${DOCK_MAX}개까지 넣을 수 있어요. 하나를 먼저 빼 주세요`);
+  // 누른 칸만 바꿈 (찾던 자리와 초점이 그대로 있게)
+  if (ok) { const b = document.querySelector<HTMLElement>(`.sb-ov-tool[data-tool="${key}"]`), m = b?.querySelector(".sb-ov-mark"); b?.setAttribute("aria-pressed", String(!had)); if (m) m.innerHTML = `<i data-lucide="${had ? "plus" : "check"}"></i>`; icons(); }
+}
+
 function runTool(key: string) {
-  const t = TOOLS.find((x) => x.key === key); if (!t) return;
+  const t = toolOf(key); if (!t) return;
   toggleOverview(false);
   window.setTimeout(() => t.run(), 0);
 }
@@ -261,7 +249,7 @@ export function toggleOverview(force?: boolean) {
     toggleQuick(false);
     const input = $("sb-ov-input") as HTMLInputElement | null;
     if (input) input.value = "";
-    renderWindows(); renderGrid("");
+    editing = false; renderDockEdit(); renderWindows(); renderGrid("");
     ov.hidden = false;
     document.body.classList.add("sb-ov-open");
     requestAnimationFrame(() => input?.focus({ preventScroll: true }));
@@ -278,13 +266,22 @@ function initOverview() {
   if (!ov || !input) return;
   input.addEventListener("input", () => renderGrid(input.value));
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); const first = ov.querySelector<HTMLElement>(".sb-ov-tool"); if (first) runTool(first.dataset.tool!); }
+    if (e.key === "Enter") { e.preventDefault(); const first = ov.querySelector<HTMLElement>(".sb-ov-tool"); if (first && input.value.trim()) pressTool(first.dataset.tool!); } // 아무것도 안 적고 Enter 는 무시 (뽑기가 바로 돌아가 버렸음)
     if (e.key === "Escape" && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ""; renderGrid(""); }
   });
   ov.addEventListener("click", (e) => {
     const tgt = e.target as HTMLElement;
     const tool = tgt.closest<HTMLElement>(".sb-ov-tool");
-    if (tool) { runTool(tool.dataset.tool!); return; }
+    if (tool) { pressTool(tool.dataset.tool!); return; }
+    if (tgt.closest("#sb-ov-edit")) { setEditing(true); return; }
+    const pick = tgt.closest<HTMLElement>("[data-pick]")?.dataset.pick, act = tgt.closest<HTMLElement>("[data-dock]")?.dataset.dock;
+    if (pick) { picked = picked === pick ? "" : pick; renderDockEdit(); document.querySelector<HTMLElement>(`[data-pick="${pick}"]`)?.focus({ preventScroll: true }); return; }
+    if (act) {
+      if (act === "done") { toggleOverview(false); return; }
+      if (act === "left" || act === "right") { moveDock(picked, act === "left" ? -1 : 1); renderDockEdit(); (document.querySelector<HTMLElement>(`[data-dock="${act}"]:not([disabled])`) ?? document.querySelector<HTMLElement>(`[data-pick="${picked}"]`))?.focus({ preventScroll: true }); return; }
+      if (act === "out") pressTool(picked); else if (act === "reset") { resetDock(); setEditing(true); }
+      return;
+    }
     const win = tgt.closest<HTMLElement>(".sb-ov-win");
     if (win) {
       const k = win.dataset.win;
@@ -294,7 +291,7 @@ function initOverview() {
       return;
     }
     // 빈 곳(검색창·버튼이 아닌 곳)을 누르면 닫힘
-    if (e.detail < 2 && !tgt.closest(".sb-ov-search")) toggleOverview(false); // 두 번 눌러 열어도 바로 닫히지 않게
+    if (!editing && e.detail < 2 && !tgt.closest(".sb-ov-search")) toggleOverview(false); // 두 번 눌러 열어도 바로 닫히지 않게
   });
 }
 
@@ -317,12 +314,32 @@ export function peekDock() {
 }
 
 // ---------------------------------------------------------------- Dock: 열려 있는 도구 표시
-function watchRunning(panelId: string, btnId: string, openWhen: (el: HTMLElement) => boolean) {
-  const panel = $(panelId), btn = $(btnId);
-  if (!panel || !btn) return;
-  const sync = () => btn.classList.toggle("is-open", openWhen(panel));
-  new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ["class"] });
-  sync();
+function watchRunning(panelId: string, key: string, openWhen: (el: HTMLElement) => boolean) {
+  const panel = $(panelId); if (!panel) return;
+  whenDocked(key, (btn) => {
+    const sync = () => btn.classList.toggle("is-open", openWhen(panel));
+    new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ["class"] });
+    sync();
+  });
+}
+
+// ---------------------------------------------------------------- 환경 설정의 탭 (3.11.0)
+/** 탭 이름(time·look·app·data) 또는 그 안에 있는 항목의 id */
+export function settingsTab(id: string) {
+  const m = $("modal-settings"); if (!m) return;
+  const inside = $(id)?.closest<HTMLElement>("[data-set-panel]")?.dataset.setPanel, tab = inside || id;
+  m.querySelectorAll<HTMLElement>("[data-set-tab]").forEach((b) => { const on = b.dataset.setTab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+  m.querySelectorAll<HTMLElement>("[data-set-panel]").forEach((p) => { p.hidden = p.dataset.setPanel !== tab; });
+  m.querySelector(".sb-set-body")?.scrollTo(0, 0);
+}
+function initSettingsTabs() {
+  const bar = document.querySelector<HTMLElement>("#modal-settings [role=tablist]"); if (!bar) return;
+  bar.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-set-tab]"); if (b) settingsTab(b.dataset.setTab!); });
+  bar.addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!step) return;
+    const all = [...bar.querySelectorAll<HTMLElement>("[data-set-tab]")], i = all.findIndex((b) => b.getAttribute("aria-selected") === "true"), to = all[(i + step + all.length) % all.length];
+    e.preventDefault(); settingsTab(to.dataset.setTab!); to.focus();
+  });
 }
 
 // ---------------------------------------------------------------- 시작
@@ -348,12 +365,15 @@ export function initShell() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!$("sb-overview")?.hidden) { e.preventDefault(); toggleOverview(false); return; }
+    if (!$("sb-overview")?.hidden) { e.preventDefault(); if (editing) setEditing(false); else toggleOverview(false); return; }
     if (!$("sb-quick")?.hidden) { e.preventDefault(); toggleQuick(false); return; }
-    if (document.body.classList.contains("sb-focus") && !anyModalOpen()) toggleFocus(false);
+    // 3.11.0: 열린 창도 Esc 로 닫힘 (맨 위 것부터)
+    const top = [...document.querySelectorAll<HTMLElement>(".modal.active")].sort((a, b) => (Number(getComputedStyle(a).zIndex) || 0) - (Number(getComputedStyle(b).zIndex) || 0)).pop();
+    if (top) { if (!e.isComposing && !e.defaultPrevented) { e.preventDefault(); W.closeModal(top.id); } return; }
+    if (document.body.classList.contains("sb-focus")) toggleFocus(false);
   });
   document.addEventListener("fullscreenchange", syncFullscreen);
-  initOverview();
+  initOverview(); initSettingsTabs(); applyDock();
   syncBell();
   $("sb-quick")?.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-skin-id]");
@@ -367,12 +387,13 @@ export function initShell() {
 
   // Dock: 열려 있는 떠 있는 창
   const shown = (el: HTMLElement) => !el.classList.contains("hidden");
-  watchRunning("floating-timer", "btn-tool-timer", shown);
-  watchRunning("floating-noise-meter", "btn-tool-noise", shown);
-  watchRunning("floating-popup-note", "btn-tool-popupnote", shown);
-  watchRunning("floating-youtube", "btn-tool-youtube", shown);
-  watchRunning("floating-score", "btn-tool-score", shown);
-  watchRunning("modal-lunch", "btn-tool-lunch", (el) => el.classList.contains("active"));
+  watchRunning("floating-timer", "timer", shown);
+  watchRunning("floating-noise-meter", "noise", shown);
+  watchRunning("floating-popup-note", "popupnote", shown);
+  watchRunning("floating-youtube", "youtube", shown);
+  watchRunning("floating-score", "score", shown);
+  watchRunning("floating-handin", "handin", shown);
+  watchRunning("modal-lunch", "lunch", (el) => el.classList.contains("active"));
 
 }
 
@@ -380,8 +401,8 @@ declare global {
   interface Window {
     shell: {
       toggleOverview: typeof toggleOverview; toggleQuick: typeof toggleQuick; toggleFocus: typeof toggleFocus; peekDock: typeof peekDock;
-      setBoardMode: typeof setBoardMode; toggleBell: typeof toggleBell; toggleAutostart: typeof toggleAutostart; status: typeof computeStatus;
+      setBoardMode: typeof setBoardMode; editDock: typeof editDock; settingsTab: typeof settingsTab; toggleBell: typeof toggleBell; toggleAutostart: typeof toggleAutostart; status: typeof computeStatus;
     };
   }
 }
-window.shell = { toggleOverview, toggleQuick, toggleFocus, peekDock, setBoardMode, toggleBell, toggleAutostart, status: computeStatus };
+window.shell = { editDock, settingsTab, toggleOverview, toggleQuick, toggleFocus, peekDock, setBoardMode, toggleBell, toggleAutostart, status: computeStatus };

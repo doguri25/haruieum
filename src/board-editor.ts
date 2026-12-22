@@ -134,6 +134,19 @@ function busyNotice(text: string): () => void {
 
 type UpdateListener = () => void;
 
+/** 붙여 넣은 글 다듬기 (3.11.0): 한글·워드·엑셀의 '검정' 글자색은 빼서 칠판 색에 맞는 글자색을 쓰게 (초록 칠판에서 거의 안 보였음), pt 는 px 로.
+ *  판서 안에서 복사한 것(data-pm-slice)은 그대로 */
+function cleanPasted(html: string): string {
+  if (/data-pm-slice/.test(html)) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll<HTMLElement>("[style]").forEach((e) => {
+    const c = e.style.color, m = c.match(/^rgba?\((\d+), (\d+), (\d+)/);
+    if (/^(?:black|windowtext|canvastext)$/i.test(c) || (m && Math.max(+m[1], +m[2], +m[3]) < 56)) e.style.removeProperty("color");
+    if (/pt$/.test(e.style.fontSize)) e.style.fontSize = Math.round((parseFloat(e.style.fontSize) * 4) / 3) + "px";
+  });
+  return doc.body.innerHTML;
+}
+
 class BoardEditor {
   private editor!: Editor;
   private container!: HTMLElement;
@@ -186,10 +199,17 @@ class BoardEditor {
         scrollMargin: { top: 5, left: 5, right: 5, bottom: 108 },
         // Tab = 네 칸 띄우기 (예전엔 글꼴 고르기로 초점이 넘어가 이어서 친 글씨가 사라졌음). 목록·표 안에서는 원래 기능
         handleKeyDown: (view, e) => {
-          if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.altKey || this.editor.isActive("listItem") || this.editor.isActive("table")) return false;
-          view.dispatch(view.state.tr.insertText("    ").scrollIntoView());
+          // 3.11.0: 사진을 넣으면 그 사진이 골라진 채라, 이어서 친 글씨가 사진을 지우고 들어갔음 → 글자를 치면 사진 아래에서 시작
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.keyCode === 229)) { this.leaveImage(); return false; }
+          if (e.key !== "Tab" || e.ctrlKey || e.altKey) return false;
+          // 3.11.0: 더 들여 쓸 수 없는 첫 목록 줄이나 Shift+Tab 에서도 초점이 도구로 나가지 않게 (이어서 친 글씨가 사라졌음)
+          const c = this.editor.commands;
+          if (this.editor.isActive("listItem") && (e.shiftKey ? c.liftListItem("listItem") : c.sinkListItem("listItem"))) return true;
+          if (this.editor.isActive("table")) { if (e.shiftKey) c.goToPreviousCell(); else if (!c.goToNextCell()) this.editor.chain().addRowAfter().goToNextCell().run(); return true; }
+          if (!e.shiftKey && !this.editor.isActive("listItem")) view.dispatch(view.state.tr.insertText("    ").scrollIntoView());
           return true;
         },
+        transformPastedHTML: cleanPasted,
         handleDrop: (_view, event, _slice, moved) => {
           const dropped = Array.from(event.dataTransfer?.files ?? []);
           if (moved || dropped.length === 0) return false;
@@ -204,12 +224,12 @@ class BoardEditor {
           // 2.8.2: 본문(body)의 글자만 셈 — 워드는 <head> 에 문서 설정(XML)이 들어 있어, 예전 방식은 그림만 복사해도 '글자 있음'으로 보고
           // 열 수 없는 file:/// 그림을 넣었음
           const bodyText = html ? (new DOMParser().parseFromString(html, "text/html").body?.textContent || "").replace(/\u00a0/g, " ").trim() : "";
-          if (bodyText) return false;
+          if (bodyText) { this.leaveImage(); return false; }
           const items = Array.from(event.clipboardData?.items ?? []);
           const files = items.filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter((f): f is File => !!f);
           if (files.length === 0) return false;
           event.preventDefault();
-          files.forEach((f) => void this.insertImageFile(f));
+          void this.insertImages(files);
           return true;
         },
       },
@@ -245,6 +265,7 @@ class BoardEditor {
     window.addEventListener("drop", (e) => { if (isFileDrag(e)) e.preventDefault(); });
     // 스크롤하면 사진 도구 위치 갱신
     container.addEventListener("scroll", () => this.updateImageToolbar());
+    window.addEventListener("resize", () => requestAnimationFrame(() => this.updateImageToolbar())); // 집중 모드로 판이 넓어졌을 때도 (3.11.0)
     // 편집기 안에서의 직접 조작(클릭·키 입력)만 기억한 선택 범위를 지우게 함
     const mark = () => { this.lastEditorInteraction = Date.now(); };
     this.editor.view.dom.addEventListener("mousedown", mark, true);
@@ -320,7 +341,7 @@ class BoardEditor {
       if (!node.isText) return;
       const start = Math.max(from, pos), end = Math.min(to, pos + node.nodeSize);
       const existing = node.marks.find((m) => m.type === markType);
-      const cur = parseInt((existing?.attrs.fontSize as string) || "", 10) || fallbackPx;
+      const size = (existing?.attrs.fontSize as string) || "", cur = Math.round(parseFloat(size) * (/pt$/i.test(size) ? 4 / 3 : 1)) || fallbackPx; // 3.11.0: 붙여 넣은 pt 를 px 로 (크게를 눌렀는데 작아졌음)
       const next = Math.min(150, Math.max(10, cur + delta));
       const attrs = { ...(existing?.attrs ?? {}), fontSize: next + "px" };
       tr.addMark(start, end, markType.create(attrs));
@@ -340,7 +361,19 @@ class BoardEditor {
   }
   undo() { this.editor.chain().focus().undo().run(); }
   redo() { this.editor.chain().focus().redo().run(); }
+  /** 사진이 골라져 있으면 그 아래 글줄로 나옴 (없으면 만듦) */
+  private leaveImage() {
+    if (!this.selectedImage()) return;
+    const { state, view } = this.editor, at = state.selection.to, next = state.doc.resolve(at).nodeAfter, tr = state.tr;
+    if (!next?.isTextblock) tr.insert(at, state.schema.nodes.paragraph.create());
+    view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)));
+  }
   insertTable(rows: number, cols: number) {
+    // 3.11.0: 골라 둔 글씨나 사진을 지우고 표가 들어갔음 → 그 뒤에 넣음. 표 안에서는 그 표 아래에 (표 속의 표가 되지 않게)
+    this.leaveImage();
+    const { $to } = this.editor.state.selection; let out = -1;
+    for (let d = $to.depth; d > 0; d--) if ($to.node(d).type.name === "table") out = $to.after(d);
+    if (out >= 0) this.editor.chain().insertContentAt(out, { type: "paragraph" }).setTextSelection(out + 1).run(); else this.editor.commands.setTextSelection($to.pos);
     this.editor.chain().focus().insertTable({ rows, cols, withHeaderRow: false }).run();
   }
 
@@ -355,7 +388,12 @@ class BoardEditor {
   private insertDroppedFiles(dropped: File[]) {
     const files = dropped.filter(isImageFile);
     if (files.length === 0) { alert("이미지 파일만 삽입할 수 있습니다."); return; }
-    files.forEach((f) => void this.insertImageFile(f));
+    void this.insertImages(files);
+  }
+  /** 여러 장은 고른 순서대로 하나씩 (3.11.0: 예전엔 작은 사진이 먼저 끝나 순서가 뒤바뀌었음) */
+  private async insertImages(files: File[]) {
+    const gen = this.docGen;
+    for (const f of files) { if (gen !== this.docGen) return; await this.insertImageFile(f); }
   }
 
   /** 파일을 최대 1024px 로 줄여 삽입 (v1 과 같은 규칙). 2.6.0:

@@ -154,6 +154,7 @@
 [data-shape="pixel"] #sb-dock-inner .sb-dock-item:hover { background: #fff3c9; } [data-shape="pixel"] #sb-dock-inner .sb-dock-item:active { box-shadow: inset 0.2rem 0.2rem 0 #b99a5e, inset -0.2rem -0.2rem 0 #fbf0cf; }
 [data-shape="pixel"] #sb-dock-inner .sb-dock-item.is-open { background: #ffe14d; box-shadow: inset 0 0 0 0.2rem #fff; }
 [data-shape="pixel"] .sb-tile { border-radius: 0; clip-path: var(--notch); box-shadow: none !important; transform: none !important; } [data-shape="pixel"] .sb-dock .sb-tile { width: 2.9rem; height: 2.9rem; }
+[data-shape="pixel"] .sb-ov-mark { right: 0; top: 0; border-radius: 0; box-shadow: none; } /* 타일을 잘라 내는 모양이라 안쪽에 */
 [data-shape="pixel"] .sb-tone-glass.sb-tile { background: #2b3585 !important; color: #fff !important; }
 [data-shape="pixel"] .sb-dock .sb-run { display: none; } [data-shape="pixel"] .sb-dock-sep { width: 0.1rem; margin: 0; background: none; }
 [data-shape="pixel"] :is(.sb-win-ico, .sb-dialog-ico) { border-radius: 0; box-shadow: none; clip-path: var(--notch); }

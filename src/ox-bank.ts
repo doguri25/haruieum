@@ -20,7 +20,8 @@ export const practice = (): QSet => ({ id: "practice", name: "연습 문제", q:
 
 const YES = /^(?:o|ㅇ|○|◯|⭕️?|참|맞음|맞다|true)$/i, NO = /^(?:x|×|✕|✖️?|❌|거짓|틀림|틀리다|false)$/i;
 const answer = (s: string): 0 | 1 | null => { const k = s.trim().replace(/^(?:정답|답)\s*[:：]?\s*/, "").replace(/^[(\[{<「]+|[)\]}>」.]+$/g, "").trim(); return YES.test(k) ? 0 : NO.test(k) ? 1 : null; };
-const tidy = (s: string) => s.trim().replace(/\*\*/g, "").replace(/^(?:[-*•·]\s+|(?:문제|Q)\s*\d*\s*[.:：)]\s*|\d+\s*[.)번:：]\s*)+/i, "").trim();
+// 번호만 뗌. '3.1 운동', '6.25 전쟁', '2:3' 은 번호가 아님 (3.11.0)
+const tidy = (s: string) => s.trim().replace(/\*\*/g, "").replace(/^(?:[-*•·]\s+|(?:문제|Q)\s*\d*\s*(?:\)|[.:：](?!\d))\s*|\d+\s*(?:[)번]|[.:：](?!\d))\s*)+/i, "").trim();
 /**
  * 붙여 넣은 글에서 문제를 찾음. 한 줄에 '문제 | O | 풀이'(표·엑셀 포함), '문제 (O)', 또는 문제 다음 줄에 '정답: O', '풀이: …'
  * 답이 하나도 없으면 모두 문제로 넣고 답은 비워 둠. 답을 찾지 못한 줄 수도 알려 줌

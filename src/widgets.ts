@@ -160,7 +160,7 @@ function initMemo() {
     storage.setItem(MEMO_KEY, ta.value);
     if (state) state.textContent = "저장 중…";
     window.clearTimeout(memoTimer);
-    memoTimer = window.setTimeout(() => { if (state) state.textContent = "저장됨"; }, 700);
+    memoTimer = window.setTimeout(() => { if (state) state.textContent = storage.failing ? "저장 다시 시도 중" : "저장됨"; }, 700);
   });
   ta.addEventListener("blur", () => { if (state) state.textContent = ""; });
 }
@@ -174,7 +174,7 @@ function syncTimer() {
   const txt = fmt(st.remaining);
   if (time.textContent !== txt) time.textContent = txt;
   const r = st.total > 0 ? Math.max(0, Math.min(1, st.remaining / st.total)) : 0;
-  if (bar) { bar.style.width = (r * 100).toFixed(1) + "%"; bar.dataset.level = r > 0.5 ? "ok" : r > 0.2 ? "half" : "low"; }
+  if (bar) { bar.style.transform = `translateX(${((r - 1) * 100).toFixed(1)}%)`; bar.dataset.level = r > 0.5 ? "ok" : r > 0.2 ? "half" : "low"; }
   // running: 가는 중 · paused: 멈춤(계속) · ready: 시간만 맞춤(시작) · idle: 00:00
   const paused = $("btn-timer-toggle")?.dataset.state === "paused";
   const state = st.running ? "running" : st.remaining > 0 ? (paused ? "paused" : "ready") : "idle";

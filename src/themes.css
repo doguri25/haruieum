@@ -207,7 +207,7 @@
 [data-shape="sheet"] #activity-indicator { border: 3px solid var(--cp-ink) !important; border-radius: 0.5rem !important; box-shadow: none !important; }
 [data-shape="sheet"] #activity-icon-bg { border-radius: 0.3rem !important; box-shadow: none; }
 [data-shape="sheet"] .sb-overview { background: rgba(47, 95, 208, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
-[data-shape="sheet"] .sb-ov-tool .sb-tile { border-radius: 0.5rem; box-shadow: none !important; background: var(--b) !important; color: var(--cp-ink) !important; }
+[data-shape="sheet"] :is(.sb-ov-tool, .sb-ov-strip) .sb-tile { border-radius: 0.5rem; box-shadow: none !important; background: var(--b) !important; color: var(--cp-ink) !important; }
 [data-shape="sheet"] .sb-ov-tool-label, [data-shape="sheet"] .sb-ov-win-title { text-shadow: none; }
 
 /* ============================================================ 옆줄 (낮·밤)

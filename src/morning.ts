@@ -26,7 +26,7 @@ let st: Morning, showing = false, byHand = false, tab = "d", began = 0, from: HT
 
 /** 1교시 시작 시각 (분). 과목을 적은 첫 칸, 없으면 첫 칸 */
 function first(): { at: number; name: string } {
-  const a = [...document.querySelectorAll<HTMLElement>("#timetable-container .timetable-slot")].map((e) => ({ at: isTime(e.dataset.start) ? mins(e.dataset.start) : NaN, name: e.querySelector(".slot-name")?.textContent?.trim() || "1교시", sub: e.querySelector<HTMLInputElement>(".slot-subject")?.value.trim() })).filter((x) => x.at >= 0);
+  const a = [...document.querySelectorAll<HTMLElement>("#timetable-container .timetable-slot")].map((e) => ({ at: isTime(e.dataset.start) ? mins(e.dataset.start) : NaN, name: e.querySelector(".slot-name")?.textContent?.trim() || "1교시", sub: e.querySelector<HTMLInputElement>(".slot-subject")?.value.trim() })).filter((x) => x.at >= 0 && x.name !== "점심");
   return a.find((x) => x.sub) ?? a[0] ?? { at: 540, name: "1교시" };
 }
 const ending = () => (st.to ? { at: mins(st.to), name: "수업" } : first());
@@ -48,7 +48,8 @@ function show(hand: boolean) {
 }
 /** 닫기. 손으로 닫으면 오늘은 다시 뜨지 않음 */
 export function hideMorning(hand = true) {
-  const el = $("morning"); if (!el || !showing) return; showing = false; if (hand) { st.skip = iso(new Date()); save(); }
+  const el = $("morning"); if (!el || !showing) return; showing = false; if (hand && !byHand) { // 미리 본 것을 닫아도 오늘 아침에는 뜸
+    st.skip = iso(new Date()); save(); }
   el.classList.add("is-out"); window.setTimeout(() => { if (!showing) { el.hidden = true; el.classList.remove("is-out"); } }, 400);
 }
 export function tickMorning(now = new Date()) {
@@ -79,7 +80,7 @@ function changed(again = true) { save(); if (again) renderEditor(); if (showing)
 export function initMorning() {
   const el = $("morning"); if (!el) return; st = load();
   el.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; if (b.dataset.hand) toggleHandin(true, b.dataset.hand); else if (b.dataset.act === "edit") openMorning(); else hideMorning(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && showing && !document.querySelector(".modal.active") && !e.defaultPrevented) { e.preventDefault(); hideMorning(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && showing && !document.querySelector(".modal.active") && !(e.target as HTMLElement).closest?.(".sb-floating") && !e.defaultPrevented) { e.preventDefault(); hideMorning(); } });
   const m = $("modal-morning"); m?.addEventListener("click", (e) => {
     const d = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset; if (!d) return; const key = st.each ? tab : "d";
     if (d.act === "on") { st.on = !st.on; if (st.on) st.skip = ""; } else if (d.act === "each") { st.each = !st.each; if (st.each) for (let i = 1; i <= 5; i++) if (!st.list[i].length) st.list[i] = [...st.list.d]; }

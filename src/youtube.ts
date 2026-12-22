@@ -58,7 +58,7 @@ function renderResults(list: Result[]) {
   box.classList.remove("hidden");
   box.scrollTop = 0;
   const grid = el("youtube-results-grid") ?? box;
-  if (!list.length) { grid.innerHTML = `<div class="col-span-full text-center text-slate-400 py-10 font-bold">검색 결과가 없습니다.</div>`; return; }
+  if (!list.length) { grid.innerHTML = `<div class="col-span-full text-center text-slate-500 py-10 font-bold">검색 결과가 없습니다.</div>`; return; }
   // 카드는 <div role="button"> — <button> 은 그리드 안에서 높이가 눌려 제목이 잘리는 문제가 있었음
   grid.innerHTML = list.map((v) => `
     <div role="button" tabindex="0" data-video="${v.id}" class="yt-card sb-tap text-left bg-white rounded-2xl border border-slate-200 hover:border-red-400 hover:shadow-lg transition group cursor-pointer select-none">
@@ -69,7 +69,7 @@ function renderResults(list: Result[]) {
       </div>
     </div>`).join("");
   grid.querySelectorAll<HTMLElement>(".yt-card").forEach((card) => {
-    const go = () => showPlayer(card.dataset.video || "");
+    const go = () => { searchSeq++; setStatus(""); showPlayer(card.dataset.video || ""); }; // 3.11.0: 찾는 중이던 결과가 늦게 와서 방금 튼 영상을 끄지 않게
     card.addEventListener("click", go);
     card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });

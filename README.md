@@ -236,7 +236,15 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.10.0 (지금): 제출물 확인 · QR 투표 · 우리 반 목표 · 아침 활동
+- v3.11.0 (지금): 도구 모음 고치기 · 설정 정리 · 버그 고침
+  - 도구 목록은 `src/tools.ts` 한 곳(36개, 다섯 묶음), 도구 모음의 구성·순서는 `src/dock.ts`(저장 `sb.dock`, 16개까지). 저장한 것이 없으면 예전 `smartBoardToolVisibility`(숨긴 도구)를 따름
+  - 묻는 창 `src/confirm.ts`(`await askConfirm(글, { title, ok, danger })`, `#modal-ask`): tauri-plugin-dialog 2.8 이 `window.confirm` 을 늘 참으로 보이는 Promise 로 바꿔서, 설치한 앱에서는 묻지 않고 지워졌음. **`confirm()` 은 쓰지 말 것**
+  - 톡톡 두 번 막기 `src/tap-guard.ts`: 0.45초 안에 같은 자리에 다른 단추가 나타나 있으면 그 클릭은 버림. 스크립트의 `el.click()` 은 막지 않음
+  - 아이콘(`src/main.ts` `lucideGlobal`)은 새것만 그림. 예전엔 부를 때마다 화면의 모든 아이콘을 갈아 끼워, 누르던 중이면 클릭이 사라졌음
+  - 저장(`src/storage.ts`)은 실패하면 5초부터 60초까지 늘려 가며 다시 시도. 깨진 값은 `readJson()` 이 그 값만 기본으로
+  - 날씨의 오늘 최고·최저는 02시 발표를 하루 한 번 따로 받음(`rangeOfToday`), 기상청의 '값 없음'(±900 이상)은 버림
+  - 검사: `node tests/check.cjs` 에 `ask` · `bells2` · `tools` · `taps` · `kids`. 검사에서 같은 자리를 이어서 누를 때는 사이에 0.5초를 둘 것
+- v3.10.0: 제출물 확인 · QR 투표 · 우리 반 목표 · 아침 활동
   - 제출물 확인: `src/handin.ts`(창 `#floating-handin`, 위젯 `handin`, 저장 `sb.handin`). 번호 칸은 손가락마다 따로 받아 여럿이 함께 눌러도 됨. 점수는 점수판의 `addPerson` 으로 주고 사유는 'OO 제출'
   - 투표·의견: `src/poll.ts`(창 `#poll`, 저장 `sb.poll`), 학생 화면 `student/poll.ts`. 신호는 `s.seed` 를 −30000 이하로 써서(단계·보기 묶음·여러 개·보기 수, `src/game-proto.ts`) 보안 규칙은 3.6.0 그대로. 질문과 직접 적은 보기 글은 보내지 않음(학생 기기에는 번호와 색만)
   - 우리 반 목표: `src/goal.ts`(위젯 `goal`, 창 `#modal-goal`, 축하 화면 `#goal-party`, 저장 `sb.goal`). 점수판이 바뀔 때마다 알리는 `sb:score` 이벤트를 듣고 더함. 뺀 점수는 세지 않고, 되돌리거나 지운 점수만 도로 뺌

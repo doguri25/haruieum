@@ -124,18 +124,17 @@ fn import_alarm_mp3(app: tauri::AppHandle, src: String) -> Result<String, String
     let mut name = file_name.clone();
     let mut dest = dir.join(&name);
     if dest.exists() {
-        let same = std::fs::read(&dest).ok() == std::fs::read(src_path).ok();
-        if !same {
-            let p = std::path::Path::new(&file_name);
-            let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-            let mut n = 2;
-            loop {
-                name = format!("{stem} ({n}){ext}");
-                dest = dir.join(&name);
-                if !dest.exists() { break; }
-                n += 1;
-            }
+        // 3.11.0: 이미 있는 그 파일이면 그대로 씀 (제자리에 다시 복사하면 내용이 비워질 수 있음)
+        if matches!((std::fs::read(&dest), std::fs::read(src_path)), (Ok(a), Ok(b)) if a == b) { return Ok(name); }
+        let p = std::path::Path::new(&file_name);
+        let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let ext = p.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+        let mut n = 2;
+        loop {
+            name = format!("{stem} ({n}){ext}");
+            dest = dir.join(&name);
+            if !dest.exists() { break; }
+            n += 1;
         }
     }
     std::fs::copy(src_path, &dest).map_err(|e| e.to_string())?;

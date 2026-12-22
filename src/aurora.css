@@ -32,6 +32,7 @@ body.font-sans { font-family: var(--sk-font); }
 .sb-tb-icon { width: 2.5rem; padding: 0; justify-content: center; }
 .sb-tb-btn svg { width: 1.2rem; height: 1.2rem; }
 #btn-activities[aria-expanded="true"] { background: var(--sk-header-text); color: var(--sk-header-bg); }
+:is([data-shape="magnet"], [data-shape="tray"]) #btn-activities[aria-expanded="true"] { color: #fff; } /* 위쪽 막대가 투명한 테마 */
 .sb-tb-title { margin: 0; font-size: calc(1.15rem * var(--sb-fs, 1)); font-weight: 800; letter-spacing: 0.01em; color: var(--sk-header-logo); cursor: pointer; white-space: nowrap; user-select: none; }
 .sb-tb-title:hover { opacity: 0.8; }
 
@@ -258,7 +259,7 @@ body.sb-bell-off .sb-qs-ind-bell::after { content: ""; position: absolute; left:
 .sb-wt-time.is-warn { color: #dc2626; animation: sb-pulse 1s ease-in-out infinite; }
 #sb-timer-widget[data-state="running"] .sb-wt-time { color: var(--brand-700); }
 .sb-wt-bar { height: 0.45rem; border-radius: 999px; background: rgb(var(--sk-surface-4)); overflow: hidden; }
-#sb-wt-progress { height: 100%; width: 0; border-radius: 999px; background: var(--brand-500); transition: width 0.7s ease; }
+#sb-wt-progress { height: 100%; transform: translateX(-100%); border-radius: 999px; background: var(--brand-500); } /* 3.11.0: 너비가 아니라 위치를 밀어 줄어들게 (1초마다 화면 배치를 다시 계산하지 않게) */
 #sb-wt-progress[data-level="half"] { background: #f59e0b; }
 #sb-wt-progress[data-level="low"] { background: #dc2626; }
 .sb-wt-add { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
@@ -376,9 +377,10 @@ body.sb-focus.sb-dock-open .sb-dock-peek svg { transform: rotate(180deg); }
 /* 개요를 여는 동안 떠 있는 창(타이머·노트·학습 약속 …)은 숨김 — 개요에 집중하게 */
 body.sb-ov-open .sb-floating { visibility: hidden !important; }
 @keyframes sb-fade { from { opacity: 0; } to { opacity: 1; } }
-.sb-ov-content { width: min(72rem, 100%); box-sizing: border-box; padding: 2.25rem 1.5rem 2.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.75rem; color: #fff; animation: sb-zoom 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.sb-ov-content { width: min(112rem, 100%); box-sizing: border-box; min-height: 100%; height: max-content; padding: 1.75rem 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.35rem; color: #fff; animation: sb-zoom 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 @keyframes sb-zoom { from { transform: scale(0.97); } to { transform: none; } }
-.sb-ov-search { position: relative; width: min(34rem, 100%); }
+.sb-ov-top { width: 100%; display: flex; justify-content: center; align-items: center; gap: 0.75rem; }
+.sb-ov-search { position: relative; flex: 0 1 34rem; min-width: 0; }
 .sb-ov-search svg { position: absolute; left: 1.15rem; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, 0.85); pointer-events: none; }
 #sb-overview .sb-ov-search input {
   width: 100%; box-sizing: border-box; min-height: 3.25rem; padding: 0 1.25rem 0 3.1rem; border-radius: 999px;
@@ -389,7 +391,7 @@ body.sb-ov-open .sb-floating { visibility: hidden !important; }
 #sb-overview .sb-ov-search input::placeholder { color: rgba(255, 255, 255, 0.72); }
 .sb-ov-windows { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
 .sb-ov-windows[hidden] { display: none; }
-.sb-ov-win { flex: 0 1 19.5rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+.sb-ov-win { flex: 0 1 15rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
 .sb-ov-thumb {
   width: 100%; aspect-ratio: 16 / 10; box-sizing: border-box; border-radius: 1rem; overflow: hidden; display: flex; flex-direction: column; text-align: left;
   background: #fffdfb; color: #1e293b; box-shadow: 0 22px 44px rgba(0, 0, 0, 0.42); transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -411,15 +413,46 @@ body.sb-ov-open .sb-floating { visibility: hidden !important; }
 .sb-ov-list b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-ov-list i { font-style: normal; color: #5b3a54; font-size: calc(0.75rem * var(--sb-fs, 1)); white-space: nowrap; }
 .sb-ov-win-title { font-size: calc(0.95rem * var(--sb-fs, 1)); font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
-.sb-ov-grid { width: min(64rem, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.5rem; }
-.sb-ov-tool { width: calc(7.6rem * var(--sb-fs, 1)); display: flex; flex-direction: column; align-items: center; gap: 0.55rem; padding: 0.8rem 0.25rem; border: 0; border-radius: 1.25rem; background: transparent; color: #fff; font: inherit; cursor: pointer; transition: background-color 0.15s ease; }
+/* 3.11.0: 용도별 다섯 칸 (가로 10칸 격자, 칸마다 두 줄). 1920×1080 에서 스크롤 없이 한눈에 */
+.sb-ov-grid { width: 100%; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 1rem; }
+.sb-ov-group { --n: 5; grid-column: span var(--n); min-width: 0; box-sizing: border-box; padding: 0.9rem 0.75rem 0.6rem; border-radius: 1.5rem; background: rgba(255, 255, 255, 0.09); }
+.sb-ov-group[data-group="play"] { --n: 2; } .sb-ov-group[data-group="info"] { --n: 3; }
+.sb-ov-group h3 { margin: 0 0 0.25rem 0.6rem; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 800; color: rgba(255, 255, 255, 0.94); }
+.sb-ov-group > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.sb-ov-grid.is-found { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.5rem; } .sb-ov-grid.is-found .sb-ov-tool { width: calc(8.5rem * var(--sb-fs, 1)); }
+@media (max-width: 1199px) { .sb-ov-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 699px) { .sb-ov-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sb-ov-group, .sb-ov-group[data-group] { --n: 3; } .sb-ov-top { flex-wrap: wrap; } }
+.sb-ov-tool { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0.7rem 0.15rem; border: 0; border-radius: 1.25rem; background: transparent; color: #fff; font: inherit; cursor: pointer; transition: background-color 0.15s ease; }
 .sb-ov-tool:hover, .sb-ov-tool:focus-visible { background: rgba(255, 255, 255, 0.12); }
-.sb-ov-tool .sb-tile { width: 4.5rem; height: 4.5rem; border-radius: 1.3rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 12px 24px -10px rgba(0, 0, 0, 0.55); }
+.sb-ov-tool .sb-tile { position: relative; width: 4.25rem; height: 4.25rem; border-radius: 1.3rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 12px 24px -10px rgba(0, 0, 0, 0.55); }
 .sb-ov-tool .sb-tile svg { width: 2.1rem; height: 2.1rem; }
 .sb-ov-tool:hover .sb-tile { transform: scale(1.07); }
-.sb-ov-tool-label { font-size: calc(0.95rem * var(--sb-fs, 1)); font-weight: 700; text-align: center; line-height: 1.25; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.sb-ov-tool-label { font-size: calc(1rem * var(--sb-fs, 1)); word-break: keep-all; font-weight: 700; text-align: center; line-height: 1.25; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .sb-ov-empty { margin: 0; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, 0.92); }
 .sb-ov-empty[hidden] { display: none; }
+/* 도구 모음 고치기 */
+.sb-ov-editbtn, .sb-ov-dockacts button {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 3.25rem; padding: 0 1.25rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff;
+  font: inherit; font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 800; white-space: nowrap; cursor: pointer; transition: background-color 0.15s;
+}
+.sb-ov-editbtn[hidden], .sb-ov-dock[hidden], .sb-ov-hint[hidden] { display: none; }
+.sb-ov-editbtn svg, .sb-ov-dockacts svg { width: 1.25rem; height: 1.25rem; }
+.sb-ov-editbtn:hover, .sb-ov-dockacts button:hover { background: rgba(255, 255, 255, 0.26); }
+.sb-ov-dockacts button:disabled { opacity: 0.4; cursor: default; background: rgba(255, 255, 255, 0.14); }
+.sb-ov-dockacts button[data-dock="done"] { background: #fff; color: #1f2937; }
+.sb-ov-dock { width: 100%; box-sizing: border-box; padding: 1rem 1.25rem; border-radius: 1.5rem; background: rgba(255, 255, 255, 0.16); }
+.sb-ov-dockhead { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.sb-ov-dockhead h3 { margin: 0; font-size: calc(1.2rem * var(--sb-fs, 1)); font-weight: 800; } .sb-ov-dockhead h3 b { margin-left: 0.2rem; opacity: 0.8; }
+.sb-ov-dockhead p { flex: 1 1 18rem; margin: 0; font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 600; word-break: keep-all; }
+.sb-ov-dockacts { display: flex; gap: 0.5rem; }
+.sb-ov-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; min-height: 5rem; align-items: center; margin-top: 0.75rem; }
+.sb-ov-strip button { width: calc(5.4rem * var(--sb-fs, 1)); display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.5rem 0.15rem; border: 0; border-radius: 1rem; background: transparent; color: #fff; font: inherit; font-size: calc(0.9rem * var(--sb-fs, 1)); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.sb-ov-strip button:hover { background: rgba(255, 255, 255, 0.12); } .sb-ov-strip button[aria-pressed="true"] { background: #fff; color: #1f2937; }
+.sb-ov-strip .sb-ov-blank { opacity: 0.9; font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 600; }
+.sb-ov-mark { position: absolute; right: -0.5rem; top: -0.5rem; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: rgba(15, 23, 42, 0.82); color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.sb-ov-tool .sb-ov-mark svg { width: 1.1rem; height: 1.1rem; stroke-width: 3; }
+.sb-ov-tool[aria-pressed="true"] .sb-ov-mark { background: #15803d; } .sb-overview.is-editing .sb-ov-tool[aria-pressed="false"] .sb-tile { opacity: 0.62; } .sb-overview.is-editing .sb-ov-tool[aria-pressed="false"] .sb-ov-mark { opacity: 1; }
+#toolbar-tools.is-empty { display: none; } #toolbar-tools.is-empty + .sb-dock-sep { display: none; }
 .sb-ov-hint { margin: 0; font-size: calc(0.85rem * var(--sb-fs, 1)); font-weight: 600; color: rgba(255, 255, 255, 0.92); text-align: center; }
 
 /* 떠 있는 창은 Dock 위로 (처음 자리) — floating.ts 가 옮긴 뒤엔 그 자리 */

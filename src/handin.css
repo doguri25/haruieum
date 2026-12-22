@@ -79,3 +79,4 @@
 .mo-top { position: absolute; right: 3vw; top: 3vh; z-index: 1; display: flex; gap: 0.7rem; } .mo-top button { display: flex; align-items: center; gap: 0.5rem; min-height: max(2.9rem, 6vh); padding: 0 1.3rem; border-radius: 3vh; background: rgb(255 255 255 / 0.75); font-size: min(2.6vh, 1.3rem); } .mo-top svg { width: 1.2em; height: 1.2em; } #morning button:focus-visible { outline: 4px solid #2560c9; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #morning, .is-full .gl-bulb { animation: none; } .mo-sun, .gl-fill { transition: none; } }
 body:has(#morning:not([hidden])) #btn-tool-activity { visibility: hidden; }
+.hi-day { margin-left: 0.4em; font-size: 0.72em; font-weight: 800; color: rgb(var(--sk-ink) / 0.7); }

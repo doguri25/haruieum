@@ -29,7 +29,7 @@ export async function renderVersionModal() {
     <div class="${i === 0 ? "" : "border-t border-slate-200 pt-3 mt-3"}">
       <div class="flex items-baseline justify-between gap-2">
         <span class="font-bold ${i === 0 ? "text-brand-600" : "text-slate-700"}">v${esc(e.version)}${i === 0 ? ' <span class="text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full ml-1">현재</span>' : ""}</span>
-        <span class="text-xs text-slate-400">${esc(e.date)}</span>
+        <span class="text-sm text-slate-500">${esc(e.date)}</span>
       </div>
       ${e.title ? `<div class="text-sm font-bold text-slate-600 mt-1">${esc(e.title)}</div>` : ""}
       <ul class="mt-1 space-y-1 text-sm text-slate-600 list-disc pl-5">${e.items.map((it) => `<li>${esc(it)}</li>`).join("")}</ul>

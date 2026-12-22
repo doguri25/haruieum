@@ -252,7 +252,7 @@
 
                 <!-- 이미지 편집 플로팅 툴바 -->
                 <div id="image-action-toolbar" class="hidden absolute bg-white p-2 rounded-2xl shadow-xl border border-slate-200 z-[110] flex items-center gap-1 animate-pop-in">
-                    <span class="text-xs font-bold text-slate-400 mx-1">사진</span>
+                    <span class="text-xs font-bold text-slate-500 mx-1">사진</span>
                     <div class="w-px h-4 bg-slate-200"></div>
                     <button onclick="boardEditor.alignImage('left')" class="p-2.5 hover:bg-indigo-50 rounded-xl text-slate-700 hover:text-indigo-600 transition" title="왼쪽 정렬"><i data-lucide="align-left" class="w-5 h-5 pointer-events-none"></i></button>
                     <button onclick="boardEditor.alignImage('center')" class="p-2.5 hover:bg-indigo-50 rounded-xl text-slate-700 hover:text-indigo-600 transition" title="가운데 정렬"><i data-lucide="align-center" class="w-5 h-5 pointer-events-none"></i></button>
@@ -377,7 +377,7 @@
                 </div>
                 <span class="sb-dock-sep" aria-hidden="true"></span>
                 <button id="btn-dock-overview" type="button" onclick="window.shell.toggleOverview(true)" class="sb-dock-item" title="모든 도구·설정 모아 보기"><span class="sb-tile sb-tone-glass"><i data-lucide="layout-grid"></i></span><span class="sb-dock-label">모든 도구</span><span class="sb-run" aria-hidden="true"></span></button>
-                <button type="button" onclick="openToolSettings()" class="sb-dock-item" title="도구 상세 설정"><span class="sb-tile sb-tone-glass"><i data-lucide="settings-2"></i></span><span class="sb-dock-label">도구 설정</span><span class="sb-run" aria-hidden="true"></span></button>
+                <button type="button" onclick="openToolSettings()" class="sb-dock-item" title="도구 모음·학생 명렬표 설정"><span class="sb-tile sb-tone-glass"><i data-lucide="settings-2"></i></span><span class="sb-dock-label">도구 설정</span><span class="sb-run" aria-hidden="true"></span></button>
             </div>
         </nav>
         <button id="sb-dock-peek" type="button" class="sb-dock-peek" onclick="window.shell.peekDock()" aria-expanded="false"><i data-lucide="chevron-up" class="w-4 h-4"></i><span>도구 모음</span></button>
@@ -386,15 +386,19 @@
     <!-- 모든 도구 모아 보기: 열린 화면 + 모든 도구 + 검색 -->
     <div id="sb-overview" class="sb-overview" role="dialog" aria-modal="true" aria-label="모든 도구 모아 보기" hidden>
         <div class="sb-ov-content">
-            <div class="sb-ov-search">
-                <label for="sb-ov-input" class="sr-only">도구 검색</label>
-                <i data-lucide="search" class="w-5 h-5"></i>
-                <input id="sb-ov-input" type="search" placeholder="도구·설정·기록 찾기 — 예: 타이머, 급식, 백업" autocomplete="off" spellcheck="false">
+            <div class="sb-ov-top">
+                <div class="sb-ov-search">
+                    <label for="sb-ov-input" class="sr-only">도구 검색</label>
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                    <input id="sb-ov-input" type="search" placeholder="도구·설정 찾기 (타이머, 숙제, 백업…)" autocomplete="off" spellcheck="false">
+                </div>
+                <button id="sb-ov-edit" type="button" class="sb-ov-editbtn"><i data-lucide="pencil"></i>도구 모음 고치기</button>
             </div>
+            <div id="sb-ov-dock" class="sb-ov-dock" aria-label="도구 모음 고치기" hidden></div>
             <div id="sb-ov-windows" class="sb-ov-windows" aria-label="열린 화면"></div>
             <div id="sb-ov-grid" class="sb-ov-grid" aria-label="모든 도구"></div>
             <p id="sb-ov-empty" class="sb-ov-empty" hidden></p>
-            <p class="sb-ov-hint">빈 곳을 누르거나 Esc 키를 누르면 돌아가요 · 검색 후 Enter 를 누르면 첫 번째 도구가 열려요</p>
+            <p id="sb-ov-hint" class="sb-ov-hint">빈 곳을 누르거나 Esc 키를 누르면 돌아가요</p>
         </div>
     </div>
 
@@ -405,7 +409,7 @@
             <i id="activity-icon" data-lucide="volume-x" class="w-10 h-10"></i>
         </div>
         <div class="flex flex-col">
-            <span class="text-sm font-bold text-slate-400">학습 약속</span>
+            <span class="text-sm font-bold text-slate-500">학습 약속</span>
             <span id="activity-desc" class="text-2xl font-bold text-slate-800 tracking-tight">0단계: 침묵</span>
         </div>
     </div>
@@ -464,7 +468,7 @@
                 <div class="sb-tool-body sb-timer-body">
                     <div id="timer-display" class="sb-timer-display tabular-nums">00:00</div>
                     <div class="sb-timer-track" title="남은 시간">
-                        <div id="timer-progress" class="h-full rounded-full bg-blue-500 transition-all duration-700" style="width: 0%"></div>
+                        <div id="timer-progress" class="h-full rounded-full bg-blue-500" style="transform: translateX(-100%)"></div>
                     </div>
                     <div id="timer-warn-msg" class="hidden sb-timer-warn animate-pop-in"></div>
                     <div class="sb-timer-warns" title="남은 시간이 이만큼일 때 종과 음성으로 알려 줍니다">
@@ -537,7 +541,7 @@
             <div id="nl-red" class="sb-noise-light bg-red-500 opacity-20"></div>
         </div>
         <div class="sb-noise-meter" title="지금 소리 크기 (빨간 선을 넘으면 경고)">
-            <div id="noise-level-bar" class="h-full transition-all duration-100 bg-emerald-500 w-0"></div>
+            <div id="noise-level-bar" class="h-full bg-emerald-500" style="transform: translateX(-100%)"></div>
             <div class="sb-noise-limit" title="경고 기준선"></div>
         </div>
         <label class="sb-noise-row">
@@ -618,6 +622,15 @@
         </div>
     </div>
 
+    <!-- 확인 창 (src/confirm.ts) -->
+    <div id="modal-ask" class="modal fixed inset-0 z-[119] items-center justify-center bg-black/60 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text">
+        <div class="sb-win sb-dialog max-w-md w-full text-center animate-pop-in">
+            <h2 id="ask-title" class="text-2xl font-bold text-slate-800"></h2>
+            <p id="ask-text" class="text-slate-600 font-medium"></p>
+            <div class="ask-row"><button type="button" data-ask="0">취소</button><button type="button" data-ask="1" class="ask-ok">확인</button></div>
+        </div>
+    </div>
+
     <!-- RESET CONFIRM MODAL -->
     <div id="modal-reset-confirm" class="modal fixed inset-0 z-[90] items-center justify-center bg-black/60 backdrop-blur-sm">
         <div class="sb-win sb-dialog max-w-sm w-full text-center animate-pop-in">
@@ -633,7 +646,7 @@
 
     <!-- MAIN SETTINGS MODAL -->
     <div id="modal-settings" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
-        <div class="sb-win w-[59.375rem] max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="sb-win sb-set-win flex flex-col overflow-hidden">
             <div class="sb-win-head">
                 <h2 class="sb-win-title">
                     <span class="sb-win-ico sb-tone-graphite" aria-hidden="true"><i data-lucide="settings"></i></span> 환경 설정
@@ -643,9 +656,16 @@
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-6 flex gap-8">
-                <!-- Left Column -->
-                <div class="flex-1 space-y-6">
+            <!-- 3.11.0: 세로로 세 화면이던 것을 탭 넷으로 (shell.ts settingsTab). 숨긴 탭의 값도 함께 저장됨 -->
+            <div class="sb-tabs" role="tablist" aria-label="설정 종류">
+                <button type="button" role="tab" id="set-tab-time" data-set-tab="time" aria-controls="set-panel-time" aria-selected="true"><i data-lucide="calendar-clock"></i>시간표</button>
+                <button type="button" role="tab" id="set-tab-look" data-set-tab="look" aria-controls="set-panel-look" aria-selected="false"><i data-lucide="palette"></i>화면</button>
+                <button type="button" role="tab" id="set-tab-app" data-set-tab="app" aria-controls="set-panel-app" aria-selected="false"><i data-lucide="bell-ring"></i>알람·시작</button>
+                <button type="button" role="tab" id="set-tab-data" data-set-tab="data" aria-controls="set-panel-data" aria-selected="false"><i data-lucide="database"></i>백업·업데이트</button>
+            </div>
+            <div class="sb-set-body">
+                <div id="set-panel-time" class="sb-set-panel" role="tabpanel" data-set-panel="time" aria-labelledby="set-tab-time">
+                <div class="space-y-6">
                     <div>
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="text-xl font-bold text-slate-800">기초 시간표 입력</h3>
@@ -660,8 +680,81 @@
                         </div>
                         <div id="settings-schedule-grid" class="grid grid-cols-6 gap-2"></div>
                     </div>
-                    
-                    <div class="border-t border-slate-200 pt-6">
+                </div>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">교시별 시간 설정</h3>
+                        <div id="settings-time-list" class="space-y-2.5"></div>
+                    </div>
+                </div>
+                </div>
+                <div id="set-panel-look" class="sb-set-panel" role="tabpanel" data-set-panel="look" aria-labelledby="set-tab-look" hidden>
+                <div class="space-y-6">
+                    <div id="settings-theme" class="">
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">디자인 테마</h3>
+                        <p class="text-xs text-slate-500 mb-3">화면 전체의 모양과 색을 바꿉니다. 아래 색상 설정은 그 위에 덧입혀집니다.</p>
+                        <div id="skin-cards"></div>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div id="settings-fontscale" class="">
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">글자 크기</h3>
+                        <p class="text-xs text-slate-500 mb-3">전자칠판에서 멀리서도 잘 보이게 앱 전체의 글자 크기를 정합니다 (기본은 '크게'). 판서·알림장 글자 크기는 판서 도구줄에서 따로 정해요.</p>
+                        <div class="sb-fs-seg sb-fs-seg-lg" role="group" aria-label="글자 크기">
+                            <button type="button" data-fs-set="normal" aria-pressed="false">보통</button>
+                            <button type="button" data-fs-set="large" aria-pressed="true">크게</button>
+                            <button type="button" data-fs-set="xlarge" aria-pressed="false">아주 크게</button>
+                        </div>
+                    </div>
+                    <div id="settings-widgets" class="border-t border-slate-200 pt-5">
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">첫 화면 위젯</h3>
+                        <p class="text-xs text-slate-500 mb-3">오른쪽 칸에 보일 위젯(급식·메모·타이머·학사일정·날씨)을 고르고 순서를 정합니다. 모두 끄면 판서 창이 넓어집니다.</p>
+                        <button type="button" onclick="window.widgets.openEditor()" class="w-full px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-xl font-bold transition flex items-center gap-2 border border-brand-100 text-left">
+                            <i data-lucide="layout-panel-left" class="w-5 h-5 shrink-0"></i><span id="setting-widgets-summary" class="flex-1 min-w-0 truncate">급식 · 메모 · 타이머</span><span class="shrink-0 text-sm">바꾸기</span>
+                        </button>
+                    </div>
+                    <div class="border-t border-slate-200 pt-5">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">강조 색</h3>
+                        <div class="flex gap-2.5">
+                            <button onclick="changeTheme('noeul')" class="w-10 h-10 rounded-full bg-[#ef6b3f] border-2 border-white shadow-md hover:scale-110 transition-transform" title="노을 주황 (오로라 기본)" aria-label="노을 주황"></button>
+                            <button onclick="changeTheme('default')" class="w-10 h-10 rounded-full bg-[#4f46e5] border-2 border-white shadow-md hover:scale-110 transition-transform" title="남보라" aria-label="남보라"></button>
+                            <button onclick="changeTheme('green')" class="w-10 h-10 rounded-full bg-[#10b981] border-2 border-white shadow-md hover:scale-110 transition-transform" title="초록" aria-label="초록"></button>
+                            <button onclick="changeTheme('orange')" class="w-10 h-10 rounded-full bg-[#f97316] border-2 border-white shadow-md hover:scale-110 transition-transform" title="주황" aria-label="주황"></button>
+                            <button onclick="changeTheme('pink')" class="w-10 h-10 rounded-full bg-[#f43f5e] border-2 border-white shadow-md hover:scale-110 transition-transform" title="분홍" aria-label="분홍"></button>
+                            <button onclick="changeTheme('purple')" class="w-10 h-10 rounded-full bg-[#9333ea] border-2 border-white shadow-md hover:scale-110 transition-transform" title="보라" aria-label="보라"></button>
+                            <button onclick="changeTheme('teal')" class="w-10 h-10 rounded-full bg-[#0d9488] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청록" aria-label="청록"></button>
+                            <button onclick="changeTheme('grape')" class="w-10 h-10 rounded-full bg-[#6fa81a] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청포도" aria-label="청포도"></button>
+                            <button onclick="changeTheme('cherry')" class="w-10 h-10 rounded-full bg-[#c21d53] border-2 border-white shadow-md hover:scale-110 transition-transform" title="체리" aria-label="체리"></button>
+                        </div>
+                    </div>
+                    <div class="border-t border-slate-200 pt-5">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">바탕색</h3>
+                        <div class="flex gap-2.5">
+                            <button onclick="changeBgColor('skin')" class="h-10 px-3 rounded-xl bg-slate-100 border border-slate-300 shadow-sm hover:scale-105 transition-transform text-xs font-bold text-slate-600" title="디자인 테마의 기본 바탕색">테마 기본</button>
+                            <button onclick="changeBgColor('#f1f5f9')" title="옅은 회색" aria-label="바탕색 옅은 회색" class="w-10 h-10 rounded-xl bg-[#f1f5f9] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changeBgColor('#fffbeb')" title="크림" aria-label="바탕색 크림" class="w-10 h-10 rounded-xl bg-[#fffbeb] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changeBgColor('#f0fdf4')" title="연두" aria-label="바탕색 연두" class="w-10 h-10 rounded-xl bg-[#f0fdf4] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changeBgColor('#fdf2f8')" title="연분홍" aria-label="바탕색 연분홍" class="w-10 h-10 rounded-xl bg-[#fdf2f8] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changeBgColor('#f0f9ff')" title="하늘" aria-label="바탕색 하늘" class="w-10 h-10 rounded-xl bg-[#f0f9ff] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                        </div>
+                    </div>
+                    <div class="border-t border-slate-200 pt-5">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">칸(패널) 색</h3>
+                        <div class="flex gap-2.5">
+                            <button onclick="changePanelColor('skin')" class="h-10 px-3 rounded-xl bg-slate-100 border border-slate-300 shadow-sm hover:scale-105 transition-transform text-xs font-bold text-slate-600" title="디자인 테마의 기본 판넬색">테마 기본</button>
+                            <button onclick="changePanelColor('#ffffff')" title="흰색" aria-label="칸 색 흰색" class="w-10 h-10 rounded-xl bg-[#ffffff] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changePanelColor('#fef9c3')" title="노랑" aria-label="칸 색 노랑" class="w-10 h-10 rounded-xl bg-[#fef9c3] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changePanelColor('#dcfce7')" title="연두" aria-label="칸 색 연두" class="w-10 h-10 rounded-xl bg-[#dcfce7] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changePanelColor('#e0f2fe')" title="하늘" aria-label="칸 색 하늘" class="w-10 h-10 rounded-xl bg-[#e0f2fe] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changePanelColor('#fce7f3')" title="분홍" aria-label="칸 색 분홍" class="w-10 h-10 rounded-xl bg-[#fce7f3] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                            <button onclick="changePanelColor('#f3e8ff')" title="보라" aria-label="칸 색 보라" class="w-10 h-10 rounded-xl bg-[#f3e8ff] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
+                        </div>
+                    </div>
+                </div>
+                </div>
+                <div id="set-panel-app" class="sb-set-panel" role="tabpanel" data-set-panel="app" aria-labelledby="set-tab-app" hidden>
+                <div class="space-y-6">
+                    <div class="">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="font-bold text-rose-600 flex items-center text-lg">
                                 <i data-lucide="mic" class="mr-2"></i> 퇴근 시간 알람 (음성+팝업)
@@ -694,9 +787,31 @@
                             </div>
                         </div>
                     </div>
-
+                </div>
+                <div class="space-y-6">
+                    <div class="">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">앱 시작</h3>
+                        <label class="flex items-center justify-between cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="font-bold text-slate-700 text-sm">PC를 켜면 하루이음 자동 실행</span>
+                            <input type="checkbox" id="toggle-autostart" class="sr-only peer" onchange="window.appAutostart.set(this.checked)">
+                            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-brand-500 transition-all after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 peer-checked:after:translate-x-[1.25rem] relative"></div>
+                        </label>
+                        <p class="text-xs text-slate-500 mt-2">켜면 윈도우에 로그인할 때 앱이 저절로 열립니다. 바로 적용됩니다.</p>
+                    </div>
+                    <div class="border-t border-slate-200 pt-5">
+                        <h3 class="text-lg font-bold text-slate-800 mb-3">창 닫기</h3>
+                        <label class="flex items-center justify-between cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="font-bold text-slate-700 text-sm">창 바깥을 누르면 닫기</span>
+                            <input type="checkbox" id="toggle-close-outside" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-brand-500 transition-all after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 peer-checked:after:translate-x-full relative"></div>
+                        </label>
+                    </div>
+                </div>
+                </div>
+                <div id="set-panel-data" class="sb-set-panel" role="tabpanel" data-set-panel="data" aria-labelledby="set-tab-data" hidden>
+                <div class="space-y-6">
                     <!-- 데이터 백업·복원 (2.7.0, src/backup.ts) -->
-                    <div id="settings-backup" class="border-t border-slate-200 pt-6">
+                    <div id="settings-backup" class="">
                         <h3 class="font-bold text-slate-800 text-lg flex items-center mb-2">
                             <i data-lucide="archive" class="mr-2 text-brand-500"></i> 데이터 백업·복원
                         </h3>
@@ -710,7 +825,6 @@
                             </button>
                         </div>
                     </div>
-
                     <!-- 데이터 초기화 섹션 -->
                     <div class="border-t border-slate-200 pt-6">
                         <h3 class="font-bold text-slate-800 text-lg flex items-center mb-4">
@@ -729,38 +843,10 @@
                         </button>
                     </div>
                 </div>
-
-                <div class="w-px bg-slate-200"></div>
-
-                <!-- Right Column -->
-                <div class="w-[23.75rem] flex flex-col space-y-6">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-800 mb-3">교시별 시간 설정</h3>
-                        <div id="settings-time-list" class="space-y-2.5"></div>
-                    </div>
-
-                    <div class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-3">팝업 설정</h3>
-                        <label class="flex items-center justify-between cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-100">
-                            <span class="font-bold text-slate-700 text-sm">빈 공간 클릭하여 팝업 닫기</span>
-                            <input type="checkbox" id="toggle-close-outside" class="sr-only peer" checked>
-                            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-brand-500 transition-all after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 peer-checked:after:translate-x-full relative"></div>
-                        </label>
-                    </div>
-
-                    <div class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-3">앱 시작</h3>
-                        <label class="flex items-center justify-between cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-100">
-                            <span class="font-bold text-slate-700 text-sm">PC를 켜면 하루이음 자동 실행</span>
-                            <input type="checkbox" id="toggle-autostart" class="sr-only peer" onchange="window.appAutostart.set(this.checked)">
-                            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-brand-500 transition-all after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 peer-checked:after:translate-x-[1.25rem] relative"></div>
-                        </label>
-                        <p class="text-xs text-slate-500 mt-2">켜면 윈도우에 로그인할 때 앱이 저절로 열립니다. 바로 적용됩니다.</p>
-                    </div>
-
-                    <div class="border-t border-slate-200 pt-5">
+                <div class="space-y-6">
+                    <div class="">
                         <h3 class="text-lg font-bold text-slate-800 mb-1">업데이트</h3>
-                        <p class="text-xs text-slate-500 mb-2">새 버전 정보 파일(latest.json)의 주소입니다. 비워 두면 기본 주소(깃허브 doguri25/haruieum 릴리스)를 씁니다.</p>
+                        <p class="text-xs text-slate-500 mb-2">새 버전을 알려 주는 주소예요. 보통은 비워 두면 돼요.</p>
                         <input type="text" id="setting-update-url" placeholder="기본: https://github.com/doguri25/haruieum/releases/latest/download/latest.json" class="w-full p-2 rounded-xl border border-slate-300 font-bold outline-none focus:ring-2 focus:ring-brand-500 text-sm mb-2">
                         <label class="flex items-center justify-between cursor-pointer bg-slate-50 p-3 rounded-xl border border-slate-100">
                             <span class="font-bold text-slate-700 text-sm">시작할 때 자동으로 확인</span>
@@ -768,70 +854,7 @@
                             <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-brand-500 transition-all after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 peer-checked:after:translate-x-full relative"></div>
                         </label>
                     </div>
-
-                    <div class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-1">디자인 테마</h3>
-                        <p class="text-xs text-slate-500 mb-3">화면 전체의 모양과 색을 바꿉니다. 아래 색상 설정은 그 위에 덧입혀집니다.</p>
-                        <div id="skin-cards"></div>
-                    </div>
-
-                    <div id="settings-fontscale" class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-1">글자 크기</h3>
-                        <p class="text-xs text-slate-500 mb-3">전자칠판에서 멀리서도 잘 보이게 앱 전체의 글자 크기를 정합니다 (기본은 '크게'). 판서·알림장 글자 크기는 판서 도구줄에서 따로 정해요.</p>
-                        <div class="sb-fs-seg sb-fs-seg-lg" role="group" aria-label="글자 크기">
-                            <button type="button" data-fs-set="normal" aria-pressed="false">보통</button>
-                            <button type="button" data-fs-set="large" aria-pressed="true">크게</button>
-                            <button type="button" data-fs-set="xlarge" aria-pressed="false">아주 크게</button>
-                        </div>
-                    </div>
-
-                    <div id="settings-widgets" class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-1">첫 화면 위젯</h3>
-                        <p class="text-xs text-slate-500 mb-3">오른쪽 칸에 보일 위젯(급식·메모·타이머·학사일정·날씨)을 고르고 순서를 정합니다. 모두 끄면 판서 창이 넓어집니다.</p>
-                        <button type="button" onclick="window.widgets.openEditor()" class="w-full px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-xl font-bold transition flex items-center gap-2 border border-brand-100 text-left">
-                            <i data-lucide="layout-panel-left" class="w-5 h-5 shrink-0"></i><span id="setting-widgets-summary" class="flex-1 min-w-0 truncate">급식 · 메모 · 타이머</span><span class="shrink-0 text-sm">바꾸기</span>
-                        </button>
-                    </div>
-
-                    <div class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-3">강조 색상</h3>
-                        <div class="flex gap-2.5">
-                            <button onclick="changeTheme('noeul')" class="w-10 h-10 rounded-full bg-[#ef6b3f] border-2 border-white shadow-md hover:scale-110 transition-transform" title="노을 주황 (오로라 기본)" aria-label="노을 주황"></button>
-                            <button onclick="changeTheme('default')" class="w-10 h-10 rounded-full bg-[#4f46e5] border-2 border-white shadow-md hover:scale-110 transition-transform" title="남보라" aria-label="남보라"></button>
-                            <button onclick="changeTheme('green')" class="w-10 h-10 rounded-full bg-[#10b981] border-2 border-white shadow-md hover:scale-110 transition-transform" title="초록" aria-label="초록"></button>
-                            <button onclick="changeTheme('orange')" class="w-10 h-10 rounded-full bg-[#f97316] border-2 border-white shadow-md hover:scale-110 transition-transform" title="주황" aria-label="주황"></button>
-                            <button onclick="changeTheme('pink')" class="w-10 h-10 rounded-full bg-[#f43f5e] border-2 border-white shadow-md hover:scale-110 transition-transform" title="분홍" aria-label="분홍"></button>
-                            <button onclick="changeTheme('purple')" class="w-10 h-10 rounded-full bg-[#9333ea] border-2 border-white shadow-md hover:scale-110 transition-transform" title="보라" aria-label="보라"></button>
-                            <button onclick="changeTheme('teal')" class="w-10 h-10 rounded-full bg-[#0d9488] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청록" aria-label="청록"></button>
-                            <button onclick="changeTheme('grape')" class="w-10 h-10 rounded-full bg-[#6fa81a] border-2 border-white shadow-md hover:scale-110 transition-transform" title="청포도" aria-label="청포도"></button>
-                            <button onclick="changeTheme('cherry')" class="w-10 h-10 rounded-full bg-[#c21d53] border-2 border-white shadow-md hover:scale-110 transition-transform" title="체리" aria-label="체리"></button>
-                        </div>
-                    </div>
-
-                    <div class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-3">전체 바탕색 설정</h3>
-                        <div class="flex gap-2.5">
-                            <button onclick="changeBgColor('skin')" class="h-10 px-3 rounded-xl bg-slate-100 border border-slate-300 shadow-sm hover:scale-105 transition-transform text-xs font-bold text-slate-600" title="디자인 테마의 기본 바탕색">테마 기본</button>
-                            <button onclick="changeBgColor('#f1f5f9')" class="w-10 h-10 rounded-xl bg-[#f1f5f9] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changeBgColor('#fffbeb')" class="w-10 h-10 rounded-xl bg-[#fffbeb] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changeBgColor('#f0fdf4')" class="w-10 h-10 rounded-xl bg-[#f0fdf4] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changeBgColor('#fdf2f8')" class="w-10 h-10 rounded-xl bg-[#fdf2f8] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changeBgColor('#f0f9ff')" class="w-10 h-10 rounded-xl bg-[#f0f9ff] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                        </div>
-                    </div>
-
-                    <div class="border-t border-slate-200 pt-5">
-                        <h3 class="text-lg font-bold text-slate-800 mb-3">판넬 색상 설정</h3>
-                        <div class="flex gap-2.5">
-                            <button onclick="changePanelColor('skin')" class="h-10 px-3 rounded-xl bg-slate-100 border border-slate-300 shadow-sm hover:scale-105 transition-transform text-xs font-bold text-slate-600" title="디자인 테마의 기본 판넬색">테마 기본</button>
-                            <button onclick="changePanelColor('#ffffff')" class="w-10 h-10 rounded-xl bg-[#ffffff] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changePanelColor('#fef9c3')" class="w-10 h-10 rounded-xl bg-[#fef9c3] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changePanelColor('#dcfce7')" class="w-10 h-10 rounded-xl bg-[#dcfce7] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changePanelColor('#e0f2fe')" class="w-10 h-10 rounded-xl bg-[#e0f2fe] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changePanelColor('#fce7f3')" class="w-10 h-10 rounded-xl bg-[#fce7f3] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                            <button onclick="changePanelColor('#f3e8ff')" class="w-10 h-10 rounded-xl bg-[#f3e8ff] border border-slate-300 shadow-sm hover:scale-110 transition-transform"></button>
-                        </div>
-                    </div>
+                </div>
                 </div>
             </div>
 
@@ -988,15 +1011,15 @@
             </div>
             <div class="p-6 flex flex-col min-h-0 overflow-y-auto">
                 <div class="flex justify-between items-center mb-4 shrink-0">
-                    <button onclick="changeCalendarMonth(-1)" class="p-2 hover:bg-slate-100 rounded-xl transition"><i data-lucide="chevron-left"></i></button>
+                    <button onclick="changeCalendarMonth(-1)" aria-label="지난달" title="지난달" class="p-2 hover:bg-slate-100 rounded-xl transition"><i data-lucide="chevron-left"></i></button>
                     <h3 id="calendar-month-year" class="text-3xl font-bold text-slate-800"></h3>
-                    <button onclick="changeCalendarMonth(1)" class="p-2 hover:bg-slate-100 rounded-xl transition"><i data-lucide="chevron-right"></i></button>
+                    <button onclick="changeCalendarMonth(1)" aria-label="다음 달" title="다음 달" class="p-2 hover:bg-slate-100 rounded-xl transition"><i data-lucide="chevron-right"></i></button>
                 </div>
                 <div class="w-full shrink-0">
                     <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center w-full"></div>
                 </div>
                 <div id="calendar-events" class="mt-4 max-h-40 overflow-y-auto text-base shrink-0"></div>
-                <div id="calendar-status" class="text-xs font-bold mt-2 text-slate-400"></div>
+                <div id="calendar-status" class="text-xs font-bold mt-2 text-slate-500"></div>
                 <div class="mt-4 text-center shrink-0 border-t border-slate-100 pt-4">
                     <button onclick="resetCalendarToToday()" class="px-6 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl transition text-base">오늘로 이동</button>
                 </div>
@@ -1091,49 +1114,35 @@
             <div class="p-6 flex-1 overflow-y-auto">
                 <div class="border-b border-slate-200 pb-6 mb-6 flex flex-col gap-5">
                     <div class="flex items-center justify-between">
-                        <h3 class="font-bold text-slate-700 text-lg">화면 배치 설정 (시간표 위치)</h3>
+                        <h3 class="font-bold text-slate-700 text-lg">시간표 위치</h3>
                         <div class="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200 shadow-inner">
                             <button id="pos-btn-left" onclick="setTempTimetablePos('left')" class="px-4 py-2 rounded-lg font-bold text-base transition bg-white shadow-sm text-brand-600">왼쪽 (기본)</button>
                             <button id="pos-btn-right" onclick="setTempTimetablePos('right')" class="px-4 py-2 rounded-lg font-bold text-base transition text-slate-500 hover:text-slate-700">오른쪽</button>
                         </div>
                     </div>
                     <div class="flex items-center justify-between">
-                        <h3 class="font-bold text-slate-700 text-lg">Dock(도구 모음) 위치</h3>
+                        <h3 class="font-bold text-slate-700 text-lg">도구 모음 위치</h3>
                         <div class="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200 shadow-inner">
                             <button id="tool-pos-btn-top" onclick="setTempToolPos('top')" class="px-4 py-2 rounded-lg font-bold text-base transition text-slate-500 hover:text-slate-700"><span class="sb-pos-dock">위</span><span class="sb-pos-rail">오른쪽</span><span class="sb-pos-hanok">마루</span></button>
                             <button id="tool-pos-btn-bottom" onclick="setTempToolPos('bottom')" class="px-4 py-2 rounded-lg font-bold text-base transition bg-white shadow-sm text-brand-600"><span class="sb-pos-dock">아래 (기본)</span><span class="sb-pos-rail">왼쪽 (기본)</span><span class="sb-pos-hanok">처마 밑 (기본)</span></button>
                         </div>
                     </div>
                 </div>
-                <div class="mb-6">
-                    <h3 class="font-bold text-slate-700 text-lg mb-3">Dock 에 보일 도구</h3>
-                    <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border">
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🎲 뽑기</span><input type="checkbox" id="toggle-tool-picker" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-purple-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">⏱ 타이머</span><input type="checkbox" id="toggle-tool-timer" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🚦 소음측정</span><input type="checkbox" id="toggle-tool-noise" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🔔 주목!</span><input type="checkbox" id="toggle-tool-attention" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-rose-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">▶️ 유튜브</span><input type="checkbox" id="toggle-tool-youtube" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-red-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">✨ 팅커벨</span><input type="checkbox" id="toggle-tool-tinkerbell" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🍦 아이스크림</span><input type="checkbox" id="toggle-tool-iscream" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-rose-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🍱 급식</span><input type="checkbox" id="toggle-tool-lunch" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">📝 팝업노트</span><input type="checkbox" id="toggle-tool-popupnote" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🔳 QR 코드</span><input type="checkbox" id="toggle-tool-qr" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-slate-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">👥 모둠·자리</span><input type="checkbox" id="toggle-tool-groups" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-slate-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🏆 점수판</span><input type="checkbox" id="toggle-tool-score" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-slate-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
-<label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm">
-                            <span class="font-bold text-base">📋 학습 약속</span>
-                            <input type="checkbox" id="toggle-tool-activity" class="sr-only peer">
-                            <div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-brand-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div>
-                        </label>
-                    </div>
+                <div class="flex items-center justify-between gap-4 mb-5">
+                    <h3 class="font-bold text-slate-700 text-lg">도구 모음에 둘 도구와 순서</h3>
+                    <button type="button" onclick="window.shell.editDock()" class="shrink-0 px-5 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl border border-brand-100 transition flex items-center gap-2 text-base"><i data-lucide="pencil" class="w-4 h-4"></i>고치기</button>
                 </div>
+                <label class="flex items-center justify-between cursor-pointer mb-5">
+                    <span class="font-bold text-slate-700 text-lg">판서 위 ‘학습 약속’ 보이기</span>
+                    <input type="checkbox" id="toggle-tool-activity" class="sr-only peer"><div class="w-11 h-6 bg-slate-300 rounded-full peer-checked:bg-brand-500 transition-all after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 peer-checked:after:translate-x-[1.25rem] relative"></div>
+                </label>
                 <div class="flex items-center justify-between mb-6">
-                    <span class="font-bold text-slate-700 text-lg">뽑기 인원수 설정</span>
+                    <span class="font-bold text-slate-700 text-lg">뽑기 인원수 (이름이 없을 때)</span>
                     <input type="number" id="input-max-picker" class="w-24 bg-slate-50 border rounded-xl px-4 py-2 font-bold text-center outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
-                <div class="border-t border-slate-200 pt-6">
+                <div id="tools-roster" class="border-t border-slate-200 pt-6">
                     <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-bold text-slate-700 text-lg">학생 명렬표 입력</h3>
+                        <h3 class="font-bold text-slate-700 text-lg">학생 명렬표</h3>
                         <button onclick="clearStudentNames()" class="px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-lg text-base border border-red-200 transition">모두 초기화</button>
                     </div>
                     <p class="text-base text-slate-500 mb-4 bg-slate-50 p-3 rounded-lg border border-slate-100">* 엑셀에서 복사 후 1번 칸에 붙여넣기(Ctrl+V) 하시면 전체가 자동 입력됩니다.<br>* 이름을 적으면 뽑기는 이름이 있는 번호만 뽑습니다(빈 번호는 건너뜀). 이름이 없으면 위 인원수대로 뽑습니다.</p>

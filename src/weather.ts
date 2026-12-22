@@ -82,12 +82,30 @@ async function kma(op: string, base: { base_date: string; base_time: string }, r
   return (j.response.body?.items?.item ?? []) as Array<{ category: string; obsrValue?: string; fcstValue?: string; fcstDate?: string; fcstTime?: string }>;
 }
 
+/** 3.11.0: 오늘 최고·최저는 새벽 2시 발표에만 다 들어 있음 → 하루에 한 번 따로 받아 둠.
+ *  예전엔 앞으로 남은 시간의 기온으로 대신해, 낮이 되면 '최저'가 올라가고 저녁이면 '최고'가 내려갔음 */
+let dayRange: { key: string; max: number | null; min: number | null } | null = null;
+async function rangeOfToday(now: Date, r: Region) {
+  if (now.getHours() * 60 + now.getMinutes() < 130) return null; // 2시 10분 전에는 전날 밤 발표에 오늘 것이 다 있음
+  const today = ymd(now), key = `${today}/${r.nx},${r.ny}`;
+  if (dayRange?.key !== key) {
+    try {
+      const list = await kma("getVilageFcst", { base_date: today, base_time: "0200" }, r, 300), of = (c: string) => num(list.find((i) => i.fcstDate === today && i.category === c)?.fcstValue);
+      dayRange = { key, max: of("TMX"), min: of("TMN") };
+    } catch (e) { console.warn("오늘 최고·최저 기온을 받지 못했습니다:", e); return null; }
+  }
+  return dayRange;
+}
+// 3.11.0: 기상청은 재지 못한 값을 -998.9 처럼 보냄 → 없는 값으로 (예전엔 "-998.9°C"로 보였음)
+const num = (v: string | undefined) => { const n = v === undefined || v === "" || v === "-" ? NaN : Number(v); return Number.isFinite(n) && Math.abs(n) < 900 ? n : null; };
+
 export async function fetchWeather(r: Region): Promise<Weather> {
   const now = new Date();
-  const [ncst, ultra, vilage] = await Promise.all([
+  const [ncst, ultra, vilage, range] = await Promise.all([
     kma("getUltraSrtNcst", baseForNcst(now), r, 20).catch((e) => { console.warn(e); return []; }),
     kma("getUltraSrtFcst", baseForUltraFcst(now), r, 120),
     kma("getVilageFcst", baseForVilage(now), r, 1000).catch((e) => { console.warn(e); return []; }),
+    rangeOfToday(now, r),
   ]);
 
   const cur: Record<string, string> = {};
@@ -104,7 +122,6 @@ export async function fetchWeather(r: Region): Promise<Weather> {
   vilage.forEach((i) => put(i, false));
   ultra.forEach((i) => put(i, true));
 
-  const num = (v: string | undefined) => (v === undefined || v === "" || v === "-" ? null : Number(v));
   const hourly: Hour[] = [];
   const start = new Date(now); start.setMinutes(0, 0, 0);
   for (let h = 0; h < 15; h++) {
@@ -119,11 +136,10 @@ export async function fetchWeather(r: Region): Promise<Weather> {
   const tomorrow = new Date(now.getTime() + 24 * 3600000);
   const tomorrowKey = ymd(tomorrow);
   const dayStat = (dayKey: string) => {
-    let max: number | null = null, min: number | null = null;
+    let max: number | null = dayKey === todayKey ? range?.max ?? null : null, min: number | null = dayKey === todayKey ? range?.min ?? null : null;
     for (const [k, o] of byTime) {
       if (!k.startsWith(dayKey)) continue;
-      if (o.TMX) max = Number(o.TMX);
-      if (o.TMN) min = Number(o.TMN);
+      max = num(o.TMX) ?? max; min = num(o.TMN) ?? min;
     }
     if (max === null || min === null) { // 발표 시각에 따라 TMX/TMN 이 없으면 시간별 기온으로 대신
       const temps = [...byTime].filter(([k]) => k.startsWith(dayKey)).map(([, o]) => num(o.TMP) ?? num(o.T1H)).filter((x): x is number => x !== null);
@@ -153,8 +169,8 @@ export async function fetchWeather(r: Region): Promise<Weather> {
       humidity: num(cur.REH),
       wind: num(cur.WSD),
       sky: first?.sky ?? 3,
-      pty: cur.PTY !== undefined ? Number(cur.PTY) : first?.pty ?? 0,
-      rain: cur.RN1 && cur.RN1 !== "0" && cur.RN1 !== "강수없음" ? cur.RN1 : "",
+      pty: num(cur.PTY) ?? first?.pty ?? 0,
+      rain: cur.RN1 && cur.RN1 !== "0" && cur.RN1 !== "강수없음" && !(Number(cur.RN1) < 0) ? cur.RN1 : "",
     },
     hourly,
     today: dayStat(todayKey),
@@ -230,6 +246,9 @@ let lastWeather: Weather | null = null, lastDust: Dust | null = null, lastError 
 // 3.1.1: 받기에 실패하면 1·2·5·10분 뒤 다시 (예전엔 30분 주기까지 기다려, 켜자마자 인터넷이 안 잡힌 날은 30분 동안 '오류')
 const RETRY_MIN = [1, 2, 5, 10];
 let retryN = 0, retryTimer: number | undefined;
+// 3.11.0: 한 번 못 받았다고 아까 받은 날씨까지 지우지 않음 (두 시간까지). 받는 동안 지역을 바꾸면 먼저 부른 것은 버림
+const KEEP_MS = 2 * 3600_000;
+let seq = 0, place = "", weatherAt = 0, dustAt = 0;
 function scheduleRetry(failed: boolean) {
   window.clearTimeout(retryTimer);
   if (!failed) { retryN = 0; return; }
@@ -238,7 +257,8 @@ function scheduleRetry(failed: boolean) {
 window.addEventListener("online", () => { if (lastError && lastError !== "no-key") { retryN = 0; void refreshWeather(); } });
 
 export async function refreshWeather() {
-  const r = getRegion();
+  const r = getRegion(), mine = ++seq, here = `${r.nx},${r.ny}/${r.dust}/${r.sigungu}`;
+  if (place !== here) { place = here; lastWeather = null; lastDust = null; lastError = ""; }
   const title = el("weather-location-title"); if (title) title.innerText = r.sigungu + " ";
   if (!getKey()) {
     lastError = "no-key";
@@ -248,9 +268,10 @@ export async function refreshWeather() {
   }
   setHeader('<i data-lucide="loader-2" class="mr-2 text-slate-400 w-6 h-6 animate-spin"></i>', "날씨 확인 중..."); icons();
   const [w, d] = await Promise.allSettled([fetchWeather(r), fetchDust(r)]);
-  if (w.status === "fulfilled") { lastWeather = w.value; lastError = ""; }
-  else { lastWeather = null; lastError = String(w.reason?.message || w.reason); console.error("날씨 오류:", w.reason); }
-  lastDust = d.status === "fulfilled" ? d.value : null;
+  if (mine !== seq) return;
+  if (w.status === "fulfilled") { lastWeather = w.value; weatherAt = Date.now(); lastError = ""; }
+  else { if (Date.now() - weatherAt > KEEP_MS) lastWeather = null; lastError = String(w.reason?.message || w.reason); console.error("날씨 오류:", w.reason); }
+  if (d.status === "fulfilled" && d.value) { lastDust = d.value; dustAt = Date.now(); } else if (Date.now() - dustAt > KEEP_MS) lastDust = null;
   if (d.status === "rejected") console.error("미세먼지 오류:", d.reason);
 
   if (lastWeather) {
@@ -265,7 +286,7 @@ export async function refreshWeather() {
   if (dc) dc.className = `flex items-center text-lg font-bold ${dg.color}`;
   if (dt) dt.innerText = lastDust ? `미세먼지: ${dg.text}` : "미세먼지: 정보없음";
   renderModal(r); icons(); notify();
-  scheduleRetry(!lastWeather);
+  scheduleRetry(w.status === "rejected" || d.status === "rejected");
 }
 // 3.1.0: 첫 화면 날씨 위젯(src/widgets.ts)이 새 값을 받아 가도록 알림
 const notify = () => document.dispatchEvent(new CustomEvent("sb:weather"));

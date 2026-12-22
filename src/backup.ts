@@ -7,6 +7,7 @@
 // ============================================================
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
+import { askConfirm } from "./confirm";
 import { isTauri, storage } from "./storage";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -53,7 +54,7 @@ async function importDialog() {
   if (!isTauri()) { alert("복원은 앱에서만 할 수 있습니다."); return; }
   const src = await open({ title: "복원할 백업 파일 선택", multiple: false, directory: false, filters: FILTERS });
   if (!src || typeof src !== "string") return;
-  if (!confirm("고른 백업 파일의 내용으로 지금 데이터(시간표·판서·알림·보관 기록·설정)를 바꿉니다.\n지금 데이터는 앱 데이터 폴더의 backups 에 자동으로 보관됩니다.\n\n계속할까요?")) return;
+  if (!await askConfirm("시간표·판서·알림·보관 기록·설정이 고른 백업 파일의 내용으로 바뀌어요.\n지금 데이터는 앱 데이터 폴더의 backups 에 자동으로 보관돼요.", { title: "이 백업으로 바꿀까요?", ok: "복원하기", danger: true })) return;
   try {
     await importBackupFrom(src);
   } catch (e) {
