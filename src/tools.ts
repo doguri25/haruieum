@@ -32,6 +32,7 @@ export const TOOLS: Tool[] = [
   { key: "attention", group: "class", label: "주목!", icon: "megaphone", tone: "amber", words: "주목 집중 박수 신호 종", run: () => call("playAttentionBell") },
   { key: "council", group: "class", label: "학급 회의", short: "회의", icon: "gavel", tone: "green", words: "학급 회의 진행판 안건 의견 결정 회의록 사회자 기록자 다수결 자치 어린이회 의사봉", run: () => W.council?.open?.() },
   { key: "remote", group: "class", label: "휴대폰 리모컨", short: "리모컨", icon: "smartphone", tone: "sky", words: "휴대폰 핸드폰 스마트폰 리모컨 원격 조종 선생님 폰 QR 연결 교실 뒤", run: () => W.remote?.open?.() },
+  { key: "works", group: "class", label: "작품 사진", icon: "image", tone: "green", words: "작품 사진 띄우기 학생 작품 전시 갤러리 나란히 비교 그림 공책 휴대폰 카메라 실물화상기", run: () => W.works?.open?.() },
   { key: "poll", group: "class", label: "투표·의견", short: "투표", icon: "chart-bar", tone: "violet", words: "투표 의견 모으기 설문 qr 학급 회의 다수결 찬성 반대 이해도 거수 손들기 선거", run: () => W.poll?.open?.() },
   { key: "qr", group: "class", label: "QR 코드", short: "QR", icon: "qr-code", tone: "slate", words: "qr 큐알 코드 링크 주소", run: () => W.qr?.open?.() },
   { key: "youtube", group: "class", label: "유튜브", icon: "youtube", tone: "red", words: "유튜브 영상 동영상 노래 youtube", run: () => call("openYouTube") },

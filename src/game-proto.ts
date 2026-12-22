@@ -5,6 +5,7 @@
 //   s.go    달리기·줄다리기 = 출발 시각 · OX = 마감 시각(0 이면 제한 없음), 끝났을 때는 낸 문제 수
 //   s.b     달리기 = 빠르기 · OX = 1 살아 있음 / 1.1 응원석, 끝났을 때는 맞힌 개수 · 줄다리기 = 1 청군 / 1.1 백군
 //   rank    달리기·OX = 등수 · 줄다리기 = 1 이김 / 2 짐 / 3 비김
+//   사진·글(3.17.0): 칠판이 확인한 휴대폰의 uid 를 up 에 적으면 그 휴대폰만 mail 에 올릴 수 있음 → 칠판이 받는 즉시 지움. 이것만 규칙을 새로 더함
 //   리모컨(3.15.0, 3.16.0): s.seed = -40000 이하이고 발표 끝나는 시각까지 담음 · s.go 타이머 끝나는 시각 · s.b 칸마다 작은 수 · run.x 누른 단추. 아래 packRemote · packCmd
 //   run     OX: w 0=O 1=X · 줄다리기: x = 당긴 힘 / 50 · 투표: x = 고른 보기들(비트) / 2
 //  문제·질문·보기 글과 이름은 보내지 않음 (칠판에서 읽음)
@@ -44,21 +45,28 @@ export const pickOf = (x: number, p: Pick<PollSign, "multi" | "n">) => { const m
 export const CMD = {
   BELL: 1, TIMER: 2, RUN: 3, ADD: 4, OFF: 5, PICK: 6, PICKED: 7, TEAM: 8, KID: 9, UNDO: 10, STEP: 11, TALK: 12, MORE: 13, NEXT: 14, PREV: 15, NOISE: 16,
   SUB: 17, SEL: 18, GIVE: 19, GROUP: 20, OPEN: 21, SHUT: 22, MODE: 23, FOCUS: 24, RULE: 25, BELLS: 26, HUSH: 27, DECK: 28, TAP: 29, EXIT: 30, HAND: 31, HANDAT: 32, VIDEO: 33,
+  /** 3.17.0: 사진·글을 받을 칸 열어 달라 · 다 올렸으니 가져가라 (arg = mail 의 id). PICK 의 arg 는 몇 명 */
+  MAIL: 34, SHOW: 35,
 } as const;
-/** 3.16.0 의 명령을 아는 칠판이 보내는 수 (s.b 30). 없으면 3.15.0 */
-export const REMOTE_VER = 2;
+/** 칠판이 아는 명령 (s.b 30). 없으면 3.15.0, 2 는 3.16.0, 3 은 3.17.0(여러 명 뽑기 · 사진과 글 받기) */
+export const REMOTE_VER = 3;
+/** 휴대폰이 올리는 것 (mail.k). 여럿을 한꺼번에 보낸 사진이면 나란히. 사진은 base64 를 PART 글자씩 나눠 16조각까지 */
+export const MAIL = { PHOTO: 1, BOARD: 2, NOTICE: 3, PHOTOS: 4 } as const, PART = 60000, PARTS = 16, TEXT_MAX = 1000;
+/** 한 번에 뽑을 수 있는 사람 수 */
+export const PICK_MAX = 6;
 /** 일이 안 된 까닭 (s.b 1). 1 은 됨, 0 은 그냥 안 됨 */
-export const WHY = { NO_DECK: 2, BUSY: 3, CHANGED: 4, AGAIN: 5 } as const;
+export const WHY = { NO_DECK: 2, BUSY: 3, CHANGED: 4, AGAIN: 5, RULES: 6, LOST: 7 } as const;
 /** 큰 화면 도구 (s.b 36 에 차례+1). HTML 의 id 와 같음 */
-export const SCENES = ["race", "ox", "tug", "cho", "poll", "talk", "council"] as const;
+export const SCENES = ["race", "ox", "tug", "cho", "poll", "talk", "council", "works"] as const;
 /** 휴대폰에서 열고 닫는 것 (OPEN·SHUT 의 arg, s.b 35 의 비트). 17개까지, 뒤에만 더함 */
-export const PANELS = ["talk", "council", "ox", "cho", "poll", "race", "tug", "score", "handin", "mood", "morning", "lunch", "calendar", "weather", "note"] as const;
+export const PANELS = ["talk", "council", "ox", "cho", "poll", "race", "tug", "score", "handin", "mood", "morning", "lunch", "calendar", "weather", "note", "works"] as const;
 export type Panel = (typeof PANELS)[number];
 /** 자료 넘기기 (DECK 의 arg) */
 export const DECK = ["next", "prev", "start", "black", "end", "up", "down", "mute", "media"] as const;
 /** 큰 화면 도구에 나와 있는 단추 가운데 휴대폰에서도 누를 수 있는 것 (TAP 의 arg = 차례). 글은 오가지 않고 차례만. 뒤에만 더함 */
 export const LABELS = ["시작", "QR 띄우기", "출발!", "다음 문제", "마감하기", "정답 보기", "결과 보기", "마치기", "힌트 보기", "한 글자 열기", "패자부활전", "계속하기", "한 번 더", "판서에 넣기", "더 받기", "다시 투표", "다음 질문", "결과를 가지고 회의로", "여기까지 순위 보기", "다음 조 준비", "이 조 다시", "순위 발표", "다시 달리기",
-  "순서 뽑기", "번호 순서대로", "한꺼번에 열기", "발표 시작", "이어서 하기", "다시 뽑기", "하던 순서 이어서", "편 나누기", "시작!", "편 다시 나누기", "다음 판", "퀴즈 시작!", "투표 시작!", "대기실로", "준비 화면으로", "QR 다시 띄우기", "QR 다시 보기", "다시 연결", "다시 시작", "이긴 편 모두 1점", "맞힌 개수만큼 점수", "1등만 1점", "발표한 모둠 모두 1점", "발표한 학생 모두 1점", "골고루 섞기"] as const;
+  "순서 뽑기", "번호 순서대로", "한꺼번에 열기", "발표 시작", "이어서 하기", "다시 뽑기", "하던 순서 이어서", "편 나누기", "시작!", "편 다시 나누기", "다음 판", "퀴즈 시작!", "투표 시작!", "대기실로", "준비 화면으로", "QR 다시 띄우기", "QR 다시 보기", "다시 연결", "다시 시작", "이긴 편 모두 1점", "맞힌 개수만큼 점수", "1등만 1점", "발표한 모둠 모두 1점", "발표한 학생 모두 1점", "골고루 섞기",
+  "앞 사진", "다음 사진", "나란히 보기", "한 장씩 보기", "돌리기", "이 사진 지우기", "정말 지우기", "알림장에 넣기"] as const;
 /** 단추 글 → LABELS 의 차례 (없으면 -1). 숫자나 앞말이 바뀌는 것은 하나로 봄 */
 export function labelOf(text: string): number {
   const t = text.replace(/\s+/g, " ").trim(), k = /판서에 넣기$/.test(t) ? "판서에 넣기" : /^\d+조 준비$/.test(t) ? "다음 조 준비" : /^\d+조 다시$/.test(t) ? "이 조 다시" : t === "맞힌 개수만큼" ? "맞힌 개수만큼 점수" : t; return (LABELS as readonly string[]).indexOf(k);
@@ -74,6 +82,8 @@ export interface RemoteSign {
   more: RemoteMore | null;
 }
 export interface RemoteMore {
+  /** REMOTE_VER */
+  ver?: number;
   alarm: boolean; focus: boolean; notice: boolean; bells: boolean;
   /** 앱 안에서 틀어 둔 영상. 0 없음 1 멈춤 2 재생 */
   video: number;
@@ -91,6 +101,8 @@ export interface RemoteMore {
   hand: { at: number; of: number; done: number[]; off: number[] } | null;
   /** 방금 뽑은 모둠 (1부터, 없으면 0) */
   team: number;
+  /** 여러 명 뽑기: pick 말고 함께 뽑힌 번호 (다섯까지) */
+  also?: number[];
 }
 /** 리모컨 방의 자리는 하나. 대기 중인 방의 신호 */
 export const REMOTE_SEAT = "0", REMOTE_WAIT = REMOTE_BASE;
@@ -104,6 +116,7 @@ export function packRemote(r: RemoteSign): { seed: number; go: number; b: Record
   bits(v, 20, r.kids);
   if (m) {
     const s = m.scene, h = m.hand; Object.assign(v, { 30: REMOTE_VER, 31: Number(m.alarm) + 2 * Number(m.focus) + 4 * Number(m.notice) + 8 * Number(m.bells) + 16 * m.video, 32: m.rule + 1, 33: m.period, 34: m.until, 35: m.open.reduce((a, i) => a | (1 << i), 0), 48: m.deck, 64: m.team });
+    m.also?.slice(0, PICK_MAX - 1).forEach((n, i) => { v[65 + i] = n; });
     if (s) { Object.assign(v, { 36: s.kind + 1, 37: s.at, 38: s.of, 39: s.n, 40: s.all, 47: s.out }); s.acts.slice(0, 6).forEach((a, i) => { v[41 + i] = a.label * 2 + Number(a.main) + 1; }); }
     if (h) { v[62] = h.of + 1; v[63] = h.at; bits(v, 50, h.done); bits(v, 56, h.off); }
   }
@@ -115,7 +128,7 @@ export function remoteOf(s: { seed?: number; go?: number; b?: Record<string, num
     ack: g(0), ok: g(1) === 1, ...(g(1) > 1 ? { why: g(1) } : {}), timer: mode ? { on: mode === 1, end: s.go ?? 0, left: g(3) } : null, pick: g(4), teams: g(5), kids: unbits(g, 20), noise: g(6) === 1,
     talk: part ? { part: (part - 1) as 0 | 1 | 2, on: (g(8) & 1) === 1, end: k(s.seed), left: g(9) ? g(9) - LEFT : 0, at: g(11), n: g(12), ask: (g(8) & 2) === 2 } : null, council: c ? { at: (c % 100) - 1, over: c >= 100 } : null,
     more: g(30) < 2 ? null : {
-      alarm: !!(f & 1), focus: !!(f & 2), notice: !!(f & 4), bells: !!(f & 8), video: (f >> 4) & 3, rule: g(32) - 1, period: g(33), until: g(34), open: PANELS.flatMap((_, i) => (g(35) & (1 << i) ? [i] : [])), deck: g(48), team: g(64),
+      alarm: !!(f & 1), focus: !!(f & 2), notice: !!(f & 4), bells: !!(f & 8), video: (f >> 4) & 3, rule: g(32) - 1, period: g(33), until: g(34), open: PANELS.flatMap((_, i) => (g(35) & (1 << i) ? [i] : [])), deck: g(48), team: g(64), ver: g(30), also: [65, 66, 67, 68, 69].map(g).filter(Boolean),
       scene: kind ? { kind: kind - 1, at: g(37), of: g(38), n: g(39), all: g(40), out: g(47), acts: [41, 42, 43, 44, 45, 46].map(g).filter(Boolean).map((x) => ({ label: (x - 1) >> 1, main: (x - 1) % 2 === 1 })) } : null,
       hand: g(62) ? { of: g(62) - 1, at: g(63), done: unbits(g, 50), off: unbits(g, 56) } : null,
     },

@@ -1,0 +1,21 @@
+/* ============================================================
+   작품 사진 (3.17.0) #works: 교실 뒤 게시판(초록 부직포)에 붙인 사진. 테마와 상관없이 늘 같은 색
+   ============================================================ */
+#works { --felt: #2f5d4c; --felt-low: #234739; --pin: #e8b93c; position: fixed; inset: 0; z-index: 113; display: flex; flex-direction: column; overflow: hidden; background: var(--felt); color: #fff; font-family: Jua, "Nanum Gothic", sans-serif; user-select: none; -webkit-user-select: none; }
+#works[hidden] { display: none; } #works:focus { outline: none; }
+#works button { font-family: inherit; cursor: pointer; touch-action: manipulation; } #works button:focus-visible { outline: 4px solid #ffd43b; outline-offset: 2px; }
+.wk-wall { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#works[data-view="one"] .wk-wall { touch-action: none; }
+.wk-one { position: absolute; inset: 1.4vh 1.4vw; cursor: zoom-in; } .wk-one.is-big { cursor: grab; }
+.wk-one img, .wk-many img { position: absolute; left: 50%; top: 50%; max-width: none; background: #fff; box-shadow: 0 0 0 0.45rem #fff, 0 0.6rem 1.6rem 0.3rem rgb(8 28 20 / 0.5); pointer-events: none; }
+.wk-many { position: absolute; inset: 1.8vh 1.4vw 1.2vh; margin: 0; padding: 0; list-style: none; display: grid; grid-template: repeat(var(--r), minmax(0, 1fr)) / repeat(var(--c), minmax(0, 1fr)); gap: 2.2vh 1.6vw; }
+.wk-many li { position: relative; min-width: 0; min-height: 0; } .wk-many button { position: absolute; inset: 0.45rem; border-radius: 0.4rem; }
+/* 압정 대신 번호표: "몇 번 작품" 이라고 말할 수 있게 */
+.wk-many span { position: absolute; left: 50%; top: -0.7rem; transform: translateX(-50%); display: grid; place-items: center; min-width: calc(2.7rem * var(--sb-fs, 1)); height: calc(2.7rem * var(--sb-fs, 1)); border-radius: 50%; background: var(--pin); color: #2b2208; font-size: calc(1.7rem * var(--sb-fs, 1)); line-height: 1; box-shadow: 0 0.2rem 0.4rem rgb(8 28 20 / 0.45); pointer-events: none; }
+.wk-bar { flex: none; display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1rem; background: var(--felt-low); }
+.wk-bar p { flex: 1; min-width: 5rem; margin: 0; font-family: inherit; font-weight: 400; font-size: calc(1.7rem * var(--sb-fs, 1)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; } .wk-bar p.is-told { color: #ffe08a; }
+.wk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 46px; min-height: max(46px, calc(3.4rem * var(--sb-fs, 1))); padding: 0 1.1rem; border-radius: 1rem; background: #3d7260; color: #fff; font-size: calc(1.25rem * var(--sb-fs, 1)); white-space: nowrap; } .wk-btn b { font-weight: 400; } .wk-btn svg { flex: none; width: 1.5rem; height: 1.5rem; } .wk-btn:active { background: #4a8571; } .wk-btn:disabled { opacity: 0.5; }
+.wk-btn.is-main { background: var(--pin); color: #2b2208; } .wk-btn.is-main:active { background: #ffd766; } .wk-btn.is-sure { background: #b3261e; } .wk-btn.is-close { background: #f4efe2; color: #22302a; }
+.wk-none { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; padding: 2rem; text-align: center; word-break: keep-all; } .wk-none h2 { margin: 0; font-family: inherit; font-weight: 400; font-size: calc(2.8rem * var(--sb-fs, 1)); color: #fff; } .wk-none p { margin: 0; font-family: inherit; font-size: calc(1.5rem * var(--sb-fs, 1)); line-height: 1.5; color: #dcebe3; } .wk-none div { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1rem; }
+@media (max-width: 1280px) { .wk-bar .wk-btn { padding: 0 0.8rem; font-size: calc(1.08rem * var(--sb-fs, 1)); } }
+@media (max-width: 1100px) { .wk-bar .wk-btn:not(.is-main):not(.is-close):not(.is-sure) b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

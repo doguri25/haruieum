@@ -236,7 +236,15 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.16.1 (지금): 시계가 어긋난 컴퓨터에서 QR 방 만들기
+- v3.17.0 (지금): 작품 사진 띄우기 · 휴대폰에서 글 보내기 · 여러 명 뽑기
+  - **보안 규칙이 바뀜** (`rooms/{방}/up`, `rooms/{방}/mail` 추가, 있던 것은 그대로). 콘솔에 다시 게시해야 사진·글이 됨. 게시하기 전에는 휴대폰의 '보내기' 가 까닭을 알려 주고 나머지는 그대로 됨. 게시한 뒤 `node tests/rules.cjs live` 로 확인
+  - 보내기: 휴대폰이 `CMD.MAIL` → 칠판이 `up` 에 그 휴대폰의 uid 를 적음(그 휴대폰만 `mail` 에 쓸 수 있음) → 휴대폰이 `mail` 에 올림(`net.postMail`, base64 를 6만 글자씩 16조각까지) → `CMD.SHOW` → 칠판(`src/remote.ts` 의 `receive`)이 받아 보여 주고 **바로 지움**. 올리다 만 것은 휴대폰의 연결이 끊기거나 2분이 지나면 지워짐. 읽는 것은 칠판만
+  - 휴대폰 화면 `student/send.ts`: 긴 쪽 1800px, 약 670KB 아래로 다시 그려 보냄(찍은 곳 같은 사진 속 정보는 빠짐). 앨범에서 고른 것은 보내기 전에 한 번 보여 줌
+  - 작품 사진 `src/works.ts`(창 `#works`, `src/works.css`): 메모리에만 12장까지, 저장하지 않음. 놀이·발표 위에 뜨고 닫으면 하던 화면으로
+  - 여러 명 뽑기: `pickRandomNumber(몇 명)` · `drawPeople()`(겹치지 않게, 모두 나오면 처음부터). 함께 뽑힌 번호는 `s.b[65~69]`. 칠판 버전(`REMOTE_VER`)은 3
+  - 고친 것: 칠판이 일을 하는 동안 방을 고치면 휴대폰에 '못 했다' 가 먼저 가던 것(`acting`)
+  - 검사: `node tests/check.cjs many works`, `node tests/send.cjs`(에뮬레이터, 칠판 1대 + 휴대폰. 전송 끊김·그만두기·예전 규칙)
+- v3.16.1: 시계가 어긋난 컴퓨터에서 QR 방 만들기
   - 방을 만든 때(`at`)는 서버가 적음(`serverTimestamp()`). 전에는 PC 시각으로 적었는데, 이어지기 전에는 서버와의 차이를 몰라 시계가 2초만 빨라도 켜고 나서 첫 방이 규칙(`at <= now`)에 막혔음. 다른 기기로 보내는 시각은 늘 `net.toServer()` 를 거칠 것
   - 검사: `phone.cjs` · `games.cjs` · `remote.cjs` 는 이제 칠판의 시계를 3분 20초 빠르게, 학생 기기는 1분 30초 늦게 두고 돌림
 - v3.16.0: 휴대폰 리모컨 넓히기 · 전체 점검

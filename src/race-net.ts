@@ -13,7 +13,9 @@ import { emulated, FIREBASE } from "./race-config";
 
 export interface RoomState { r: number; p: "wait" | "go" | "end"; seed?: number; go?: number; b?: Record<string, number> }
 export interface RunState { r: number; x: number; w: 0 | 1; k: 0 | 1 | 2; t: number }
-export interface Room { host: string; at: number; nums: Record<string, true>; s: RoomState; rank?: Record<string, number>; seat?: Record<string, string>; p?: Record<string, { n: string; c: string }>; on?: Record<string, boolean>; run?: Record<string, RunState> }
+export interface Room { host: string; at: number; nums: Record<string, true>; s: RoomState; rank?: Record<string, number>; seat?: Record<string, string>; p?: Record<string, { n: string; c: string }>; on?: Record<string, boolean>; run?: Record<string, RunState>; up?: string; mail?: Mail }
+/** 휴대폰 리모컨이 올린 사진·글 (3.17.0). 규칙: up 에 적힌 휴대폰만 쓰고, 읽는 것은 칠판뿐 */
+export interface Mail { id: number; k: number; n: number; at: number; d?: Record<string, string> | string[] }
 
 let db: Database, uid = "", offset = 0, rooms = 0, resting = false, starting: Promise<string> | null = null;
 
@@ -57,6 +59,9 @@ export const toServer = (t: number) => t + offset;
 export const setState = (code: string, s: RoomState, rank: Record<string, number> | null = null) => within(update(room(code), { s, rank }), 6000);
 export function kick(code: string, n: string, who: string) { return update(room(code), { [`seat/${n}`]: null, [`p/${who}`]: null, [`on/${who}`]: null, [`run/${who}`]: null }); }
 export const closeRoom = (code: string) => remove(room(code));
+/** 이 휴대폰만 사진·글을 올릴 수 있게. 게시된 규칙에 이 칸이 없으면(3.16 까지의 규칙) "rules" */
+export async function letUp(code: string, who: string): Promise<"ok" | "rules" | "no"> { try { await within(set(child(room(code), "up"), who), 6000); return "ok"; } catch (e) { return /PERMISSION_DENIED/i.test(`${(e as any)?.code} ${(e as any)?.message}`) ? "rules" : "no"; } }
+export const dropMail = (code: string) => remove(child(room(code), "mail"));
 
 // ---------------------------------------------------------------- 학생
 export const roomExists = async (code: string) => (await within(get(child(room(code), "at")))).exists();
@@ -70,3 +75,14 @@ export const stand = (code: string, n: string) => within(update(room(code), { [`
 export const setChar = (code: string, c: string) => set(child(room(code), `p/${uid}/c`), c);
 export async function here(code: string) { const r = child(room(code), `on/${uid}`); await onDisconnect(r).set(false); await set(r, true); }
 export const sendRun = (code: string, s: RunState) => set(child(room(code), `run/${uid}`), s);
+/** 사진·글 올리기 (리모컨). 조각마다 서버가 받은 것을 세어 on(0~1) 에 알림. 15초 동안 한 조각도 못 가면 실패. 실패하거나 stop 이 그만두게 하면 올리던 것을 지움 */
+export async function postMail(code: string, m: { id: number; k: number }, parts: string[], on: (v: number) => void, stop: AbortSignal): Promise<void> {
+  const box = child(room(code), "mail");
+  try {
+    await within(onDisconnect(box).remove(), 10000); await within(set(box, { ...m, n: parts.length, at: serverTimestamp() }), 10000); let done = 0, last = Date.now();
+    await new Promise<void>((ok, no) => {
+      const t = setInterval(() => { if (stop.aborted) end(new Error("stop")); else if (Date.now() - last > 15000) end(new Error("timeout")); }, 200), end = (e?: unknown) => { clearInterval(t); if (e) no(e); else ok(); };
+      parts.forEach((d, i) => { set(child(box, `d/${i}`), d).then(() => { last = Date.now(); on(++done / parts.length); if (done === parts.length) end(); }, end); });
+    });
+  } catch (e) { void remove(box).catch(() => undefined); throw e; }
+}

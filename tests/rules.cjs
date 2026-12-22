@@ -22,6 +22,13 @@ const req = async (m, p, u, b) => { const r = await fetch(`${DB}${p}.json${NS}${
   await yes('도착', 'PUT', P(A), A, run({ x: 30, t: 27.5 })); await no('도착한 뒤 기록 고치기', 'PUT', P(A), A, run({ x: 30, t: 20 })); await yes('연결 표시', 'PUT', `${R}/on/${A.uid}`, A, true); await no('남의 연결 표시', 'PUT', `${R}/on/${A.uid}`, B, false);
   await yes('번호 바꾸기 (먼저 자리 비움)', 'PATCH', R, A, { 'seat/1': null, 'seat/3': A.uid, [`p/${A.uid}`]: { n: '3', c: 'cat' } }); await no('자리는 두고 정보만 지우기', 'DELETE', `${R}/p/${A.uid}`, A);
   await no('학생이 기록 지우기', 'DELETE', P(A), A); await yes('학생이 자리 비우기', 'PATCH', R, A, { 'seat/3': null, [`p/${A.uid}`]: null, [`on/${A.uid}`]: null }); await yes('3번으로 다시', ...join(A, 3));
-  await yes('칠판이 내보내기', 'PATCH', R, T, { 'seat/3': null, [`p/${A.uid}`]: null, [`run/${A.uid}`]: null, [`on/${A.uid}`]: null }); await yes('다시 1번으로', ...join(A, 1)); await yes('칠판이 전체 보기', 'GET', R, T); await yes('방 지우기', 'DELETE', R, T);
+  await yes('칠판이 내보내기', 'PATCH', R, T, { 'seat/3': null, [`p/${A.uid}`]: null, [`run/${A.uid}`]: null, [`on/${A.uid}`]: null }); await yes('다시 1번으로', ...join(A, 1)); await yes('칠판이 전체 보기', 'GET', R, T);
+  // 리모컨의 사진·글 (3.17.0): up 에 적힌 기기만 mail 에 쓰고, 읽는 것은 칠판만
+  const M = `${R}/mail`, mail = (o = {}) => ({ id: 7, k: 1, n: 2, at: { '.sv': 'timestamp' }, ...o });
+  await no('확인 전에 사진 올리기', 'PUT', M, A, mail()); await no('휴대폰이 스스로 허락하기', 'PUT', `${R}/up`, A, A.uid); await no('허락 칸에 숫자', 'PUT', `${R}/up`, T, 5); await yes('칠판이 한 기기를 허락', 'PUT', `${R}/up`, T, A.uid); await no('허락된 기기가 남에게 넘기기', 'PUT', `${R}/up`, A, B.uid);
+  await no('허락 안 된 기기가 올리기', 'PUT', M, B, mail()); await no('로그인 없이 올리기', 'PUT', M, null, mail()); await no('빠진 칸', 'PUT', M, A, { id: 7, k: 1, n: 2 }); await no('엉뚱한 칸 끼우기', 'PUT', M, A, mail({ name: '홍길동' })); await no('앞선 시각', 'PUT', M, A, mail({ at: Date.now() + 9e7 })); await no('너무 많은 조각 수', 'PUT', M, A, mail({ n: 17 })); await no('번호에 글자', 'PUT', M, A, mail({ id: 'x' }));
+  await yes('허락된 기기가 올리기', 'PUT', M, A, mail()); await yes('첫 조각', 'PUT', `${M}/d/0`, A, 'x'.repeat(60000)); await yes('마지막 조각', 'PUT', `${M}/d/15`, A, 'x'); await no('너무 긴 조각', 'PUT', `${M}/d/1`, A, 'x'.repeat(60001)); await no('열일곱째 조각', 'PUT', `${M}/d/16`, A, 'x'); await no('조각에 숫자', 'PUT', `${M}/d/1`, A, 5); await no('조각 속에 묶음', 'PUT', `${M}/d/1`, A, { a: 'x' }); await no('남이 조각 끼우기', 'PUT', `${M}/d/1`, B, 'x');
+  await no('학생이 사진 보기', 'GET', M, B); await no('올린 기기도 다시 보기는 안 됨', 'GET', M, A); await no('남이 지우기', 'DELETE', M, B); await yes('칠판이 사진 읽기', 'GET', M, T); await yes('올린 기기가 그만두기', 'DELETE', M, A); await yes('다시 올리기', 'PUT', M, A, mail()); await yes('칠판이 받고 지우기', 'DELETE', M, T); await yes('허락 거두기', 'DELETE', `${R}/up`, T); await no('거둔 뒤 올리기', 'PUT', M, A, mail());
+  await yes('방 지우기', 'DELETE', R, T); await no('없는 방에 올리기', 'PUT', M, A, mail());
   console.log(fails ? `\n실패 ${fails}개` : '\n모두 통과'); process.exit(fails ? 1 : 0);
 })();

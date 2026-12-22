@@ -1498,7 +1498,9 @@ export function startLegacyApp() {
         // 모두 뽑히면 다음 번에 처음부터. 앱을 다시 켜도 이어짐 (키 smartBoardPicked · 끄기 smartBoardPickerNoRepeat)
         let picked = {}; try { picked = JSON.parse(storage.getItem('smartBoardPicked') || '{}') || {}; } catch(e) {} if (typeof picked !== 'object') picked = {};
         let pickerNoRepeat = storage.getItem('smartBoardPickerNoRepeat') !== 'false';
-        let pickerCurrent = 0; // 지금 창에 보이는 번호 (0: 없음)
+        let pickerCurrent = 0; // 지금 창에 보이는 번호 (0: 없음). 여럿이면 첫째
+        // 3.17.0 여러 명 뽑기: 지금 창에 보이는 번호들과 한 번에 뽑는 수. 창을 새로 열면 한 명부터
+        let pickerMany = [], pickerCount = 1; const PICK_MAX = 6;
         const nameOf = n => (studentNames[n - 1] || '').trim();
         const isPicked = n => picked[n] === nameOf(n);
         function markPicked(n) { picked[n] = nameOf(n); storage.setItem('smartBoardPicked', JSON.stringify(picked)); }
@@ -1521,14 +1523,43 @@ export function startLegacyApp() {
             document.getElementById('picker-count').textContent = `${done} / ${pool.length}명`;
             document.getElementById('picker-bar').style.width = `${(done / pool.length) * 100}%`;
             document.getElementById('picker-reset').disabled = done === 0;
+            document.querySelectorAll('#picker-many button').forEach(b => { const n = Number(b.dataset.n); b.setAttribute('aria-pressed', String(!pickedTeam && n === pickerCount)); b.disabled = n > pool.length; });
+            document.getElementById('modal-picker-result').classList.toggle('is-many', !pickedTeam && pickerMany.length > 1);
             const note = document.getElementById('picker-note');
             note.hidden = !(pickerNoRepeat && all); note.textContent = '모두 한 번씩 뽑혔어요. 다음은 처음부터 다시 뽑아요.';
-            document.getElementById('picker-next').textContent = pickedTeam ? '한 명 뽑기' : pickerCurrent ? '계속 뽑기' : '뽑기';
+            document.getElementById('picker-next').textContent = pickedTeam ? `${PICK_WORD[pickerCount]} 명 뽑기` : pickerCurrent ? '계속 뽑기' : '뽑기';
             document.getElementById('picker-title').textContent = pickedTeam ? '선택된 모둠은' : '선택된 사람은';
             document.getElementById('picker-who').hidden = !!pickedTeam;
         }
         /** 3.15.0 휴대폰 리모컨: 지금 뽑기 창에 보이는 번호 (닫혀 있으면 0) */
         function pickedNow() { return document.getElementById('modal-picker-result').classList.contains('active') ? pickerCurrent : 0; }
+        /** 3.17.0 여러 명 뽑기: 첫째 말고 함께 뽑힌 번호들 */
+        function pickedAlso() { return pickedNow() ? pickerMany.slice(1) : []; }
+        const PICK_WORD = ['', '한', '두', '세', '네', '다섯', '여섯'];
+        /** 뽑힌 사람(들)을 창에. 여럿이면 번호 차례로 놓지 않고 뽑힌 차례대로 */
+        function pickedHTML(list) {
+            if (list.length === 1) { const n = list[0], name = nameOf(n); return name ? `<div class="text-4xl text-purple-500 font-bold mb-4">${n}번</div><div class="text-7xl font-bold">${escHtml(name)}</div>` : `<div class="text-[9rem] font-bold text-purple-600">${n}</div>`; }
+            return `<ul class="sb-pick-many" data-n="${list.length}">${list.map(n => { const name = nameOf(n); return `<li>${name ? `<small>${n}번</small><b style="--l:${Math.max(3, [...name].reduce((s, c) => s + (c === ' ' ? 0.35 : c < '\u0250' ? 0.68 : 1), 0))}">${escHtml(name)}</b>` : `<b>${n}번</b>`}</li>`; }).join('')}</ul>`;
+        }
+        /** 창에서 몇 명인지 고르기. 보이는 사람보다 많이 고르면 모자란 만큼만 바로 더 뽑음 (먼저 뽑힌 사람은 그대로) */
+        function setPickCount(n) {
+            pickerCount = Math.min(PICK_MAX, Math.max(1, Math.round(n) || 1)); const more = pickedTeam || !pickerMany.length ? 0 : Math.min(pickerCount, pickerPool().length) - pickerMany.length;
+            if (more > 0) { pickerMany = [...pickerMany, ...drawPeople(more, pickerMany)]; showPicked(pickedHTML(pickerMany)); } else renderPicker();
+        }
+        /** n 명을 겹치지 않게. skip: 이미 창에 있어 빼야 할 사람. '빼고 뽑기' 를 켰으면 모두 한 번씩 나온 뒤에 처음부터 */
+        function drawPeople(n, skip = []) {
+            const pool = pickerPool().filter(x => !skip.includes(x)), got = [], before = skip.length ? [] : pickerMany; n = Math.min(n, pool.length);
+            const take = from => { const v = from[Math.floor(Math.random() * from.length)]; got.push(v); if (pickerNoRepeat) markPicked(v); };
+            while (got.length < n) {
+                let left = pool.filter(x => !got.includes(x));
+                if (pickerNoRepeat) {
+                    const rest = left.filter(x => !isPicked(x)); if (rest.length) left = rest; else clearPicked();
+                    const other = left.filter(x => !before.includes(x)); if (other.length) left = other; // 새로 시작할 때 방금 뽑힌 사람이 또 나오지 않게
+                }
+                take(left);
+            }
+            return got;
+        }
         /** 3.16.0 모둠 뽑기: 같은 창에 모둠 하나. '빼고 뽑기' 를 켜 두었으면 모든 모둠이 한 번씩 나올 때까지 겹치지 않음 */
         let pickedTeam = 0, teamsDone = new Set();
         function pickedTeamNow() { return document.getElementById('modal-picker-result').classList.contains('active') ? pickedTeam : 0; }
@@ -1536,7 +1567,7 @@ export function startLegacyApp() {
             const all = window.score.teams(); if (!all.length) return;
             let pool = all.map((_, i) => i + 1); const left = pool.filter(i => !teamsDone.has(all[i - 1].id));
             if (pickerNoRepeat && left.length) pool = left; else { teamsDone.clear(); if (pool.length > 1) pool = pool.filter(i => i !== pickedTeam); }
-            pickedTeam = pool[Math.floor(Math.random() * pool.length)]; pickerCurrent = 0; const t = all[pickedTeam - 1]; if (pickerNoRepeat) teamsDone.add(t.id);
+            pickedTeam = pool[Math.floor(Math.random() * pool.length)]; pickerCurrent = 0; pickerMany = []; const t = all[pickedTeam - 1]; if (pickerNoRepeat) teamsDone.add(t.id);
             showPicked(`<div class="text-7xl font-bold break-keep">${escHtml(t.name)}</div>${t.m.length ? `<div class="text-2xl text-slate-600 font-bold mt-4 break-keep">${t.m.map(n => escHtml(nameOf(n) || `${n}번`)).join(' ')}</div>` : ''}`);
         }
         /** 뽑은 것을 창에 띄우고 짧은 소리 */
@@ -1547,29 +1578,23 @@ export function startLegacyApp() {
             if (globalVolume > 0 && !soundBusy()) { stopAudio(); initAudio(); playNote(880, audioCtx.currentTime, 0.1, 'sine'); playNote(1046.5, audioCtx.currentTime + 0.1, 0.2, 'sine'); }
         }
         function resetPicked() {
-            clearPicked(); pickerCurrent = pickedTeam = 0;
+            clearPicked(); pickerCurrent = pickedTeam = 0; pickerMany = [];
             document.getElementById('picker-result-text').innerHTML = '<div class="text-3xl font-bold text-slate-600">처음부터 다시 뽑아요</div>';
             renderPicker();
         }
         function togglePickerNoRepeat() {
             pickerNoRepeat = !pickerNoRepeat; storage.setItem('smartBoardPickerNoRepeat', String(pickerNoRepeat));
-            if (pickerNoRepeat && pickerCurrent) markPicked(pickerCurrent); // 켜면 지금 보이는 사람부터 뺌
+            if (pickerNoRepeat) pickerMany.forEach(markPicked); // 켜면 지금 보이는 사람부터 뺌
             renderPicker();
         }
 
-        function pickRandomNumber() {
+        /** 뽑기. count 를 주지 않으면 창에서 고른 수, 창이 닫혀 있었으면 한 명 */
+        function pickRandomNumber(count) {
             try {
-                let pool = pickerPool();
-                if (pickerNoRepeat) {
-                    const left = pool.filter(n => !isPicked(n));
-                    if (left.length) pool = left;
-                    else { clearPicked(); if (pool.length > 1) pool = pool.filter(n => n !== pickerCurrent); } // 새로 시작할 때 방금 뽑힌 사람이 또 나오지 않게
-                }
-                const res = pool[Math.floor(Math.random() * pool.length)]; 
-                pickerCurrent = res; pickedTeam = 0;
-                if (pickerNoRepeat) markPicked(res);
-                const name = nameOf(res);
-                showPicked(name ? `<div class="text-4xl text-purple-500 font-bold mb-4">${res}번</div><div class="text-7xl font-bold">${escHtml(name)}</div>` : `<div class="text-[9rem] font-bold text-purple-600">${res}</div>`);
+                const open = document.getElementById('modal-picker-result').classList.contains('active');
+                pickerCount = Math.min(PICK_MAX, Math.max(1, Math.round(count) || (open ? pickerCount : 1)));
+                pickerMany = drawPeople(pickerCount); pickerCurrent = pickerMany[0]; pickedTeam = 0;
+                showPicked(pickedHTML(pickerMany));
             } catch(e) { console.error("뽑기 오류", e); }
         }
 let currentBoardMode = 'board'; 
@@ -1583,6 +1608,8 @@ let boardSwitching = false;
 let boardSwitchTo = null; // 3.1.1: 전환 중일 때 어디로 가는 중인지
 /** 3.0.0: 지금 보이는 판 ('board' 판서 / 'notice' 알림장) — 상단 전환 버튼이 씀 */
 function getBoardMode() { return currentBoardMode; }
+/** 3.17.0: 판서↔알림장 전환이 끝나 글을 넣어도 되는지 */
+function isBoardSettled() { return !boardSwitching; }
 /** 3.0.0: 전환 중이면 false (전환 효과가 끝난 뒤 다시 눌러야 함) */
 // 3.1.1: 전환 효과 중에는 '가는 쪽'과 비교 (예전엔 알림장으로 넘어가는 0.14초 사이에 판서를 누르면 '이미 판서'로 보고 무시해 알림장에 남았음)
 function setBoardMode(mode) { if (boardSwitching) return mode === boardSwitchTo; if (mode === currentBoardMode) return true; toggleBoardMode(); return true; }
@@ -1612,7 +1639,7 @@ function toggleBoardMode() {
     const panel = editorEl ? editorEl.parentElement : null;
     if (editorEl) editorEl.classList.add('sb-mode-out');
     setTimeout(() => {
-        currentBoardMode = to;
+        currentBoardMode = to; document.dispatchEvent(new CustomEvent('sb:mode'));
         if (to === 'notice') {
             if (titleText) titleText.innerText = '알림';
             if (titleIcon) titleIcon.setAttribute('data-lucide', 'megaphone');
@@ -1994,10 +2021,13 @@ Object.assign(window, {
     pickRandomNumber,
     resetPicked,
     pickedNow,
+    pickedAlso,
+    setPickCount,
     getRoster,
     togglePickerNoRepeat,
     toggleBoardMode,
     getBoardMode,
+    isBoardSettled,
     setBoardMode,
     isBellEnabled,
     setBellEnabled,

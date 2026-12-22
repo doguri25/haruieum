@@ -92,6 +92,11 @@ async function heicToJpeg(f: Blob): Promise<Blob> {
   const { heicTo } = await import("heic-to");
   return heicTo({ blob: f, type: "image/jpeg", quality: 0.9 });
 }
+/** 사진 파일 → 다 읽힌 그림 (3.17.0 작품 사진). 아이폰 사진은 바꿔서. 열 수 없으면 null */
+export async function openPhoto(file: File): Promise<HTMLImageElement | null> {
+  const img = isHeicName(file) ? null : await decodeImage(file);
+  return img ?? (isHeicName(file) || (await sniffHeic(file)) ? decodeImage(await heicToJpeg(file)) : null);
+}
 const HEIC_MSG =
   "아이폰 사진(HEIC 형식)을 변환하지 못했습니다.\n" +
   "JPG로 바꿔서 넣어 주세요. (아이폰: 설정 → 카메라 → 포맷 → '높은 호환성'으로 찍으면 처음부터 JPG로 저장됩니다)";

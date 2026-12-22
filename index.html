@@ -1200,6 +1200,8 @@
             <div id="picker-result-text" class="mb-6 w-full flex flex-col items-center justify-center" aria-live="polite"></div>
             <!-- 3.4.0 중복 없이 뽑기: 뽑힌 사람 수 · 처음부터 · 켜고 끄기 -->
             <div id="picker-who" class="sb-pick">
+                <!-- 3.17.0 여러 명 뽑기 -->
+                <div class="sb-pick-opt"><span id="picker-many-label">한 번에 뽑는 사람</span><div id="picker-many" class="sb-pick-seg" role="group" aria-labelledby="picker-many-label"><button type="button" data-n="1" onclick="setPickCount(1)" aria-pressed="true">1명</button><button type="button" data-n="2" onclick="setPickCount(2)" aria-pressed="false">2명</button><button type="button" data-n="3" onclick="setPickCount(3)" aria-pressed="false">3명</button><button type="button" data-n="4" onclick="setPickCount(4)" aria-pressed="false">4명</button><button type="button" data-n="5" onclick="setPickCount(5)" aria-pressed="false">5명</button><button type="button" data-n="6" onclick="setPickCount(6)" aria-pressed="false">6명</button></div></div>
                 <div id="picker-progress" class="sb-pick-now">
                     <div class="sb-pick-bar" aria-hidden="true"><div id="picker-bar"></div></div>
                     <span id="picker-count" class="sb-pick-count"></span>

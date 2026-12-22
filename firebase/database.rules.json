@@ -52,6 +52,17 @@
             "$other": { ".validate": false }
           }
         },
+        "up": { ".validate": "newData.isString() && newData.val().length <= 128" },
+        "mail": {
+          ".write": "auth != null && data.parent().child('up').val() === auth.uid",
+          ".validate": "newData.hasChildren(['id', 'k', 'n', 'at'])",
+          "id": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999" },
+          "k": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9" },
+          "n": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 16" },
+          "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "d": { "$i": { ".validate": "$i.matches(/^([0-9]|1[0-5])$/) && newData.isString() && newData.val().length <= 60000" } },
+          "$other": { ".validate": false }
+        },
         "$other": { ".validate": false }
       }
     }
