@@ -280,7 +280,7 @@ body:has(.modal.active) .sb-floating { z-index: 45 !important; }
 
 /* 떠 있는 도구 창의 처음 자리: 판서 서식 도구줄을 가리지 않게 조금 위로 (옮긴 뒤에는 옮긴 자리) */
 #floating-timer, #floating-noise-meter, #floating-popup-note { bottom: 13rem; }
-#btn-tool-activity { bottom: 12.75rem; left: calc(max(25.5rem, calc(25.5rem * (var(--sb-fs, 1) - 0.1))) + 3rem); }
+#btn-tool-activity { left: calc(var(--board-l, 28.5rem) + 0.8rem); bottom: calc(var(--board-b, 8rem) + 5.2rem); } /* 판서의 왼쪽 아래, 서식 막대 위 (자리는 fit.ts) */
 
 /* 설정 창의 시간·선택 칸이 좁은 화면에서 값이 잘렸음 */
 #input-leave-work-time, #select-leave-work-duration { min-width: calc(7.5rem * var(--sb-fs, 1)); }

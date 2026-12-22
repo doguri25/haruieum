@@ -331,6 +331,8 @@ body.sb-bell-off .sb-qs-ind-bell::after { content: ""; position: absolute; left:
   box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.45);
 }
 .sb-dock-tools { display: flex; align-items: flex-end; gap: 0.2rem; }
+/* 3.15.0: 판서의 양 끝에 맞춘 너비를 도구들이 똑같이 나눠 가짐 (--n 은 fit.ts) */
+.sb-dock-tools { flex: var(--n, 12) 1 auto; } .sb-dock-tools > .sb-dock-item, .sb-dock-inner > .sb-dock-item { flex: 1 1 auto; }
 .sb-dock-item, #toolbar-tools > .sb-dock-item {
   flex-direction: column; align-items: center; gap: 0.28rem; min-width: 4.6rem; padding: 0 0.1rem;
   border: 0; background: transparent; box-shadow: none; text-shadow: none; filter: none;

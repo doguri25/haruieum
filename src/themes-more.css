@@ -91,7 +91,6 @@
 [data-shape="line"] .sb-tone-glass.sb-tile { --l: #ffffff; color: #181d21 !important; }
 [data-shape="line"] :is(.sb-win-ico, .sb-dialog-ico) { border-radius: 50%; box-shadow: none; }
 [data-shape="line"] .sb-win > .sb-win-head .sb-win-title, [data-shape="line"] .sb-tool > .sb-win-head .sb-win-title { font-weight: 400; font-size: calc(1.35rem * var(--sb-fs, 1)); }
-[data-shape="line"] #btn-tool-activity { left: 2.4rem; }
 
 /* ============================================================ 픽셀 모험
    옛날 게임 화면. 창은 네모난 점으로 두른 남색 말풍선, 지금 교시는 ▶ 로 고른 차림표,
@@ -158,7 +157,6 @@
 [data-shape="pixel"] .sb-tone-glass.sb-tile { background: #2b3585 !important; color: #fff !important; }
 [data-shape="pixel"] .sb-dock .sb-run { display: none; } [data-shape="pixel"] .sb-dock-sep { width: 0.1rem; margin: 0; background: none; }
 [data-shape="pixel"] :is(.sb-win-ico, .sb-dialog-ico) { border-radius: 0; box-shadow: none; clip-path: var(--notch); }
-[data-shape="pixel"] #btn-tool-activity { left: calc(var(--side) + 4rem); bottom: 13.8rem; }
 @media (max-width: 1039px) { [data-shape="pixel"] body:not(.sb-focus) .sb-main { grid-template: "now board" auto "tt board" minmax(0, 1fr) / var(--side) minmax(0, 1fr); } [data-shape="pixel"] body:not(.sb-focus) .sb-main.flex-row-reverse { grid-template: "board now" auto "board tt" minmax(0, 1fr) / minmax(0, 1fr) var(--side); } }
 @media (prefers-reduced-motion: reduce) { [data-shape="pixel"] .timetable-slot.bg-brand-500::before { animation: none; } }
 
@@ -207,12 +205,14 @@
 [data-shape="tray"] .sb-dock { padding: 0.8rem 1.4rem 0.65rem; } [data-shape="tray"] .sb-stack.sb-dock-top .sb-dock { padding: 0.8rem 1.4rem 0.3rem; } [data-shape="tray"] .sb-stack.sb-dock-top .sb-main { margin-bottom: 1rem !important; }
 [data-shape="tray"] .sb-dock::before, [data-shape="tray"] .sb-dock::after { content: ""; position: absolute; top: 50%; width: 13rem; height: 3.8rem; translate: 0 -50%; background: center / contain no-repeat; filter: drop-shadow(0 0.3rem 0.25rem rgba(28, 66, 56, 0.35)); }
 [data-shape="tray"] .sb-dock::before { left: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 70' %3E%3Cg fill='%23e9edef' stroke='%238d999f' stroke-width='2.5'%3E%3Cpath d='M8 35c0-15 20-23 40-22 17 1 26 11 40 15l140 3c8 0 8 8 0 8l-140 3c-14 4-23 14-40 15C28 58 8 50 8 35z'/%3E%3Cpath d='M18 35c2-9 15-14 28-13' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); } [data-shape="tray"] .sb-dock::after { right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 70' %3E%3Cg fill='%23e9edef' stroke='%238d999f' stroke-width='2.5'%3E%3Cpath d='M10 20l222-4v9L10 27c-6 0-6-7 0-7z'/%3E%3Cpath d='M10 45l222 4v-9L10 38c-6 0-6 7 0 7z'/%3E%3C/g%3E%3C/svg%3E"); } [style*="--sb-fs: 1.3"] .sb-dock:is(::before, ::after) { width: 9rem; }
+/* 3.15.0: 도구가 판서 아래로 가면서 수저는 시간표 아래로 */
+[data-shape="tray"] .sb-dock::before, [data-shape="tray"] .sb-dock::after { width: 11.6rem; } [data-shape="tray"] .sb-dock::before { left: 2.2rem; right: auto; } [data-shape="tray"] .sb-dock::after { left: 14.6rem; right: auto; }
+[data-shape="tray"] .sb-main.flex-row-reverse ~ .sb-dock::before { left: auto; right: 14.6rem; } [data-shape="tray"] .sb-main.flex-row-reverse ~ .sb-dock::after { left: auto; right: 2.2rem; } [data-shape="tray"] body.sb-focus .sb-dock:is(*, *)::before, [data-shape="tray"] body.sb-focus .sb-dock:is(*, *)::after { display: none; }
 [data-shape="tray"] .sb-dock-inner { padding: 0; gap: 0.3rem; background: none; border: 0; box-shadow: none; } [data-shape="tray"] .sb-dock-tools { gap: 0.3rem; }
 [data-shape="tray"] .sb-dock-label { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: calc(0.95rem * var(--sb-fs, 1)); }
 [data-shape="tray"] .sb-tile { border-radius: 50%; background: radial-gradient(circle, #fff 0 56%, #e4eaec 57% 60%, #fff 61%) !important; color: var(--d, #b8390e) !important; box-shadow: 0 0.35rem 0.6rem -0.2rem rgba(28, 66, 56, 0.55), inset 0 -0.12rem 0.15rem rgba(80, 96, 104, 0.35) !important; } [data-shape="tray"] .sb-dock .sb-tile { width: 3.7rem; height: 3.7rem; }
 [data-shape="tray"] .sb-tone-plum { --d: #6d3bb0; } [data-shape="tray"] .sb-tone-orange { --d: #c2480c; } [data-shape="tray"] .sb-tone-teal { --d: #0b7a6c; } [data-shape="tray"] :is(.sb-tone-amber, .sb-tone-gold) { --d: #96660a; } [data-shape="tray"] :is(.sb-tone-red, .sb-tone-rose) { --d: #c81e2c; } [data-shape="tray"] .sb-tone-violet { --d: #5a48c8; } [data-shape="tray"] .sb-tone-pink { --d: #c4246c; } [data-shape="tray"] .sb-tone-green { --d: #3d7a1c; } [data-shape="tray"] :is(.sb-tone-slate, .sb-tone-sky) { --d: #1c6ea4; } [data-shape="tray"] :is(.sb-tone-aubergine) { --d: #7a2f6a; } [data-shape="tray"] :is(.sb-tone-ink, .sb-tone-graphite, .sb-tone-glass) { --d: #46403a; }
 [data-shape="tray"] .sb-dock-sep { background: rgba(44, 38, 34, 0.25); }
-[data-shape="tray"] #btn-tool-activity { left: calc(var(--side) + 5rem); bottom: calc(14.6rem + 12.4rem * (0.35 + 0.65 * var(--sb-fs, 1))); } [data-shape="tray"] body.sb-focus #btn-tool-activity { bottom: 12.75rem; }
 
 /* ============================================================ 한옥
    기와지붕과 단청 아래 처마에 도구가 청사초롱으로 걸리고, 본문은 나무 기둥 사이의 창호지 문, 바닥은 마루
@@ -265,7 +265,7 @@
 [data-shape="hanok"] :is(.sb-tone-teal, .sb-tone-green, .sb-tone-aubergine) { --up: #1f7a62; --dn: #b8392c; } [data-shape="hanok"] :is(.sb-tone-amber, .sb-tone-gold) { --up: #b97a10; --dn: #24508f; } [data-shape="hanok"] :is(.sb-tone-violet, .sb-tone-slate, .sb-tone-sky) { --up: #2c5fa6; --dn: #b8392c; } [data-shape="hanok"] :is(.sb-tone-glass, .sb-tone-ink, .sb-tone-graphite) { --up: #6b4226; --dn: #4b2d18; }
 [data-shape="hanok"] .sb-dock .sb-tone-glass { color: #fff !important; } [data-shape="hanok"] .sb-dock-label { font-family: "Hahmlet", serif; font-weight: 700; font-size: calc(0.86rem * var(--sb-fs, 1)); } [data-shape="hanok"] .sb-dock .sb-run { position: absolute; left: 20%; right: 20%; bottom: -0.15rem; width: auto; height: 0.2rem; border-radius: 0; background: var(--brand-600); } [data-shape="hanok"] .sb-dock-sep { background: none; margin: 0; }
 [data-shape="hanok"] :is(.sb-win-ico, .sb-dialog-ico) { border-radius: 0.25rem; box-shadow: none; } [data-shape="hanok"] :is(.modal > .sb-win, .sb-tool:not(.sb-tool-note)) { border: 0.35rem solid var(--wood) !important; border-radius: 0.3rem; }
-[data-shape="hanok"] #btn-tool-activity { bottom: 6.5rem; } [data-shape="hanok"] :is(#floating-timer, #floating-noise-meter, #floating-popup-note) { bottom: 6.5rem; } [data-shape="hanok"] body.sb-focus #btn-tool-activity { bottom: 12.75rem; }
+[data-shape="hanok"] :is(#floating-timer, #floating-noise-meter, #floating-popup-note) { bottom: 6.5rem; }
 @media (prefers-reduced-motion: reduce) { [data-shape="hanok"] .sb-dock-item .sb-tile { animation: none !important; } }
 /* 학습 약속: 넓은 글꼴·큰 글씨에서 글자가 상자 끝에 닿지 않게 */
 #activity-indicator { width: max-content; min-width: 16rem; } #activity-desc { white-space: nowrap; }

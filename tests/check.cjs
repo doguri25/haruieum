@@ -559,6 +559,21 @@ groups.classes = async (b, ok) => { // 3.15.0 전담 모드
   ok('전담 묶음 오류 없음', !p.errs.length, p.errs);
   p = await open(b, { seed: { 'sb.classes': '{깨짐', smartBoardStudentNames: JSON.stringify(NAMES26) } }); l = await look(p); ok('반 목록이 깨져도 켜짐', l.n.length === 26 && l.chip === '' && !p.errs.length, [l, p.errs]);
 };
+groups.align = async (b, ok) => { // 3.15.0 도구 모음과 판서 나란히
+  const p = await open(b, { at: MON + '10:50:00', seed: { smartBoardSchedule: { 1: ['국어', '사회', '수학', '과학', '점심', '체육', ''] } } }), bad = [], card = [], uneven = []; const wait = () => new Promise((r) => setTimeout(r, 120));
+  const look = async (name) => { await p.clock.runFor(200); await wait(); const r = await p.evaluate(() => { const q = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom, r.width]; }, a = q(document.getElementById('sb-board')), d = q(document.getElementById('sb-dock-inner')), c = q(document.getElementById('activity-indicator')), x = [...document.querySelectorAll('#toolbar-tools > .sb-dock-item')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()), g = x.slice(1).map((r, i) => r.left - x[i].right); return { a, d, c, gap: g.length ? Math.max(...g) - Math.min(...g) : 0, over: x.length ? x[x.length - 1].right - d[1] : 0 }; });
+    if (r.d[3] > 0 && (Math.abs(r.a[0] - r.d[0]) > 2 || Math.abs(r.a[1] - r.d[1]) > 2 || r.over > 1)) bad.push([name, r]); if (Math.abs(r.c[0] - r.a[0]) > 24 || r.a[2] - r.c[2] < 36 || r.a[2] - r.c[2] > 100) card.push([name, r]); if (r.gap > 3) uneven.push([name, r.gap]); };
+  for (const [w, h] of [[1280, 720], [960, 540], [1920, 1080]]) { await p.setViewportSize({ width: w, height: h }); for (const s of ['aurora', 'magnet', 'metro', 'pixel', 'tray', 'hanok']) { await p.evaluate((s) => { window.skins.apply(s); window.dispatchEvent(new Event('resize')); }, s); await look(`${s} ${w}`); } }
+  await p.setViewportSize({ width: 1280, height: 720 }); await p.evaluate(() => window.skins.apply('aurora')); const main = (f) => p.evaluate(f);
+  await main(() => document.getElementById('main-layout-container').classList.add('flex-row-reverse')); await look('시간표 오른쪽'); await main(() => document.getElementById('main-layout-container').classList.remove('flex-row-reverse'));
+  await main(() => shell.toggleFocus(true)); await look('집중'); await main(() => shell.peekDock?.()); await look('집중에서 도구 모음'); await main(() => shell.toggleFocus(false)); await look('집중 끝');
+  await main(() => { document.getElementById('sb-widgets').hidden = true; document.getElementById('sb-widgets').style.display = 'none'; }); await look('위젯 끔'); await main(() => { document.getElementById('sb-widgets').hidden = false; document.getElementById('sb-widgets').style.display = ''; });
+  await main(() => [...document.querySelectorAll('#toolbar-tools > *')].forEach((x, i) => { if (i > 4) x.style.display = 'none'; })); await look('도구 5개');
+  ok('나란히: 도구 모음의 양 끝이 판서의 양 끝과 같음 (테마 6 × 화면 3, 시간표 오른쪽, 집중, 위젯 끔, 도구 5개)', !bad.length, bad.slice(0, 4)); ok('나란히: 도구 사이가 고름', !uneven.length, uneven.slice(0, 6)); ok('나란히: 학습 약속 카드가 늘 판서 왼쪽 아래, 서식 막대 위', !card.length, card.slice(0, 4));
+  await p.evaluate(() => window.skins.apply('colorpaper')); await p.clock.runFor(200); await wait(); const full = await p.evaluate(() => { const r = document.getElementById('sb-dock-inner').getBoundingClientRect(); return [r.left, Math.round(r.right)]; }); ok('나란히: 색종이 테마는 화면 너비를 꽉 채움', full[0] === 0 && full[1] === 1280, full);
+  ok('나란히 오류 없음', !p.errs.length, p.errs); await p.context().close();
+};
+
 groups.look = async (b, ok) => { // 3.13.0 색과 그리기 부담
   const p = await open(b, { at: MON + '10:55:00', seed: { smartBoardSchedule: { 1: ['국어', '사회', '수학', '과학', '점심', '체육', ''] } } });
   const kinds = '국어 수학 사회 과학 영어 체육 음악 미술 실과 도덕 창체 바생 슬생 즐생 점심'.split(' ');

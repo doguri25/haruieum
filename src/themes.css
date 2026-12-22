@@ -286,13 +286,11 @@
 [data-shape="rail"] .sb-dock .sb-run { display: none; }
 [data-shape="rail"] body:not(.sb-focus) .sb-dock-sep { width: 60%; height: 1px; align-self: center; margin: 0.35rem 0; }
 /* 떠 있는 창의 처음 자리: 도구줄 너비만큼 옆으로, 아래 막대가 없으니 아래로 */
-[data-shape="rail"] #btn-tool-activity { left: calc(max(25.5rem, calc(25.5rem * (var(--sb-fs, 1) - 0.1))) + 1.6rem + 6.2rem * var(--sb-fs, 1)); bottom: 6.5rem; }
 [data-shape="rail"] :is(#floating-timer, #floating-noise-meter, #floating-popup-note) { bottom: 6.5rem; }
 [data-shape="rail"] #floating-timer { right: 45rem; }
 [data-shape="rail"] :is(.sb-win-ico, .sb-ov-tool .sb-tile) { border-radius: 0.6rem; }
 [data-shape="rail"] :is(.sb-win-foot, :is(.sb-win, .sb-tool:not(.sb-tool-note)) > .sb-win-head) { background: rgb(var(--sk-surface)); }
 
-[data-shape="rail"] body.sb-focus #btn-tool-activity { bottom: 12.75rem; }
 
 /* 도구 위치 이름: 옆줄에서는 왼쪽/오른쪽 */
 .sb-pos-rail { display: none; }
@@ -328,7 +326,6 @@
 #floating-noise-meter { width: calc(22.5rem * (0.1 + 0.9 * var(--sb-fs, 1))); }
 .sb-timer-warns { column-gap: 0.55rem; }
 /* 집중 모드에서 도구 모음을 꺼내면 판이 짧아지므로 학습 약속도 그만큼 위로 (처음 자리일 때만 — 옮긴 뒤엔 옮긴 자리) */
-body.sb-focus.sb-dock-open #btn-tool-activity { bottom: 20rem; }
 /* 급식 창 '검색' 단추: 흰 글씨 대비 3.8 → 5.5 */
 .modal .bg-emerald-600 { background-color: #047857; }
 /* '학습 약속' 이름표가 밝은 테마에서 너무 옅었음 (2.5:1) */
