@@ -1,0 +1,55 @@
+/* ============================================================
+   전담 모드 (3.15.0): 반 고르기 창 #modal-classes · 위쪽 단추 #btn-class · 카드 #class-card
+   반 이름은 어디서나 교실 문패(.cl-plate) 모양
+   ============================================================ */
+.cl-win { width: min(64rem, 96vw); height: min(46rem, 92vh); }
+.cl-win .sb-win-head .sb-fs-seg button { min-height: 2.6rem; padding: 0 1.1rem; }
+.sb-tb-class[hidden], #class-card[hidden] { display: none; }
+.sb-tb-class b { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: 1.2em; line-height: 1; max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+.cl-on .sb-tb-title { display: none; } /* 반 이름이 앱 이름 자리에 */
+.cl-leaving { opacity: 0.35; transition: opacity 0.06s; }
+
+.cl-plate { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 3.4em; min-height: 2.75rem; padding: 0.15em 0.7em; box-sizing: border-box; border: 0; border-radius: 0.6rem; background: rgb(var(--sk-surface)); color: rgb(var(--sk-text-1)); box-shadow: inset 0 0 0 2px rgb(var(--sk-line-2)); font-family: "Jua", var(--sk-font); font-weight: 400; font-size: calc(1.25rem * var(--sb-fs, 1)); line-height: 1.15; white-space: nowrap; }
+.cl-plate svg { width: 1.05rem; height: 1.05rem; opacity: 0.65; }
+button.cl-plate { cursor: pointer; } button.cl-plate:hover { background: rgb(var(--sk-surface-3)); }
+button.cl-plate[aria-pressed="true"] { background: var(--brand-600); color: #fff; box-shadow: none; } button.cl-plate[aria-pressed="true"] svg { opacity: 1; }
+:is(.cl-plate, .cl-tile, .cl-week button, #class-card button):focus-visible { outline: 3px solid var(--brand-400); outline-offset: 2px; }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .cl-chips small, .cl-help, .cl-intro p { color: rgb(var(--sk-text-2)); font-weight: 600; font-size: calc(1.05rem * var(--sb-fs, 1)); line-height: 1.55; margin: 0; word-break: keep-all; text-wrap: pretty; }
+.cl-intro { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; }
+.cl-start { align-self: flex-start; min-height: 3.4rem; padding: 0 1.6rem; font-size: calc(1.15rem * var(--sb-fs, 1)); }
+
+/* 반 고르기 */
+.cl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: 0.8rem; }
+.cl-tile { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; padding: 0.9rem 1rem 0.85rem; border: 0; border-radius: var(--sk-r2); background: rgb(var(--sk-surface-2)); box-shadow: inset 0 0 0 1px rgb(var(--sk-line)); color: rgb(var(--sk-text-1)); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; }
+.cl-tile:hover { background: rgb(var(--sk-surface-3)); } .cl-tile:active { transform: scale(0.985); }
+.cl-tile .cl-plate { align-self: flex-start; font-size: calc(1.9rem * var(--sb-fs, 1)); min-height: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: block; text-align: center; }
+.cl-tile[aria-current] { background: rgb(var(--sk-surface)); box-shadow: inset 0 0 0 3px var(--brand-500); } .cl-tile[aria-current] .cl-plate { background: var(--brand-600); color: #fff; box-shadow: none; }
+.cl-sub { display: flex; flex-wrap: wrap; gap: 0.15rem 0.8rem; font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 700; color: rgb(var(--sk-text-2)); } .cl-sub em { font-style: normal; font-weight: 800; color: var(--brand-700); } [data-tone="dark"] .cl-sub em { color: var(--brand-300); } .cl-sub .is-today { font-weight: 800; color: rgb(var(--sk-text-1)); text-decoration: underline; text-decoration-thickness: 0.18em; text-underline-offset: 0.22em; text-decoration-color: var(--brand-400); }
+.cl-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; font-size: calc(1.02rem * var(--sb-fs, 1)); font-weight: 700; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; } .cl-note small { margin-right: 0.45em; font-weight: 800; font-size: 0.88em; color: rgb(var(--sk-text-3)); } .cl-note i { font-style: normal; font-weight: 600; color: rgb(var(--sk-text-3)); }
+.cl-prog { position: sticky; bottom: -1.1rem; margin: auto -1.25rem -1.1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.9rem 1.25rem; background: rgb(var(--sk-surface-2)); border-top: 1px solid rgb(var(--sk-line)); font-size: calc(1.1rem * var(--sb-fs, 1)); font-weight: 700; color: rgb(var(--sk-text-1)); } .cl-prog b { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: 1.15em; } .cl-prog input { flex: 1 1 18rem; }
+#modal-classes :is(input:not([type="checkbox"]), select, textarea) { min-width: 0; min-height: 2.9rem; box-sizing: border-box; padding: 0 0.8rem; border: 1px solid rgb(var(--sk-line-2)); border-radius: 0.7rem; background: rgb(var(--sk-surface)); color: rgb(var(--sk-text-1)); font: inherit; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 700; }
+#modal-classes :is(input, select, textarea):focus-visible { outline: 3px solid var(--brand-400); outline-offset: 1px; } #modal-classes ::placeholder { color: rgb(var(--sk-text-3)); font-weight: 600; opacity: 1; }
+#modal-classes textarea { width: 100%; padding: 0.7rem 0.8rem; line-height: 1.6; resize: vertical; }
+
+/* 반 만들기 */
+.cl-make { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 700; color: rgb(var(--sk-text-1)); } .cl-make label { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; } #modal-classes .cl-make :is(select, input[type="number"]) { width: 4.6rem; text-align: center; } .cl-make form { display: flex; gap: 0.5rem; flex: 1 1 20rem; } .cl-make form input { flex: 1; } .cl-make .sb-w-btn, .cl-rows .sb-w-btn, .cl-bulk .sb-w-btn, .cl-opts .sb-w-btn { min-height: 2.9rem; padding: 0 1rem; }
+
+/* 시간표 */
+.cl-week { width: 100%; border-spacing: 0.35rem; border-collapse: separate; table-layout: fixed; font-size: calc(1.05rem * var(--sb-fs, 1)); } .cl-week th { font-weight: 800; color: rgb(var(--sk-text-2)); padding: 0.2rem 0; white-space: nowrap; } .cl-week :is(thead th:first-child, tbody th) { width: 4.6rem; } .cl-week td { padding: 0; }
+.cl-week button { width: 100%; min-height: 3.1rem; padding: 0.2rem 0.3rem; border: 0; border-radius: 0.6rem; background: rgb(var(--sk-surface-2)); box-shadow: inset 0 0 0 1px rgb(var(--sk-line)); color: rgb(var(--sk-text-3)); font: inherit; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cl-week button:hover { box-shadow: inset 0 0 0 2px var(--brand-400); }
+.cl-week button.is-class { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: 1.15em; color: rgb(var(--sk-text-1)); background: rgb(var(--sk-surface-4)); } .cl-week button.is-pick { background: var(--brand-600); color: #fff; box-shadow: none; }
+.cl-opts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.4rem; padding-top: 0.7rem; border-top: 1px solid rgb(var(--sk-line)); } .cl-seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: calc(1.05rem * var(--sb-fs, 1)); color: rgb(var(--sk-text-1)); } .cl-opts .sb-fs-seg button { min-height: 2.7rem; padding: 0 1rem; }
+
+/* 반과 명단 */
+.cl-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 0.6rem; } .cl-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem; padding: 0.55rem 0.65rem; border-radius: var(--sk-r2); background: rgb(var(--sk-surface-2)); box-shadow: inset 0 0 0 1px rgb(var(--sk-line)); } #modal-classes .cl-rows li > input { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: calc(1.25rem * var(--sb-fs, 1)); }
+.cl-rows li:has(.cl-roster) { grid-column: 1 / -1; } .cl-roster { grid-column: 1 / -1; display: grid; gap: 0.6rem; } .cl-roster label { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: calc(1rem * var(--sb-fs, 1)); color: rgb(var(--sk-text-2)); } #modal-classes .cl-roster input { width: 5rem; text-align: center; }
+.cl-bulk { display: grid; gap: 0.6rem; justify-items: start; } .cl-bulk-foot { display: flex; align-items: center; gap: 1rem; width: 100%; } .cl-bulk-foot p { flex: 1; margin: 0; font-weight: 700; font-size: calc(1.02rem * var(--sb-fs, 1)); color: rgb(var(--sk-text-1)); word-break: keep-all; }
+
+/* 카드: 곧 시작할 반 · 바꾼 뒤 인사 (위 가운데) */
+#class-card { position: fixed; z-index: 85; left: 50%; top: 4.4rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.9rem; max-width: min(56rem, 94vw); box-sizing: border-box; padding: 0.75rem 0.9rem; border-radius: 1.1rem; background: rgb(var(--sk-surface)); color: rgb(var(--sk-text-1)); box-shadow: 0 0 0 1px rgb(var(--sk-line-2)), 0 24px 50px -18px rgba(20, 8, 24, 0.55); animation: cl-drop 0.28s ease-out; }
+#class-card > .cl-plate { flex: none; background: var(--brand-600); color: #fff; box-shadow: none; font-size: calc(1.8rem * var(--sb-fs, 1)); padding: 0.3em 0.6em; }
+#class-card p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 0.1rem; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 700; } #class-card strong { font-size: 1.12em; font-weight: 800; white-space: nowrap; } #class-card span { display: flex; align-items: center; gap: 0.35rem; color: rgb(var(--sk-text-2)); overflow-wrap: anywhere; } #class-card span svg { flex: none; width: 1rem; height: 1rem; } #class-card em { font-style: normal; font-weight: 800; flex: none; } #class-card .cl-say { padding: 0.35rem 0.6rem; }
+#class-card button { flex: none; min-height: 3.1rem; padding: 0 1.1rem; border: 0; border-radius: 0.8rem; background: rgb(var(--sk-surface-3)); color: rgb(var(--sk-text-1)); font: inherit; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 800; white-space: nowrap; cursor: pointer; } #class-card button:hover { background: rgb(var(--sk-surface-4)); } #class-card .is-main { background: var(--brand-600); color: #fff; } #class-card .is-main:hover { background: var(--brand-700); } #class-card small { display: inline-block; min-width: 1.5em; margin-left: 0.35rem; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 1.1em; } #class-card small:empty { display: none; }
+@keyframes cl-drop { from { opacity: 0; transform: translate(-50%, -0.8rem); } }
+@media (prefers-reduced-motion: reduce) { #class-card { animation: none; } }
+@media (max-width: 900px) { #class-card { flex-wrap: wrap; } .cl-win .sb-win-title span:last-child { display: none; } }

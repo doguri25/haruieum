@@ -654,6 +654,7 @@ export function startLegacyApp() {
                 storage.removeItem('smartBoardStudentNames'); 
                 ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.mood', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
                 storage.removeItem('smartBoardTimerVisible');
+                storage.dropAllClasses(); // 3.15.0: 전담 모드의 모든 반 (명렬표가 다른 반에 남지 않게)
             } 
             alert('선택한 항목이 초기화되었습니다.'); 
             // 파일 저장이 끝난 뒤에 다시 시작 (디바운스 중 새로고침하면 초기화가 안 됨)
@@ -840,11 +841,13 @@ export function startLegacyApp() {
     openSaveModal(prefix);
 }
 
+        /** 3.15.0: 전담 모드면 기록 제목에 반 이름을 붙임 ('5-2 ') */
+        const classTag = () => window.classes?.tag?.() || '';
         function openSaveModal(prefix) {
             const now = new Date(); 
             const ds = `${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`; 
             const titleInput = document.getElementById('input-save-board-title');
-            if(titleInput) titleInput.value = `${prefix} ${ds}`;
+            if(titleInput) titleInput.value = `${prefix} ${classTag()}${ds}`;
             document.getElementById('modal-save-board').classList.add('active');
             setTimeout(() => { if(titleInput) { titleInput.focus(); titleInput.select(); } }, 100);
         }
@@ -916,7 +919,7 @@ export function startLegacyApp() {
             const cur = target === currentBoardMode ? boardEditor.getHTML() : (storage.getItem(key) || '');
             if (hasContent(cur) && cur !== b.content) {
                 if (!await window.askConfirm(`지금 ${label} 내용을 이 기록으로 바꿀까요?\n지금 내용은 기록 목록에 자동으로 보관됩니다.`, { title: '기록 불러오기', ok: '바꾸기' })) return;
-                savedBoards.unshift({ id: Date.now(), title: `[${label}] ${nowStamp()} (불러오기 전 자동 보관)`, date: nowStamp(), content: cur });
+                savedBoards.unshift({ id: Date.now(), title: `[${label}] ${classTag()}${nowStamp()} (불러오기 전 자동 보관)`, date: nowStamp(), content: cur });
                 storage.setItem('smartBoardSavedData', JSON.stringify(savedBoards));
             }
             storage.setItem(key, b.content);
@@ -946,7 +949,7 @@ export function startLegacyApp() {
             const h = textHash(html);
             if (h === storage.getItem('smartBoardNoticeArchivedHash')) return;
             const [y, m, d] = lastDay.split('-').map(Number);
-            savedBoards.unshift({ id: Date.now(), title: `[알림] ${y}.${m}.${d} (자동 보관)`, date: nowStamp(now), content: html });
+            savedBoards.unshift({ id: Date.now(), title: `[알림] ${classTag()}${y}.${m}.${d} (자동 보관)`, date: nowStamp(now), content: html });
             storage.setItem('smartBoardSavedData', JSON.stringify(savedBoards));
             storage.setItem('smartBoardNoticeArchivedHash', h);
         }
@@ -1486,6 +1489,14 @@ export function startLegacyApp() {
         function markPicked(n) { picked[n] = nameOf(n); storage.setItem('smartBoardPicked', JSON.stringify(picked)); }
         /** 3.4.0: 모둠·자리·점수판·당번이 함께 쓰는 학생 목록 */
         function getRoster() { return pickerPool().map(n => ({ n, name: nameOf(n) })); }
+        /** 3.15.0 전담 모드: 시간표 읽기·쓰기, 명렬표 바꾸기. week[1~5] 는 기본 시간표, today 는 오늘만 바꾼 과목까지 */
+        function getTimetable() { const d = new Date(), o = dailyOverride.date === d.toLocaleDateString() ? dailyOverride.overrides : {}, today = [...(schedule[d.getDay()] || [])]; for (const i in o) today[i] = o[i]; return { slots: timeSlots.map(t => ({ ...t })), week: schedule, today }; }
+        function setTimetableCell(day, i, text) {
+            if (!schedule[day]) schedule[day] = []; for (let k = 0; k < i; k++) schedule[day][k] ??= ''; schedule[day][i] = text; storage.setItem('smartBoardSchedule', JSON.stringify(schedule));
+            if (day === new Date().getDay() && i in dailyOverride.overrides) { delete dailyOverride.overrides[i]; storage.setItem('smartBoardDailyOverride', JSON.stringify(dailyOverride)); } renderTimetable();
+        }
+        function setStudentNames(list) { studentNames = Array.from({ length: 35 }, (_, i) => String(list[i] ?? '').trim()); storage.setItem('smartBoardStudentNames', JSON.stringify(studentNames)); rosterChanged(); }
+        function setMaxPicker(n) { maxPickerNum = n; storage.setItem('smartBoardMaxPicker', n); rosterChanged(); }
         const rosterChanged = () => document.dispatchEvent(new CustomEvent('sb:roster'));
         function clearPicked() { picked = {}; storage.setItem('smartBoardPicked', '{}'); }
         function renderPicker() {
@@ -1919,6 +1930,10 @@ Object.assign(window, {
     ringBellsToday,
     getSubjectColorClasses,
     renderTimetable,
+    getTimetable,
+    setTimetableCell,
+    setStudentNames,
+    setMaxPicker,
     openWeather,
     toggleRegionSelector,
     fetchWeatherData,

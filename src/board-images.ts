@@ -131,9 +131,8 @@ export async function cleanupUnusedImages(): Promise<number> {
   // 2.8.2: 읽지 못한 저장소가 있으면 그 안의 사진을 '안 쓰는 사진'으로 잘못 보고 지웠음 → 그런 날은 정리하지 않음
   if (!isTauri() || storage.unsafeForCleanup) return 0;
   const keep = new Set<string>();
-  for (let i = 0; i < storage.length; i++) {
-    const v = storage.getItem(storage.key(i) ?? "");
-    if (v) for (const m of v.matchAll(IMAGE_FILE_IN_TEXT)) keep.add(m[0]);
+  for (const v of storage.values()) { // 3.15.0: 모든 반의 판서
+    for (const m of v.matchAll(IMAGE_FILE_IN_TEXT)) keep.add(m[0]);
   }
   const removed = await invoke<number>("cleanup_images", { keep: [...keep], graceDays: UNUSED_IMAGE_GRACE_DAYS });
   if (removed) console.info(`쓰지 않는 사진 파일 ${removed}개를 정리했습니다.`);

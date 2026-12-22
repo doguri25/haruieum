@@ -46,6 +46,7 @@ export const TOOLS: Tool[] = [
   { key: "duty", group: "ours", label: "당번·1인 1역", short: "당번", icon: "clipboard-list", tone: "teal", words: "당번 1인 1역 일인일역 역할 급식 칠판 우유", run: () => W.duty?.open?.() },
   { key: "dday", group: "ours", label: "D-day", icon: "calendar-heart", tone: "plum", words: "d-day 디데이 남은 날 방학 현장학습 시험", run: () => W.dday?.open?.() },
   { key: "morning", group: "ours", label: "아침 활동", icon: "sunrise", tone: "amber", words: "아침 활동 할 일 자습 책 읽기 우유 등교 1교시 전", run: () => W.morning?.open?.() },
+  { key: "classes", group: "ours", label: "전담 모드", short: "반 바꾸기", icon: "door-open", tone: "teal", words: "전담 교사 모드 반 바꾸기 여러 반 전담교사 교과 교환 수업 진도 5-1 5-2 다른 반 명단", run: () => W.classes?.open?.() },
   { key: "roster", group: "ours", label: "학생 명렬표", short: "명렬표", icon: "contact-round", tone: "rose", words: "학생 명렬표 이름 명단 번호 전학 반 아이들 엑셀 붙여넣기", run: () => openToolsAt("roster") },
   // 놀이
   { key: "race", group: "play", label: "달리기 시합", short: "달리기", icon: "flag", tone: "orange", words: "달리기 시합 게임 순위 정하기 장애물 캐릭터 운동회 경주 개인 점수", run: () => W.race?.open?.() },

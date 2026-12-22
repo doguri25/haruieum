@@ -76,6 +76,8 @@
                 <i data-lucide="layout-grid" class="w-5 h-5"></i><span>모든 도구</span>
             </button>
             <h1 onclick="showVersionInfo()" class="sb-tb-title" title="버전 정보 보기">하루이음</h1>
+            <!-- 3.15.0 전담 모드: 지금 반. 누르면 반 고르기 -->
+            <button id="btn-class" type="button" class="sb-tb-btn sb-tb-class" onclick="window.classes.open()" aria-haspopup="dialog" hidden><i data-lucide="door-open" class="w-5 h-5"></i><b></b><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
         </div>
 
         <button id="sb-live" type="button" class="sb-live" onclick="openCalendar()" title="달력·학사일정 보기">
@@ -1376,6 +1378,19 @@
         <div class="mo-do"><ol class="mo-list"></ol><div class="mo-hand"></div></div>
         <div class="mo-top"><button type="button" data-act="edit"><i data-lucide="pencil"></i>고치기</button><button type="button" data-act="close"><i data-lucide="x"></i>평소 화면으로</button></div>
     </section>
+
+    <!-- 전담 모드 (3.15.0): 반 고르기 · 시간표 · 반과 명단 (src/classes.ts) -->
+    <div id="modal-classes" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
+        <div class="sb-win duty-win cl-win" role="dialog" aria-modal="true" aria-labelledby="classes-title">
+            <div class="sb-win-head">
+                <h2 id="classes-title" class="sb-win-title"><span class="sb-win-ico sb-tone-teal" aria-hidden="true"><i data-lucide="door-open"></i></span><span>전담 모드</span></h2>
+                <div id="classes-tabs" class="sb-fs-seg" role="group" aria-label="전담 모드 화면" hidden><button type="button" data-tab="pick">반 고르기</button><button type="button" data-tab="time">시간표</button><button type="button" data-tab="list">반과 명단</button></div>
+                <button type="button" onclick="closeModal('modal-classes')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div id="classes-main" class="duty-main"></div>
+        </div>
+    </div>
+    <div id="class-card" role="status" hidden></div>
 
     <div id="modal-widgets" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60">
         <div class="sb-win w-[32rem] max-h-[90vh] flex flex-col overflow-hidden animate-pop-in" role="dialog" aria-modal="true" aria-labelledby="sb-we-title">

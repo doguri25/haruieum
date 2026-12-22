@@ -14,6 +14,10 @@
 //   popup-note   smartBoardDraftPopupNote     (팝업 노트 초안), sb.widget.memo (첫 화면 메모)
 //   score-log    sb.scoreLog                  (점수판의 점수 기록, 3.9.0), sb.mood (기분 출석, 3.12.0)
 //   settings     그 밖의 전부 (시간표, 알람, 테마, 팝업 위치 ...)
+//
+// 반마다 따로 (3.15.0 전담 모드, classes.ts): PER_CLASS 의 항목은 반마다 다른 이름으로 같은 파일에 저장
+//   첫 반은 예전 이름 그대로, 다른 반은 "이름@반" (예: sb.scores@c2). 어느 반인지는 시작할 때 "sb.classes" 에서 한 번만 읽음
+//   → 반을 바꾸면 화면을 새로 읽음 (한 반의 내용이 다른 반에 섞여 저장될 틈이 없음)
 // ============================================================
 import { invoke } from "@tauri-apps/api/core";
 
@@ -28,7 +32,12 @@ const KEY_TO_BUCKET: Record<string, Bucket> = {
   "sb.mood": "score-log",                   // 3.12.0 기분 출석 (이것도 한 해 동안 쌓임)
   "sb.widget.memo": "popup-note",           // 3.1.0 첫 화면 메모 위젯 (글자 하나 칠 때 설정 파일을 다시 쓰지 않게)
 };
-const bucketOf = (key: string): Bucket => KEY_TO_BUCKET[key] ?? "settings";
+const bucketOf = (key: string): Bucket => KEY_TO_BUCKET[key.split("@")[0]] ?? "settings";
+/** 3.15.0 반마다 따로 두는 항목 */
+const PER_CLASS = new Set(["smartBoardStudentNames", "smartBoardPicked", "smartBoardMaxPicker", "sb.groups", "sb.seats", "sb.scores", "sb.scoreLog", "sb.duty", "sb.handin", "sb.goal", "sb.mood", "sb.talk", "sb.race", "sb.council"]);
+/** 판서·알림장은 '모든 반이 함께' 를 고를 수 있어 따로 */
+const PER_BOARD = new Set(["smartBoardCurrentNotepad", "smartBoardCurrentNotice", "smartBoardNoticeDay", "smartBoardNoticeArchivedHash"]);
+const CLASSES = "sb.classes", TOGETHER = "all";
 
 const DEBOUNCE_MS = 400;
 export const isTauri = () => "__TAURI_INTERNALS__" in window;
@@ -47,6 +56,8 @@ class AppStorage {
   private loadProblem = false;
   /** 저장에 실패해 다시 시도하는 중인 것 → 몇 번째인지 (3.11.0) */
   private failed = new Map<Bucket, number>();
+  /** 지금 반 (첫 반은 ""), 판서를 두는 곳. 시작할 때만 정함 (3.15.0) */
+  private at = ""; private boardAt = "";
   /** 저장 실패 시 화면에 알리기 위한 콜백 (main.ts 가 설정) */
   onError: ((msg: string) => void) | null = null;
 
@@ -59,7 +70,7 @@ class AppStorage {
         const k = localStorage.key(i)!;
         this.data.set(k, localStorage.getItem(k) ?? "");
       }
-      this.ready = true;
+      this.pickClass(); this.ready = true;
       return;
     }
 
@@ -93,7 +104,7 @@ class AppStorage {
       }
       if (imported) { BUCKETS.forEach((b) => this.dirty.add(b)); await this.flushAll(); }
     }
-    this.ready = true;
+    this.pickClass(); this.ready = true;
     // .bak 에서 복구한 저장소는 바로 본 파일에 다시 씀 (2.8.1)
     if (this.dirty.size) void this.flushAll();
   }
@@ -143,23 +154,42 @@ class AppStorage {
     return null;
   }
 
-  // ---------- localStorage 와 같은 동기 API ----------
-  getItem(key: string): string | null {
-    return this.data.has(key) ? this.data.get(key)! : null;
+  // ---------- 반 (3.15.0) ----------
+  /** 전담 모드가 꺼져 있으면 첫 반의 것을 씀 */
+  private pickClass() {
+    try {
+      const c = JSON.parse(this.data.get(CLASSES) || "{}") || {}, ids = Array.isArray(c.list) ? c.list.map((x: any) => String(x?.id ?? "")) : [];
+      this.at = c.on === true && ids.includes(String(c.now)) ? String(c.now) : ids[0] ?? ""; this.boardAt = c.board === "all" ? TOGETHER : this.at;
+    } catch { this.at = this.boardAt = ""; }
   }
-  setItem(key: string, value: unknown) {
-    const v = String(value);
+  /** 실제로 저장되는 이름 */
+  private real(key: string, id?: string) {
+    const at = PER_CLASS.has(key) ? id ?? this.at : PER_BOARD.has(key) ? id ?? this.boardAt : "";
+    return at ? `${key}@${at}` : key;
+  }
+  get classId() { return this.at; }
+  /** 다른 반의 항목 읽기·쓰기 */
+  peekItem(key: string, id: string) { return this.data.get(this.real(key, id)) ?? null; }
+  pokeItem(key: string, id: string, value: string) { const k = this.real(key, id); if (this.data.get(k) === value) return; this.data.set(k, value); this.markDirty(bucketOf(k)); }
+  /** 그 반의 자료를 모두 지움 */
+  dropClass(id: string) { for (const key of [...PER_CLASS, ...PER_BOARD]) this.drop(this.real(key, id)); }
+  /** 전체 초기화: 모든 반의 자료와 반 목록 */
+  dropAllClasses() { for (const k of [...this.data.keys()]) if (k.includes("@") && (PER_CLASS.has(k.split("@")[0]) || PER_BOARD.has(k.split("@")[0]))) this.drop(k); for (const key of [...PER_CLASS, ...PER_BOARD, CLASSES]) this.drop(key); }
+  /** 모든 반의 저장 내용 (쓰는 사진 찾기) */
+  values() { return this.data.values(); }
+  private drop(k: string) { if (this.data.delete(k)) this.markDirty(bucketOf(k)); }
+
+  // ---------- localStorage 와 같은 동기 API ----------
+  getItem(name: string): string | null {
+    return this.data.get(this.real(name)) ?? null;
+  }
+  setItem(name: string, value: unknown) {
+    const v = String(value), key = this.real(name);
     if (this.data.get(key) === v) return;
     this.data.set(key, v);
     this.markDirty(bucketOf(key));
   }
-  removeItem(key: string) {
-    if (!this.data.has(key)) return;
-    this.data.delete(key);
-    this.markDirty(bucketOf(key));
-  }
-  key(i: number) { return Array.from(this.data.keys())[i] ?? null; }
-  get length() { return this.data.size; }
+  removeItem(name: string) { this.drop(this.real(name)); }
 
   // ---------- 파일 저장 ----------
   private markDirty(b: Bucket) {
