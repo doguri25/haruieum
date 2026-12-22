@@ -236,7 +236,10 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.6.0 (지금): 점수 차이 최대 6% · 학생 기기로 달리기(연결 설정 전이라 단추는 숨김)
+- v3.7.0 (지금): 학생 기기로 달리기를 켬
+  - Firebase 프로젝트 `haruieum-c9a3b`(무료 Spark, Realtime Database 싱가포르, 익명 로그인). 규칙을 고치면 콘솔의 '규칙' 탭에 `firebase/database.rules.json` 을 다시 게시하고 `node tests/rules.cjs live` 로 확인
+  - 학생 화면은 `.github/workflows/student-page.yml` 이 깃허브 Pages(`https://doguri25.github.io/haruieum/`)에 올림. 칠판 앱보다 먼저 바뀌므로 통신 모양(`race-net.ts`)과 규칙(`race-sim.ts`)은 옛 앱과도 맞아야 함
+- v3.6.0: 점수 차이 최대 6% · 학생 기기로 달리기 바탕
   - 학생 기기로: 칠판이 방(`rooms/{방 번호}`)을 만들고 QR 을 띄움 → 학생은 `student/` 페이지에서 번호·캐릭터를 고르고 자기 기기에서 달림. 통신 `src/race-net.ts`(Firebase Realtime Database, 익명 로그인), 설정 `src/race-config.ts`(`FIREBASE` 가 비어 있으면 단추가 안 보임), 길 그림 `src/race-track.ts`(칠판·학생 함께 씀)
   - 이름과 점수는 보내지 않음(번호·캐릭터·위치·빠르기 배율만). 방은 칠판이 닫을 때 지우고, 앱이 갑자기 꺼져 남은 방은 다음에 열 때 지움(`sb.race` 의 `room`)
   - 보안 규칙 `firebase/database.rules.json`: 기본 모두 거부, 방은 만든 칠판만 고침, 학생은 자기 자리·자기 기록만. 무료 요금제(Spark)는 동시에 100대까지
