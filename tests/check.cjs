@@ -245,7 +245,7 @@ groups.race = async (b, ok) => {
   ok('달리기: 점수판의 개인 칸에서만 열림, 명렬표 10명', hid && (await p.locator('.rc-kid').count()) === 10);
   await p.click('[data-kid="1"]'); await p.click('[data-char="dino"]'); const sel = await p.getAttribute('.rc-kid[aria-pressed="true"]', 'data-kid'); await p.click('[data-kid="9"]'); await act('rest');
   const s = JSON.parse(await p.evaluate(() => localStorage.getItem('sb.race'))); ok('달리기: 캐릭터를 고르면 저장하고 다음 학생으로, 쉬는 학생', s.c[2] === 'dino' && sel === '2' && s.off.join() === '10', [s, sel]);
-  await act('go'); await p.clock.runFor(1000); const B = Object.fromEntries((await peek()).boost); ok('달리기: 점수 1등 +3%, 절반 +1.5%, 0점·마이너스는 그대로', B[1] === 1.03 && Math.abs(B[2] - 1.015) < 1e-9 && B[3] === 1 && B[4] === 1 && !B[10], B);
+  await act('go'); await p.clock.runFor(1000); const B = Object.fromEntries((await peek()).boost); ok('달리기: 점수 1등 +6%, 절반 +3%, 0점·마이너스는 그대로', B[1] === 1.06 && Math.abs(B[2] - 1.03) < 1e-9 && B[3] === 1 && B[4] === 1 && !B[10], B);
   const r = await run('result'), t = r.ranks.map((x) => x[1]); ok('모두 함께: 9명 모두 들어오고 빠른 차례로 순위', r.ranks.length === 9 && new Set(r.ranks.map((x) => x[0])).size === 9 && t.every((x, i) => !i || x >= t[i - 1]) && t[0] > 15 && t[8] < 32, t);
   const li = await p.locator('.rc-list b').allTextContents(); await act('board'); await p.clock.runFor(500); const html = await p.evaluate(() => window.boardEditor.getHTML()); ok('순위를 판서에 표로', (await p.isHidden('#race')) && li.every((n, i) => html.includes(n) && html.includes(`${i + 1}등`)), html.slice(0, 200));
 

@@ -236,8 +236,14 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.5.0 (지금): 개인 점수로 겨루는 달리기 시합
-  - `src/race-sim.ts` 규칙(화면과 상관없는 계산, 점수 힘은 `POWER` = 최대 3%), `src/race-art.ts` 캐릭터 12종·장애물·운동장 그림(캔버스, 그림 파일 없음), `src/race.ts` 준비·경주·순위 화면(`#race`, 저장 `sb.race`), 모양 `src/race.css`
+- v3.6.0 (지금): 점수 차이 최대 6% · 학생 기기로 달리기(연결 설정 전이라 단추는 숨김)
+  - 학생 기기로: 칠판이 방(`rooms/{방 번호}`)을 만들고 QR 을 띄움 → 학생은 `student/` 페이지에서 번호·캐릭터를 고르고 자기 기기에서 달림. 통신 `src/race-net.ts`(Firebase Realtime Database, 익명 로그인), 설정 `src/race-config.ts`(`FIREBASE` 가 비어 있으면 단추가 안 보임), 길 그림 `src/race-track.ts`(칠판·학생 함께 씀)
+  - 이름과 점수는 보내지 않음(번호·캐릭터·위치·빠르기 배율만). 방은 칠판이 닫을 때 지우고, 앱이 갑자기 꺼져 남은 방은 다음에 열 때 지움(`sb.race` 의 `room`)
+  - 보안 규칙 `firebase/database.rules.json`: 기본 모두 거부, 방은 만든 칠판만 고침, 학생은 자기 자리·자기 기록만. 무료 요금제(Spark)는 동시에 100대까지
+  - 검사: `npx firebase-tools@14 emulators:start --project demo-race` 와 `npx vite --port 1420` 을 켠 뒤 `node tests/rules.cjs`(규칙 깨 보기) · `node tests/phone.cjs`(칠판 1대 + 학생 3대로 한 판). 화면으로 볼 때는 브라우저에서 `localStorage["sb.emu"] = "1"`
+  - 학생 화면 빌드: `npm run build:student` → `dist-student`
+- v3.5.0: 개인 점수로 겨루는 달리기 시합
+  - `src/race-sim.ts` 규칙(화면과 상관없는 계산, 점수 힘은 `POWER`, 3.6.0 부터 최대 6%), `src/race-art.ts` 캐릭터 12종·장애물·운동장 그림(캔버스, 그림 파일 없음), `src/race.ts` 준비·경주·순위 화면(`#race`, 저장 `sb.race`), 모양 `src/race.css`
 - v3.4.0: 중복 없이 뽑기 · 모둠과 자리 · 점수판 · 당번 · D-day
   - 학생 목록은 모두 `getRoster()`(`src/legacy-app.js`) 하나를 씀: 명렬표에 이름이 있으면 이름 있는 번호만, 없으면 1번~인원수. 명렬표가 바뀌면 `sb:roster`, 모둠이 바뀌면 `sb:groups` 이벤트
   - 뽑기 `smartBoardPicked`(번호→그때 이름) · `smartBoardPickerNoRepeat`

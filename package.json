@@ -1,11 +1,12 @@
 {
   "name": "smartboard-v2",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:student": "vite build --config student/vite.config.ts",
     "preview": "vite preview",
     "tauri": "tauri"
   },
@@ -31,6 +32,7 @@
     "@tiptap/extensions": "^3.31.3",
     "@tiptap/pm": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
+    "firebase": "^13.5.1",
     "heic-to": "1.6.7",
     "lucide": "^1.48.0",
     "qrcode-generator": "2.0.4"

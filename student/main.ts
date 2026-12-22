@@ -1,0 +1,136 @@
+// ============================================================
+// 학생 기기 화면 (3.6.0) — 칠판의 QR 로 들어와 번호·캐릭터를 고르고, 자기 화면에서 크게 보며 직접 달림
+//  - 달리기 계산은 이 기기에서 함(race-sim). 칠판에는 위치만 보냄 → 인터넷이 느려도 조종이 밀리지 않음
+//  - 출발 시각은 서버 시계로 맞춤. 화면을 껐다 켜거나 새로 고쳐도 지금 시각에 맞춰 이어 달림
+//  - 이름은 묻지도 보내지도 않음. 이 기기에는 고른 캐릭터만 기억함
+// ============================================================
+import "@fontsource/jua";
+import "./student.css";
+import { BANDS, bigText, CHARS, charOf, charURL, putChar } from "../src/race-art";
+import { DashRace, makeCourse, STEP } from "../src/race-sim";
+import * as net from "../src/race-net";
+import { drawLane, feet, type Lane, paintLane, perUnit } from "../src/race-track";
+
+const app = document.getElementById("app")!, cv = document.getElementById("track") as HTMLCanvasElement, c = cv.getContext("2d")!;
+let code = "", n = "", char = "", view = "", note = "", nums: string[] = [], seats: Record<string, string> = {}, state: net.RoomState | null = null, rank: Record<string, number> | null = null;
+let race: DashRace | null = null, round = -1, sent = 0, sentAs = "", time = 0, w = 0, h = 0, dpr = 1, lane: Lane = { left: 0, width: 0, H: 0, tw: 0, ch: 0 }, bg: HTMLCanvasElement | null = null, stops: Array<() => void> = [], raf = 0;
+
+const band = () => BANDS[(Number(n) - 1 + 90) % BANDS.length];
+const saved = () => { try { return charOf(localStorage.getItem("hr.char") ?? "")?.id; } catch { return undefined; } };
+const keepChar = () => { try { localStorage.setItem("hr.char", char); } catch { /* 저장이 막힌 기기 */ } };
+const secs = (t: number) => `${t.toFixed(2)}초`;
+function page(name: string, html: string, cls = "") { view = name; app.innerHTML = `<div class="page ${cls}">${html}</div>`; }
+const on = (sel: string, fn: (b: HTMLElement) => void) => app.querySelectorAll<HTMLElement>(sel).forEach((b) => b.addEventListener("click", () => fn(b)));
+
+// ---------------------------------------------------------------- 들어오기
+function askCode(msg = "") {
+  leave(); page("code", `<h1>방 번호를 적어요</h1><p class="${msg ? "warn" : ""}" role="status">${msg || "칠판에 보이는 여섯 글자예요"}</p><form><input class="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 번호"><p><br><button class="main">들어가기</button></p></form>`, "mid");
+  const f = app.querySelector("form")!, i = f.querySelector("input")!; f.addEventListener("submit", (e) => { e.preventDefault(); const k = net.cleanCode(i.value); if (k.length < 6) { askCode("여섯 글자를 모두 적어요"); return; } if (location.hash === `#${k}`) void enter(k); else location.hash = k; }); i.focus();
+}
+function trouble() { page("error", `<h1>연결하지 못했어요</h1><p>와이파이가 켜져 있는지 보고 다시 눌러요.</p><button class="main">다시 연결</button>`, "mid"); on(".main", () => void enter(code)); }
+function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; stopRun(); }
+
+async function enter(k: string) {
+  leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
+  try {
+    await net.within(net.connect()); if (!(await net.roomExists(k))) { askCode("그런 방이 없어요. 칠판의 방 번호를 다시 봐요"); return; }
+    const mine = await net.myInfo(k); if (code !== k) return; if (mine) { n = mine.n; char = charOf(mine.c)?.id ?? CHARS[0].id; }
+  } catch { if (code === k) trouble(); return; }
+  stops.push(
+    net.watch<number>(k, "at", (v) => { if (v === null) bye(); }),
+    net.watch<Record<string, true>>(k, "nums", (v) => { nums = Object.keys(v ?? {}); if (view === "nums" || view === "load") route(); }),
+    net.watch<Record<string, string>>(k, "seat", (v) => { seats = v ?? {}; if (n && seats[n] !== net.me() && view !== "sit") { n = ""; stopRun(); note = "선생님이 자리를 비웠어요. 번호를 다시 골라요"; route(); } else if (view === "nums") route(); }),
+    net.watch<Record<string, number>>(k, "rank", (v) => { rank = v; if (state?.p === "end") route(); }),
+    net.watch<net.RoomState>(k, "s", (v) => { state = v; if (v && view !== "sit") route(); }),
+    net.online((ok) => { if (ok && n) void net.here(code).catch(() => undefined); }),
+  );
+}
+function bye() { leave(); page("bye", `<h1>시합이 끝났어요</h1><p>또 달리려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
+
+/** 지금 상태에 맞는 화면으로 */
+function route() {
+  if (!state) return; if (!n) { pickNumber(); return; }
+  if (state.p === "go" && state.b?.[n]) { if (round !== state.r) void startRun(state); return; }
+  if (state.p === "end" && rank?.[n]) { stopRun(); result(); return; }
+  stopRun(); wait();
+}
+
+// ---------------------------------------------------------------- 번호 고르기
+function pickNumber() {
+  // 여럿이 한꺼번에 들어올 때 다시 그리면 누르던 손가락을 놓치므로, 이미 떠 있으면 바뀐 번호만 고침
+  const have = [...app.querySelectorAll<HTMLButtonElement>(".nums [data-n]")];
+  if (view !== "nums" || have.map((b) => b.dataset.n).join() !== nums.join()) {
+    page("nums", `<h1>내 번호를 눌러요</h1>${note ? `<p class="warn" role="status">${note}</p>` : ""}<div class="nums">${nums.map((k) => `<button data-n="${k}"><b>${k}</b></button>`).join("")}</div>`); on("[data-n]", (b) => void sit(b.dataset.n!));
+  }
+  app.querySelectorAll<HTMLButtonElement>(".nums [data-n]").forEach((b) => { const k = b.dataset.n!, taken = !!seats[k]; if (b.disabled !== taken) { b.disabled = taken; b.innerHTML = `<b>${k}</b>${taken ? "<br>들어왔어요" : ""}`; } });
+}
+async function sit(k: string) {
+  // 누른 김에 화면 가득 (안 되는 기기는 그냥 넘어감)
+  void document.documentElement.requestFullscreen?.().catch(() => undefined); page("sit", `<h1>${k}번으로 들어가는 중이에요</h1>`, "mid"); note = "";
+  const as = saved() ?? CHARS[(Number(k) - 1) % CHARS.length].id;
+  try { await net.sit(code, k, as); if (view !== "sit") return; n = k; char = as; void net.here(code).catch(() => undefined); }
+  catch (e) { if (view !== "sit") return; note = (e as Error).message === "timeout" ? "인터넷이 느려요. 다시 눌러 봐요" : "그 번호는 방금 다른 친구가 골랐어요"; }
+  view = ""; route();
+}
+
+// ---------------------------------------------------------------- 기다리기
+let lock: { release(): Promise<void> } | null = null;
+/** 기다리는 동안 화면이 꺼지지 않게 */
+function awake() { void (navigator as any).wakeLock?.request("screen").then((x: typeof lock) => { lock = x; }).catch(() => undefined); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && n && lock) awake(); });
+function wait() {
+  if (!lock) awake(); const late = state?.p === "go"; document.documentElement.style.setProperty("--band", band());
+  page("wait", `<div class="me"><img src="${charURL(char, band(), "happy")}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${late ? "친구들이 달리고 있어요" : "곧 출발해요"}</h1><p>${late ? "다음 판에 함께 달려요" : "장애물은 피하고 별은 먹어요"}</p></div></div>
+    <div class="chars" role="group" aria-label="캐릭터 고르기">${CHARS.map((x) => `<button data-c="${x.id}" aria-label="${x.name}" aria-pressed="${x.id === char}"><img src="${charURL(x.id, band())}" alt="" draggable="false"></button>`).join("")}</div><button class="sub">번호 바꾸기</button>`);
+  on("[data-c]", (b) => { char = b.dataset.c!; keepChar(); void net.setChar(code, char).catch(() => undefined); wait(); });
+  on(".sub", () => { const old = n; n = ""; view = ""; void net.stand(code, old).catch(() => undefined); route(); });
+}
+function result() {
+  const k = rank![n]; document.documentElement.style.setProperty("--band", band());
+  page("result", `<div class="me"><img src="${charURL(char, band(), k <= 3 ? "happy" : "stand")}" alt=""><div><p class="rank">${k}등</p><h1>${time ? secs(time) : "끝까지 달리느라 애썼어요"}</h1></div></div><p>칠판에서 모두의 순위를 봐요</p>`);
+}
+
+// ---------------------------------------------------------------- 달리기
+const ARROW = (r: number) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="${r ? "M6 9h6V5l7 7-7 7v-4H6z" : "M18 15h-6v4l-7-7 7-7v4h6z"}"/></svg>`;
+async function startRun(s: net.RoomState) {
+  const k = n; round = s.r; time = 0; sent = 0; sentAs = ""; const d = new DashRace([s.b![n]], makeCourse(s.seed!)); race = d; document.documentElement.style.setProperty("--band", band());
+  view = "run"; app.innerHTML = `<div class="run"><button class="dir" data-row="0" aria-label="왼쪽으로">${ARROW(0)}</button><button class="dir" data-row="1" aria-label="오른쪽으로">${ARROW(1)}</button></div>`; resize();
+  const pad = app.querySelector<HTMLElement>(".run")!; pad.addEventListener("pointerdown", (e) => { e.preventDefault(); steer(e.clientX < w / 2 ? 0 : 1); }); on(".dir", (b) => steer(Number(b.dataset.row) as 0 | 1));
+  // 달리던 중에 새로 고쳤으면 마지막으로 보낸 자리에서 이어 달림
+  if (net.now() > s.go!) { const m = await net.myRun(code).catch(() => null); if (race !== d || n !== k) return; if (m && m.r === s.r) { if (m.t) { time = m.t; d.players[0].time = m.t; d.players[0].x = m.x; d.order.push(0); arrived(); } else { d.players[0].x = m.x; d.t = Math.max(0, (net.now() - s.go!) / 1000); d.course.forEach((it, i) => { if (it.x <= m.x + 0.1) d.players[0].used.set(i, 0); }); } } }
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+function stopRun() { race = null; round = -1; cancelAnimationFrame(raf); }
+function steer(row: 0 | 1) {
+  if (!race || time || net.now() < state!.go!) return; race.tap(0, row);
+  const b = app.querySelector(`.dir[data-row="${row}"]`); b?.classList.add("on"); setTimeout(() => b?.classList.remove("on"), 120);
+}
+function arrived() { app.querySelectorAll(".dir").forEach((b) => ((b as HTMLElement).hidden = true)); const p = document.createElement("div"); p.className = "done"; p.setAttribute("role", "status"); p.innerHTML = `도착!<b>${secs(time)}</b><p>친구들이 다 올 때까지 응원해요</p>`; app.querySelector(".run")?.append(p); }
+/** 1초에 4번, 그리고 넘어지거나 별을 먹거나 도착하면 바로 */
+function report(force = false) {
+  const p = race!.players[0], t = performance.now(); if (!force && t - sent < 250) return; const as = `${p.x.toFixed(2)}${p.row}${p.time}`; if (as === sentAs) return; sent = t; sentAs = as;
+  void net.sendRun(code, { r: round, x: Math.min(40, Math.round(p.x * 100) / 100), w: p.row, k: p.stun > 0 ? 1 : p.dash > 0 ? 2 : 0, t: p.time ? Math.round(p.time * 1000) / 1000 : 0 }).catch(() => undefined);
+}
+function resize() {
+  w = innerWidth; h = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2, 2400 / Math.max(w, h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); bg = null;
+  const wide = w > h, W = wide ? w * 0.58 : w, H = wide ? h : h * 0.75, tw = Math.min(W - 40, 640); lane = { left: (w - W) / 2, width: W, H, tw, ch: Math.min(tw * 0.42, H * (wide ? 0.3 : 0.26), 260) };
+}
+function frame() {
+  if (!race) return; raf = requestAnimationFrame(frame); const d = race, el = (net.now() - state!.go!) / 1000; let hit = false;
+  // 화면을 껐다 켜도 실제 시각까지 한꺼번에 계산
+  while (!d.done && d.t + STEP <= el) d.step((_, what) => { hit = true; if (what === "trip") try { navigator.vibrate?.(60); } catch { /* 진동 없음 */ } });
+  const p = d.players[0]; if (p.time && !time) { time = p.time; report(true); arrived(); } else if (!time && el > 0) report(hit);
+  if (!bg) { bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height; const q = bg.getContext("2d")!; q.scale(dpr, dpr); q.fillStyle = "#86cc80"; q.fillRect(0, 0, w, h); paintLane(q, lane); }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bg, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const u = perUnit(lane), l = lane.left + (lane.width - lane.tw) / 2 - 4, r = l + lane.tw + 8;
+  for (let k = Math.floor(p.x - 2); k < p.x + 5; k++) { const y = feet(lane) - (k - p.x) * u; c.fillStyle = "#7cc476"; if (((k % 2) + 2) % 2) { c.fillRect(0, y - u, l, u); c.fillRect(r, y - u, w - r, u); } if (l > 60 && k % 2 === 0) for (const [x, s] of [[l / 2, 0], [w - l / 2, 5]]) { const z = (((k * 5 + s) % 12) + 12) % 12; putChar(c, CHARS[z].id, BANDS[z % 10], "happy", el * 1.3 + z * 0.17, x, y - u * 0.25, Math.min(90, l * 0.8), dpr); } }
+  drawLane(c, d, 0, { char, band: band() }, lane, el > 0, dpr);
+  const mid = w / 2, big = Math.min(w * 0.42, h * 0.32); if (el < 0) bigText(c, String(Math.min(3, Math.ceil(-el))), mid, lane.H * 0.42, big, "#ffd43b"); else if (el < 1) bigText(c, "출발!", mid, lane.H * 0.42, big * 0.62, "#ff6b5e");
+}
+
+// ---------------------------------------------------------------- 시작
+addEventListener("resize", () => { if (race) resize(); });
+addEventListener("contextmenu", (e) => e.preventDefault());
+addEventListener("keydown", (e) => { if (race && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) steer(e.key === "ArrowLeft" ? 0 : 1); } });
+const go = () => { const k = net.cleanCode(decodeURIComponent(location.hash.slice(1))); if (k.length === 6) void enter(k); else askCode(); };
+addEventListener("hashchange", go); void document.fonts?.load("40px Jua", "출발!번초등0123456789").catch(() => undefined); go();

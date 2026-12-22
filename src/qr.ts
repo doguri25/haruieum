@@ -25,6 +25,9 @@ function make(text: string) {
   }
 }
 
+/** 다른 창에 넣을 QR 그림 (칸을 꽉 채우는 SVG) */
+export const qrSvg = (text: string) => make(text)?.createSvgTag({ cellSize: 8, margin: MARGIN * 8, scalable: true }).replace("<svg ", '<svg shape-rendering="crispEdges" ') ?? "";
+
 /** 흰 바탕 + 검은 칸의 PNG (한 칸 cell 픽셀) */
 function toPng(qr: ReturnType<typeof qrcode>, cell: number): Promise<Blob> {
   const n = qr.getModuleCount(), size = (n + MARGIN * 2) * cell;
