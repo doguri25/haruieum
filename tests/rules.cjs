@@ -1,10 +1,12 @@
 // 보안 규칙 깨 보기 (3.6.0). 먼저:  npx firebase-tools@14 emulators:start --project demo-race   →  node tests/rules.cjs
-const DB = 'http://127.0.0.1:9000', NS = '?ns=demo-race-default-rtdb', AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x';
+// 진짜 데이터베이스에 게시된 규칙은:  node tests/rules.cjs live   (시험용 방 하나를 만들고 끝나면 지움)
+const LIVE = process.argv[2] === 'live', cfg = (k) => require('fs').readFileSync(require('path').join(__dirname, '../src/race-config.ts'), 'utf8').match(new RegExp(k + ': "([^"]+)"'))[1];
+const DB = LIVE ? cfg('databaseURL') : 'http://127.0.0.1:9000', NS = LIVE ? '?print=pretty' : '?ns=demo-race-default-rtdb', AUTH = LIVE ? 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + cfg('apiKey') : 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x';
 let fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${c ? '' : '  ' + JSON.stringify(x)}`); };
 const user = async () => { const j = await (await fetch(AUTH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })).json(); return { uid: j.localId, t: j.idToken }; };
 const req = async (m, p, u, b) => { const r = await fetch(`${DB}${p}.json${NS}${u ? '&auth=' + u.t : ''}`, { method: m, body: b === undefined ? undefined : JSON.stringify(b) }); return { s: r.status, b: await r.json().catch(() => null) }; };
 (async () => {
-  const rules = require('fs').readFileSync(require('path').join(__dirname, '../firebase/database.rules.json'), 'utf8'); const up = await fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', headers: { authorization: 'Bearer owner' }, body: rules }); ok('규칙 문법', up.status === 200, await up.text());
+  if (!LIVE) { const rules = require('fs').readFileSync(require('path').join(__dirname, '../firebase/database.rules.json'), 'utf8'); const up = await fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', headers: { authorization: 'Bearer owner' }, body: rules }); ok('규칙 문법', up.status === 200, await up.text()); }
   const [T, A, B, X] = await Promise.all([user(), user(), user(), user()]), code = 'T' + Math.random().toString(36).slice(2).toUpperCase().replace(/[^A-Z2-9]/g, '').padEnd(5, 'X').slice(0, 5), R = `/rooms/${code}`, room = { host: T.uid, at: Date.now() - 1000, nums: { 1: true, 2: true, 3: true }, s: { r: 1, p: 'wait' } };
   const yes = async (n, ...a) => { const r = await req(...a); ok(`됨: ${n}`, r.s === 200, r); return r.b; }, no = async (n, ...a) => { const r = await req(...a); ok(`막힘: ${n}`, r.s === 401 || r.s === 403, r); };
   const join = (u, n, c = 'cat', w = u) => ['PATCH', R, u, { [`seat/${n}`]: w.uid, [`p/${w.uid}`]: { n: String(n), c } }];

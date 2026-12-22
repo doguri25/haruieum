@@ -1,0 +1,48 @@
+# 학생 화면(student/)을 깃허브 Pages 에 올리는 워크플로 → https://doguri25.github.io/haruieum/  (칠판의 QR 이 이 주소를 가리킴)
+# 준비(한 번만): 저장소 Settings → Pages → Source 를 'GitHub Actions' 로
+name: 학생 화면 올리기
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["student/**", "src/race-*.ts", "package-lock.json", ".github/workflows/student-page.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:student
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist-student
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: 올라간 페이지가 정말 열리는지 확인
+        run: |
+          URL="${{ steps.deployment.outputs.page_url }}"; echo "$URL"
+          WANT=$(grep -o 'assets/index-[^"]*\.js' dist-student/index.html | head -1)
+          for i in $(seq 1 20); do
+            if curl -fsS "$URL?check=$i" | grep -q "$WANT" && curl -fsS -o /dev/null "$URL$WANT"; then echo "열림: $WANT"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::학생 화면이 열리지 않아요"; exit 1
