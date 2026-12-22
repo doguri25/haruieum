@@ -236,7 +236,14 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.9.0 (지금): 점수 사유와 기록 · 새 테마 6개
+- v3.10.0 (지금): 제출물 확인 · QR 투표 · 우리 반 목표 · 아침 활동
+  - 제출물 확인: `src/handin.ts`(창 `#floating-handin`, 위젯 `handin`, 저장 `sb.handin`). 번호 칸은 손가락마다 따로 받아 여럿이 함께 눌러도 됨. 점수는 점수판의 `addPerson` 으로 주고 사유는 'OO 제출'
+  - 투표·의견: `src/poll.ts`(창 `#poll`, 저장 `sb.poll`), 학생 화면 `student/poll.ts`. 신호는 `s.seed` 를 −30000 이하로 써서(단계·보기 묶음·여러 개·보기 수, `src/game-proto.ts`) 보안 규칙은 3.6.0 그대로. 질문과 직접 적은 보기 글은 보내지 않음(학생 기기에는 번호와 색만)
+  - 우리 반 목표: `src/goal.ts`(위젯 `goal`, 창 `#modal-goal`, 축하 화면 `#goal-party`, 저장 `sb.goal`). 점수판이 바뀔 때마다 알리는 `sb:score` 이벤트를 듣고 더함. 뺀 점수는 세지 않고, 되돌리거나 지운 점수만 도로 뺌
+  - 아침 활동: `src/morning.ts`(화면 `#morning`, 창 `#modal-morning`, 저장 `sb.morning`). 수업일에만 뜨고, 손으로 닫으면 그날은 다시 뜨지 않음
+  - 제출물·목표·아침 활동의 모양은 `src/handin.css`, 투표와 축하 화면은 `src/games.css`
+  - 검사: `node tests/check.cjs` 에 `handin` · `goal` · `morning` · `vote`, `node tests/games.cjs poll`(칠판 1대 + 학생 4대)
+- v3.9.0: 점수 사유와 기록 · 새 테마 6개
   - 점수판(`src/score.ts`, 모양 `src/score.css`): 여럿 고르기(모둠·개인 한꺼번에), 사유 고르기, 기록 보기·하나 지우기·표로 복사. 되돌리기는 점수와 기록을 함께 되돌림(50번)
   - 기록 `src/score-log.ts`: 사유 목록 `sb.scoreWhy`, 기록 `sb.scoreLog`(파일 `score-log.json`, 가장 새 것 20,000개까지, 백업에 포함). 이 PC 밖으로 보내지 않음. OX 퀴즈·줄다리기 점수는 놀이 이름이 사유
   - 새 모양(`src/themes-more.css`, `data-shape`): `line` 노선도 · `pixel` 픽셀 모험 · `tray` 급식판 · `hanok` 한옥. 본문을 격자로 짜서 시간표·위젯·도구 자리까지 바꿈(집중 모드에서는 판서만). 한옥은 도구가 기본으로 위(처마 밑)

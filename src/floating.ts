@@ -346,6 +346,7 @@ export function initFloatingPanels() {
   makeFloating({ id: "floating-noise-meter", mode: "scale", minScale: 0.6, maxScale: 3 });
   makeFloating({ id: "btn-tool-activity", handle: "#activity-indicator", mode: "scale", anchor: "bottom-left", minScale: 0.7, maxScale: 2.5 });
   makeFloating({ id: "floating-score", mode: "box", minW: 24, minH: 17, centerFirst: true }); // 3.4.0 점수판
+  makeFloating({ id: "floating-handin", mode: "box", minW: 26, minH: 19, centerFirst: true }); // 3.10.0 제출물 확인
   makeFloating({ id: "floating-youtube", handle: ".cursor-move", mode: "box", minW: 28, minH: 18, centerFirst: true });
 
   // 창 크기가 바뀌면 비율 기준으로 다시 배치

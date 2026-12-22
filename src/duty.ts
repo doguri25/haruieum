@@ -10,12 +10,12 @@ import { storage } from "./storage";
 
 const W = window as any;
 const $ = (id: string) => document.getElementById(id);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function read<T>(key: string): T[] { try { const v = JSON.parse(storage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
 const p2 = (n: number) => String(n).padStart(2, "0");
-const iso = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+export const iso = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 /** 처음 저장할 때 위젯이 꺼져 있으면 켜 줌 */
-function showWidget(id: string) { const on: string[] = W.widgets?.get?.() ?? []; if (!on.includes(id)) W.widgets?.set?.([...on, id]); }
+export function showWidget(id: string) { const on: string[] = W.widgets?.get?.() ?? []; if (!on.includes(id)) W.widgets?.set?.([...on, id]); }
 
 // ---------------------------------------------------------------- 당번
 type Every = "day" | "week" | "month" | "none";
@@ -39,7 +39,7 @@ function periodKey(every: Every, d: Date) {
   if (every === "week") return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
   return iso(d);
 }
-const isSchoolDay = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6 && !W.schoolCalendar?.holidayOn?.(d);
+export const isSchoolDay = (d: Date) => d.getDay() !== 0 && d.getDay() !== 6 && !W.schoolCalendar?.holidayOn?.(d);
 /** 지금 정한 사람이 맡는 날(주·달). 쉬는 날에 정했으면 비워 둠 → 다음 수업일에 넘기지 않고 그 사람부터 시작 */
 const startKey = (every: Every, now = new Date()) => (isSchoolDay(now) ? periodKey(every, now) : "");
 /** 수업일이고 날(주·달)이 바뀌었으면 다음 사람으로. 며칠 꺼 두었어도 한 번만 */
@@ -158,11 +158,11 @@ function initDdayEvents() {
 export function initDuty() {
   initDutyEvents(); initDdayEvents(); renderDuty(); renderDday();
   document.addEventListener("sb:roster", () => { renderDuty(); renderDutyEditor(); });
-  // 휴업일인지 알아야 하므로 학사일정을 확인한 다음에
-  const first = Promise.resolve(W.schoolCalendar?.refreshToday?.()).catch(() => {});
-  void Promise.race([first, new Promise((r) => setTimeout(r, 8000))]).then(() => tickDuty());
-  let day = iso(new Date());
-  window.setInterval(() => { tickDuty(); const t = iso(new Date()); if (t !== day) { day = t; renderDuty(); renderDday(); } }, 60_000);
+  // 휴업일인지 알아야 하므로 학사일정을 확인한 다음에. 켜 둔 채 날이 바뀔 때도 같음 (새 달 일정은 그때 받음)
+  let day = "", busy = false;
+  const newDay = async () => { day = iso(new Date()); busy = true; await Promise.race([Promise.resolve(W.schoolCalendar?.refreshToday?.()).catch(() => {}), new Promise((r) => setTimeout(r, 8000))]); busy = false; tickDuty(); };
+  void newDay();
+  window.setInterval(() => { if (iso(new Date()) !== day) { void newDay(); renderDuty(); renderDday(); } else if (!busy) tickDuty(); }, 60_000);
 }
 declare global { interface Window { duty: { open: typeof openDuty }; dday: { open: typeof openDday } } }
 window.duty = { open: openDuty }; window.dday = { open: openDday };

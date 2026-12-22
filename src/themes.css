@@ -79,6 +79,8 @@
 [data-shape="magnet"] .sb-widget[data-widget="weather"]::before { background: radial-gradient(circle at 35% 30%, #5d6b67, #2b3632 62%); }
 [data-shape="magnet"] .sb-widget[data-widget="duty"]::before { background: radial-gradient(circle at 35% 30%, #67b57c, #2f7a49 62%); }
 [data-shape="magnet"] .sb-widget[data-widget="dday"]::before { background: radial-gradient(circle at 35% 30%, #5a9ade, #235f9e 62%); }
+[data-shape="magnet"] .sb-widget[data-widget="handin"]::before { background: radial-gradient(circle at 35% 30%, #67b57c, #2f7a49 62%); }
+[data-shape="magnet"] .sb-widget[data-widget="goal"]::before { background: radial-gradient(circle at 35% 30%, #e8695a, #c43525 62%); }
 [data-shape="magnet"] .sb-w-icon { display: none; }
 [data-shape="magnet"] .sb-widgets-edit { border-style: solid; border-radius: 0.5rem; color: rgb(var(--sk-text-2)); }
 
@@ -156,6 +158,8 @@
 [data-shape="sheet"] .sb-widget[data-widget="weather"] { --cp: 165 220 245; --sk-line: 120 186 218; }
 [data-shape="sheet"] .sb-widget[data-widget="duty"] { --cp: 150 226 214; --sk-line: 104 194 179; }
 [data-shape="sheet"] .sb-widget[data-widget="dday"] { --cp: 255 190 218; --sk-line: 235 150 188; }
+[data-shape="sheet"] .sb-widget[data-widget="handin"] { --cp: 190 232 160; --sk-line: 146 200 112; }
+[data-shape="sheet"] .sb-widget[data-widget="goal"] { --cp: 255 206 158; --sk-line: 232 168 108; }
 [data-shape="sheet"] .sb-w-icon { background: var(--cp-ink); border-radius: 0.3rem; }
 [data-shape="sheet"] .sb-widget :is(.sb-w-btn, .sb-wt-add button, .sb-memo-text, .sb-w-cta) { border: 0; border-radius: 0.3rem; }
 [data-shape="sheet"] .sb-widget .sb-memo-text { background: rgba(255, 255, 255, 0.6); }

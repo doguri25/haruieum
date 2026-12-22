@@ -304,6 +304,22 @@
                     </div>
                     <div id="sb-dday-body" class="sb-w-body"></div>
                 </section>
+                <section id="sb-handin-widget" data-widget="handin" class="sb-card sb-widget panel-bg" aria-label="제출물" hidden>
+                    <div class="sb-w-head">
+                        <span class="sb-w-icon sb-tone-green" aria-hidden="true"><i data-lucide="inbox" class="w-5 h-5"></i></span>
+                        <h2>제출물</h2>
+                        <button type="button" class="sb-w-more" onclick="window.handin.toggle(true)">열기</button>
+                    </div>
+                    <div id="sb-handin-body" class="sb-w-body"></div>
+                </section>
+                <section id="sb-goal-widget" data-widget="goal" class="sb-card sb-widget panel-bg" aria-label="우리 반 목표" hidden>
+                    <div class="sb-w-head">
+                        <span class="sb-w-icon sb-tone-red" aria-hidden="true"><i data-lucide="thermometer" class="w-5 h-5"></i></span>
+                        <h2>우리 반 목표</h2>
+                        <button type="button" class="sb-w-more" onclick="window.goal.open()">정하기</button>
+                    </div>
+                    <div id="sb-goal-body" class="sb-w-body"></div>
+                </section>
                 <section id="sb-timer-widget" data-widget="timer" class="sb-card sb-widget panel-bg" aria-label="타이머" data-state="idle" hidden>
                     <div class="sb-w-head">
                         <span class="sb-w-icon sb-tone-orange" aria-hidden="true"><i data-lucide="timer" class="w-5 h-5"></i></span>
@@ -494,6 +510,18 @@
                 <div id="score-foot2" class="score-foot" hidden></div>
                 <div id="score-sheet" class="score-veil" hidden></div>
                 <p id="score-say" class="sr-only" role="status"></p>
+            </div>
+
+            <!-- 제출물 확인 (3.10.0, src/handin.ts) -->
+            <div id="floating-handin" class="sb-tool sb-tool-handin hidden absolute w-[62rem] h-[43rem] flex-col z-[100] overflow-hidden">
+                <div class="sb-win-head">
+                    <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-green" aria-hidden="true"><i data-lucide="inbox"></i></span>제출물 확인</h3>
+                    <button type="button" id="handin-old" class="sb-win-act" aria-pressed="false" hidden><i data-lucide="history"></i><span>지난 제출물</span></button>
+                    <button type="button" onclick="window.handin.toggle(false)" class="sb-win-x" title="닫기" aria-label="제출물 확인 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+                </div>
+                <div id="handin-tabs" class="hi-tabs" role="group" aria-label="걷고 있는 것"></div>
+                <div id="handin-body" class="hi-grid"></div>
+                <div id="handin-foot" class="hi-foot"></div>
             </div>
 
             <!-- FLOATING NOISE METER (소음 측정기, 3.1.0 새 창 모양) -->
@@ -1261,6 +1289,37 @@
             <div class="sb-win-foot"><button type="button" onclick="closeModal('modal-dday')" class="sb-w-btn sb-w-btn-primary">완료</button></div>
         </div>
     </div>
+
+    <!-- 우리 반 목표 (3.10.0, src/goal.ts) -->
+    <div id="modal-goal" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="sb-win duty-win" role="dialog" aria-modal="true" aria-labelledby="goal-title">
+            <div class="sb-win-head">
+                <h2 id="goal-title" class="sb-win-title"><span class="sb-win-ico sb-tone-red" aria-hidden="true"><i data-lucide="thermometer"></i></span>우리 반 목표</h2>
+                <button type="button" onclick="closeModal('modal-goal')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div id="goal-main" class="duty-main"></div>
+            <div class="sb-win-foot"><button type="button" onclick="closeModal('modal-goal')" class="sb-w-btn sb-w-btn-primary">완료</button></div>
+        </div>
+    </div>
+
+    <!-- 아침 활동 (3.10.0, src/morning.ts) -->
+    <div id="modal-morning" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="sb-win duty-win mo-win" role="dialog" aria-modal="true" aria-labelledby="morning-title">
+            <div class="sb-win-head">
+                <h2 id="morning-title" class="sb-win-title"><span class="sb-win-ico sb-tone-amber" aria-hidden="true"><i data-lucide="sunrise"></i></span>아침 활동</h2>
+                <button type="button" onclick="closeModal('modal-morning')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div id="morning-main" class="duty-main"></div>
+            <div class="sb-win-foot"><button type="button" class="sb-w-btn" data-act="now"><i data-lucide="sunrise"></i>지금 띄워 보기</button><button type="button" onclick="closeModal('modal-morning')" class="sb-w-btn sb-w-btn-primary">완료</button></div>
+        </div>
+    </div>
+    <section id="morning" aria-label="아침 활동" hidden>
+        <i class="mo-sun" aria-hidden="true"></i>
+        <svg class="mo-hill" viewBox="0 0 1600 340" preserveAspectRatio="none" aria-hidden="true"><path fill="#9ad38f" d="M0 130C240 20 470 10 720 100s520 90 880-20v260H0z"/><path fill="#5fae74" d="M0 200c300-90 560-60 800 0s520 40 800-50v190H0z"/><path fill="#2f7a55" d="M0 206c260-46 560-6 860 54s500 10 740-26v106H0z"/></svg>
+        <div class="mo-now"><p class="mo-hi"></p><div class="mo-clock"><p class="mo-time"></p><p class="mo-date"></p></div><p class="mo-left"></p></div>
+        <div class="mo-do"><ol class="mo-list"></ol><div class="mo-hand"></div></div>
+        <div class="mo-top"><button type="button" data-act="edit"><i data-lucide="pencil"></i>고치기</button><button type="button" data-act="close"><i data-lucide="x"></i>평소 화면으로</button></div>
+    </section>
 
     <div id="modal-widgets" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
         <div class="sb-win w-[32rem] max-h-[90vh] flex flex-col overflow-hidden animate-pop-in" role="dialog" aria-modal="true" aria-labelledby="sb-we-title">

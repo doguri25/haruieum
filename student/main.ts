@@ -1,6 +1,6 @@
 // ============================================================
 // 학생 기기 화면 (3.6.0) — 칠판의 QR 로 들어와 번호·캐릭터를 고르고, 자기 화면에서 크게 보며 직접 달림
-//  - 3.8.0: 같은 방 번호로 OX 퀴즈(ox.ts)와 줄다리기(tug.ts)도 함. 무슨 놀이인지는 칠판이 보낸 신호로 앎(game-proto.ts)
+//  - 3.8.0: 같은 방 번호로 OX 퀴즈(ox.ts)와 줄다리기(tug.ts)도 함. 3.10.0: 투표(poll.ts)도. 무슨 놀이인지는 칠판이 보낸 신호로 앎(game-proto.ts)
 //  - 달리기 계산은 이 기기에서 함(race-sim). 칠판에는 위치만 보냄 → 인터넷이 느려도 조종이 밀리지 않음
 //  - 출발 시각은 서버 시계로 맞춤. 화면을 껐다 켜거나 새로 고쳐도 지금 시각에 맞춰 이어 달림
 //  - 이름은 묻지도 보내지도 않음. 이 기기에는 고른 캐릭터만 기억함
@@ -12,6 +12,7 @@ import { DashRace, makeCourse, STEP } from "../src/race-sim";
 import * as net from "../src/race-net";
 import { countOf, gameOf, sideOf, type Game } from "../src/game-proto";
 import { showOX, stopOX } from "./ox";
+import { showPoll, stopPoll } from "./poll";
 import { bandOf, pulled, showTug, stopTug } from "./tug";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "../src/race-track";
 
@@ -32,7 +33,7 @@ function askCode(msg = "") {
   const f = app.querySelector("form")!, i = f.querySelector("input")!; f.addEventListener("submit", (e) => { e.preventDefault(); const k = net.cleanCode(i.value); if (k.length < 6) { askCode("여섯 글자를 모두 적어요"); return; } if (location.hash === `#${k}`) void enter(k); else location.hash = k; }); i.focus();
 }
 function trouble() { page("error", `<h1>연결하지 못했어요</h1><p>와이파이가 켜져 있는지 보고 다시 눌러요.</p><button class="main">다시 연결</button>`, "mid"); on(".main", () => void enter(code)); }
-function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; stopRun(); stopOX(true); stopTug(true); }
+function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; stopRun(); stopOX(true); stopTug(true); stopPoll(true); }
 
 async function enter(k: string) {
   leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
@@ -53,9 +54,9 @@ function bye() { leave(); page("bye", `<h1>다 끝났어요</h1><p>또 하려면
 
 /** 지금 상태에 맞는 화면으로 */
 function route() {
-  if (!state) return; if (!n) { stopOX(); stopTug(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n];
-  if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug();
-  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; (game === "ox" ? showOX : showTug)(state, { app, code, n, char, band: band() }); return; }
+  if (!state) return; if (!n) { stopOX(); stopTug(); stopPoll(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n];
+  if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug(); if (!playing || game !== "poll") stopPoll();
+  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; (game === "ox" ? showOX : game === "poll" ? showPoll : showTug)(state, { app, code, n, char, band: band() }); return; }
   if (state.p === "end" && rank?.[n]) result(game); else wait(game);
 }
 
@@ -86,6 +87,7 @@ const SOON: Record<Game, [string, string, string, string]> = {
   race: ["곧 출발해요", "장애물은 피하고 별은 먹어요", "친구들이 달리고 있어요", "다음 판에 함께 달려요"],
   ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],
   tug: ["곧 줄을 당겨요", "빠르게 눌러요. ‘영차!’ 때는 두 배로 세요", "친구들이 당기고 있어요", "다음 판에 함께 당겨요"],
+  poll: ["곧 투표를 시작해요", "질문은 칠판에서 읽고 여기서 골라요", "친구들이 고르고 있어요", "조금만 기다리면 함께 고를 수 있어요"],
 };
 function wait(game = gameOf(state?.seed)) {
   if (!lock) awake(); const late = state?.p === "go" ? 2 : 0; document.documentElement.style.setProperty("--band", band());

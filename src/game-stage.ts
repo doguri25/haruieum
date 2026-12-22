@@ -67,12 +67,13 @@ export class Stage {
   cheer(who: Kid[], t: number, band?: string) {
     const { w, h, c } = this, pw = w * 0.5, sky = h * 0.36; this.backdrop((q) => this.field(q, sky));
     const cx = pw * 0.5 + w * 0.01, n = who.length; drawGourd(c, cx, h * 0.14, h * 0.062, Math.min(1, Math.max(0, (t - 0.9) * 2.2)), "축하해"); if (!n) return;
-    const top = h * 0.4, area = h * 0.56, rows = n <= 3 ? 1 : n <= 8 ? 2 : n <= 18 ? 3 : 4, cols = Math.ceil(n / rows), cell = Math.min((pw - 30) / cols, h * 0.24), rh = area / rows, ch = Math.min(h * 0.24, cell * 0.95, rh * 0.68), fs = Math.max(15, Math.min(h * 0.036, cell * 0.24));
-    who.forEach((k, i) => {
+    const top = h * 0.4, area = h * 0.56, rows = n <= 3 ? 1 : n <= 8 ? 2 : n <= 18 ? 3 : 4, cols = Math.ceil(n / rows), cell = Math.min((pw - 30) / cols, h * 0.24), rh = area / rows, ch = Math.min(h * 0.24, cell * 0.95, rh * 0.62), fs = Math.max(15, Math.min(h * 0.036, cell * 0.24, rh * 0.2));
+    // 이름은 마지막에 (뒷줄 이름을 앞줄 토끼 귀가 가리지 않게)
+    const names: Array<() => void> = []; who.forEach((k, i) => {
       const r = Math.floor(i / cols), m = Math.min(cols, n - r * cols), x = cx + (i % cols - (m - 1) / 2) * cell, y = top + (rows === 1 ? area * 0.62 : (r + 0.8) * rh), up = Math.min(1, Math.max(0, (t - i * 0.05) * 3)); if (!up) return;
       c.fillStyle = "rgba(80,50,30,.2)"; c.beginPath(); c.ellipse(x, y - 2, ch * 0.24, ch * 0.07, 0, 0, 7); c.fill();
-      putChar(c, k.char, band ?? k.band, "happy", calm() ? 0.25 : t * 1.1 + i * 0.17, x, y + (1 - up) * h * 0.1, ch, this.dpr); if (k.name) label(c, k.name, x, y + fs * 0.9, fs, "#3d2b20", "rgba(255,250,240,.95)");
-    });
+      putChar(c, k.char, band ?? k.band, "happy", calm() ? 0.25 : t * 1.1 + i * 0.17, x, y + (1 - up) * h * 0.1, ch, this.dpr); if (k.name) names.push(() => label(c, k.name, x, y + fs * 0.9, fs, "#3d2b20", "rgba(255,250,240,.95)"));
+    }); names.forEach((f) => f());
     if (t > 1 && !calm()) for (let i = 0; i < 70; i++) { const s = ((i * 7919) % 100) / 100, u = t - 1 - s * 1.4, y = h * 0.14 + u * h * (0.13 + s * 0.12); if (u < 0 || y > h) continue; c.save(); c.translate(cx + (((i * 137) % 100) - 50) / 50 * Math.min(1, u * 1.6) * pw * 0.46 + Math.sin(u * 3 + i) * 10, y); c.rotate(u * 3 + i); c.fillStyle = BANDS[i % 7]; c.fillRect(-5, -3, 10, 6); c.restore(); }
   }
 }

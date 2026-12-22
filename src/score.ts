@@ -14,6 +14,8 @@ import { storage } from "./storage";
 const $ = (id: string) => document.getElementById(id);
 const KEY = "sb.scores", STEPS = [1, 5, 10];
 interface State { g: Record<string, number>; p: Record<string, number>; step: number; tab: Tab; sort: "no" | "score"; gn: number; ask: boolean; both: boolean }
+/** 점수가 바뀌면 document 에 "sb:score" 로 알림 (제출물·우리 반 목표에서 씀). 초기화와 기록 지우기는 준 점수를 무른 것이 아니라 알리지 않음 */
+export interface ScoreChange { sign: 1 | -1; e: Entry }
 interface Row { id: string; name: string; v: number; sub: string; own: number; m: number[] }
 
 function load(): State {
@@ -21,14 +23,17 @@ function load(): State {
   const num = (o: unknown) => Object.fromEntries(Object.entries((o ?? {}) as object).filter(([, v]) => Number.isFinite(v))) as Record<string, number>;
   return { g: num(s.g), p: num(s.p), step: STEPS.includes(s.step!) ? s.step! : 1, tab: s.tab === "p" ? "p" : "g", sort: s.sort === "score" ? "score" : "no", gn: Math.min(12, Math.max(2, Number(s.gn) || 6)), ask: s.ask !== false, both: s.both === true };
 }
-let st: State, log: Entry[] = [], whys: Whys; const past: Array<{ g: State["g"]; p: State["p"]; log: Entry[] }> = [];
+let st: State, log: Entry[] = [], whys: Whys; /** ev: 그 일로 더하거나(1) 뺀(-1) 기록. 되돌릴 때 거꾸로 알림 */
+const past: Array<{ g: State["g"]; p: State["p"]; log: Entry[]; ev: ScoreChange[] }> = [];
 /** 여럿 고르는 중이면 고른 것들 */
 let picked: Set<string> | null = null, view: "grid" | "log" = "grid", look: LogView = { who: "", span: "week", pages: 1, sure: "" };
 let sheet: { ids: string[]; side: SideKey; edit: boolean; icon: number; sure: boolean } | null = null;
 let bumped = new Set<string>(), flash = "", flashUp = true;
 
 const save = () => storage.setItem(KEY, JSON.stringify(st));
-const remember = () => { past.push({ g: { ...st.g }, p: { ...st.p }, log }); if (past.length > 50) past.shift(); };
+const remember = () => { past.push({ g: { ...st.g }, p: { ...st.p }, log, ev: [] }); if (past.length > 50) past.shift(); };
+const tell = (ev: ScoreChange[]) => { document.dispatchEvent(new CustomEvent("sb:score", { detail: ev })); };
+const told = (ev: ScoreChange[]) => { past[past.length - 1].ev = ev; tell(ev); };
 const setLog = (l: Entry[]) => { log = trimmed(l); saveLog(log); };
 const bump = (o: Record<string, number>, id: string | number, v: number) => { o[id] = (o[id] ?? 0) + v; if (!o[id]) delete o[id]; };
 const say = (t: string) => { const s = $("score-say"); if (s) s.textContent = t; };
@@ -46,12 +51,12 @@ function give(ids: string[], v: number, r: string, i: string) {
   ids.forEach((id) => bump(st[st.tab], id, v)); m.forEach((n) => bump(st.p, n, v));
   const e: Entry = { t, k: st.tab, ids: [...ids], ...(isG ? { n: got.map((x) => x.name) } : {}), ...(m.length ? { m } : {}), r, i, v }, last = log[log.length - 1];
   const same = !r && last && !last.r && last.k === e.k && t - last.t < 10000 && last.v > 0 === v > 0 && last.ids.join() === e.ids.join() && (last.m ?? []).join() === m.join(); setLog(same ? [...log.slice(0, -1), { ...e, v: last.v + v }] : [...log, e]);
-  bumped = new Set(ids); flash = `${r && isG ? `${r} ` : ""}${signed(v)}`; flashUp = v > 0; save(); say(`${namesOf(ids)} ${r} ${Math.abs(v)}점 ${v > 0 ? "더했어요" : "뺐어요"}`);
+  bumped = new Set(ids); flash = `${r && isG ? `${r} ` : ""}${signed(v)}`; flashUp = v > 0; save(); told([{ sign: 1, e }]); say(`${namesOf(ids)} ${r} ${Math.abs(v)}점 ${v > 0 ? "더했어요" : "뺐어요"}`);
 }
 /** 기록 한 줄을 지우고 그 점수도 되돌림. 그 뒤에 초기화했으면 지금 점수에는 이미 없으므로 기록만 지움 */
 function erase(at: number) {
   const e = log[at]; if (!e || e.k === "x") return; remember(); const reset = (k: Tab) => log.slice(at + 1).some((x) => x.k === "x" && x.ids.includes(k));
-  if (e.k === "g" && !reset("g")) e.ids.forEach((id) => bump(st.g, id, -e.v)); if (!reset("p")) (e.k === "p" ? e.ids : e.m ?? []).forEach((n) => bump(st.p, n, -e.v)); setLog(log.filter((x) => x !== e)); save();
+  if (e.k === "g" && !reset("g")) e.ids.forEach((id) => bump(st.g, id, -e.v)); if (!reset("p")) (e.k === "p" ? e.ids : e.m ?? []).forEach((n) => bump(st.p, n, -e.v)); setLog(log.filter((x) => x !== e)); save(); told([{ sign: -1, e }]);
 }
 
 // ---------------------------------------------------------------- 그리기
@@ -124,7 +129,7 @@ export const personScore = (n: number) => st?.p[n] ?? 0;
 /** 게임에서 얻은 점수를 한꺼번에 개인 점수에 (점수판의 되돌리기로 되돌릴 수 있고, 기록에도 남음) */
 export function addPerson(d: Record<number, number>, r: string, i: string) {
   remember(); const by = new Map<number, string[]>(); for (const [n, v] of Object.entries(d)) { if (!v) continue; bump(st.p, n, v); by.set(v, [...(by.get(v) ?? []), n]); }
-  const t = Date.now(); setLog([...log, ...[...by].sort((a, b) => a[0] - b[0]).map(([v, ids]): Entry => ({ t, k: "p", ids, r, i, v }))]); save(); if (!$("floating-score")?.classList.contains("hidden")) render();
+  const t = Date.now(), add = [...by].sort((a, b) => a[0] - b[0]).map(([v, ids]): Entry => ({ t, k: "p", ids, r, i, v })); setLog([...log, ...add]); save(); told(add.map((e) => ({ sign: 1, e }))); if (!$("floating-score")?.classList.contains("hidden")) render();
 }
 
 export function toggleScore(force?: boolean) {
@@ -134,7 +139,7 @@ export function toggleScore(force?: boolean) {
   el.classList.toggle("hidden", !open); el.classList.toggle("flex", open);
 }
 
-function undo() { const p = past.pop(); if (!p) return; st.g = p.g; st.p = p.p; if (p.log !== log) setLog(p.log); say("되돌렸어요"); }
+function undo() { const p = past.pop(); if (!p) return; st.g = p.g; st.p = p.p; if (p.log !== log) setLog(p.log); tell(p.ev.map(({ sign, e }) => ({ sign: sign > 0 ? -1 : 1, e }))); say("되돌렸어요"); }
 export function initScore() {
   const el = $("floating-score"); if (!el) return;
   st = load(); log = loadLog(); whys = loadWhys();
