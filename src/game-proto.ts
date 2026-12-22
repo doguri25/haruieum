@@ -29,7 +29,7 @@ export const pullOf = (x: number) => Math.round(x * 50);
 /** 학생 기기에도 글이 나오는 보기 묶음. 0번은 직접 적은 보기 → 학생 기기에는 번호만, 글은 칠판에서 읽음 */
 export const POLL_SETS: string[][] = [[], ["찬성", "반대"], ["찬성", "반대", "잘 모르겠어요"], ["잘 이해했어요", "조금 헷갈려요", "잘 모르겠어요"], ["아주 좋아요", "좋아요", "그냥 그래요", "힘들어요"], ["예", "아니요"]];
 /** 보기 색과 그 위의 글자색. 색약이어도 옆 색과 구분되는 차례 (칠판의 막대와 학생 기기의 단추가 같은 색) */
-export const POLL_COLOR = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"], POLL_INK = ["#fff", "#2a1a12", "#10261f", "#2a1a12", "#2a1a12", "#fff"], POLL_MAX = POLL_COLOR.length;
+export const POLL_COLOR = ["#1f74d4", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"], POLL_INK = ["#fff", "#2a1a12", "#10261f", "#2a1a12", "#2a1a12", "#fff"], POLL_MAX = POLL_COLOR.length;
 export interface PollSign { stage: "wait" | "open" | "shut"; kind: number; multi: boolean; n: number }
 const STAGE = ["wait", "open", "shut"] as const;
 export const packPoll = (p: PollSign) => POLL_BASE - (STAGE.indexOf(p.stage) * 1000 + p.kind * 100 + (p.multi ? 10 : 0) + p.n);

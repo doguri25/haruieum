@@ -25,6 +25,9 @@ export interface Hooks {
   plain?: boolean;
 }
 
+/** 종 알림이 덮은 동안에는 뒤에 있는 단추가 엔터·스페이스로 눌리지 않게 (3.16.0) */
+export function hush(e: KeyboardEvent, el: HTMLElement) { if ((e.key === "Enter" || e.key === " ") && el.contains(e.target as Node)) { e.preventDefault(); e.stopPropagation(); } }
+
 export class Stage {
   el = document.createElement("div"); cv: HTMLCanvasElement; c: CanvasRenderingContext2D; ui: HTMLElement;
   w = 0; h = 0; dpr = 1; isOpen = false; fine = 1;
@@ -39,7 +42,7 @@ export class Stage {
     this.ui.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (b && !(b as HTMLButtonElement).disabled) on.act(b); });
     el.addEventListener("contextmenu", (e) => { if (!(e.target as HTMLElement).closest("input, textarea")) e.preventDefault(); });
     document.addEventListener("keydown", (e) => {
-      if (!this.isOpen || held()) return;
+      if (!this.isOpen) return; if (held()) { hush(e, el); return; }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); on.esc(); return; }
       if (on.key?.(e)) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.key === "Tab") { const f = [...this.ui.querySelectorAll<HTMLElement>("button:not([disabled]):not([tabindex]), input, textarea")].filter((x) => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement as HTMLElement), j = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i === f.length - 1 ? 0 : i + 1; e.preventDefault(); f[j].focus(); }

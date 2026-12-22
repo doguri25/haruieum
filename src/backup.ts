@@ -18,7 +18,7 @@ const FILTERS = [{ name: "하루이음 백업", extensions: ["zip"] }];
 
 /** dest 경로로 백업 (저장 안 된 것을 먼저 씀). 담은 파일 수 */
 export async function exportBackupTo(dest: string): Promise<number> {
-  await storage.flushAll();
+  await storage.flushAll(); if (storage.failing) throw new Error("방금 바꾼 내용을 저장하지 못했습니다. 저장 공간이 남아 있는지 보고 잠시 뒤 다시 눌러 주세요."); // 3.16.0: 예전엔 저장에 실패해도 '백업했습니다' 라고 했음
   return invoke<number>("export_backup", { dest, stamp: stamp() });
 }
 

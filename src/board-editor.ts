@@ -144,7 +144,14 @@ function cleanPasted(html: string): string {
     if (/^(?:black|windowtext|canvastext)$/i.test(c) || (m && Math.max(+m[1], +m[2], +m[3]) < 56)) e.style.removeProperty("color");
     if (/pt$/.test(e.style.fontSize)) e.style.fontSize = Math.round((parseFloat(e.style.fontSize) * 4) / 3) + "px";
   });
+  // 3.16.0: 한글·워드는 글과 함께 복사한 그림을 내 PC 주소(file:)로 적어 주는데, 앱에서는 열 수 없어 깨진 그림만 남음 → 빼고 알려 줌
+  const lost = [...doc.querySelectorAll<HTMLImageElement>("img")].filter((i) => /^(file:|[a-z]:[\\/])/i.test(i.getAttribute("src") ?? "")); lost.forEach((i) => i.remove());
+  if (lost.length) window.setTimeout(() => tellLost(lost.length), 0);
   return doc.body.innerHTML;
+}
+/** 붙여넣지 못한 그림이 있다고 잠깐 알림 */
+function tellLost(n: number) {
+  document.getElementById("sb-paste-note")?.remove(); const p = document.createElement("p"); p.id = "sb-paste-note"; p.setAttribute("role", "status"); p.textContent = `글만 붙였어요. 그림 ${n}개는 그림만 따로 복사해서 붙여 주세요`; document.body.append(p); window.setTimeout(() => p.remove(), 7000);
 }
 
 class BoardEditor {

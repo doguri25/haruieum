@@ -76,6 +76,7 @@ function rowToMeal(row: any): Meal {
   return { date: fromYmd(String(row.MLSV_YMD)), dishes, cal: row.CAL_INFO || "" };
 }
 /** 조식·석식이 있는 학교도 있으므로 중식(코드 2)을 고름 */
+const served = (r: any) => !!String(r?.DDISH_NM ?? "").trim(); // 식단이 빈 줄은 급식이 없는 날로 (3.16.0)
 const pickLunch = (rows: any[]) => rows.find((r) => String(r.MMEAL_SC_CODE) === "2") ?? rows[0];
 
 function relLabel(d: Date) {
@@ -176,12 +177,12 @@ async function load() {
       // 인증키 없이 5건까지라 중식(코드 2)만 받음 → 월~금 5건
       const rows = await neisRows("mealServiceDietInfo", { ...base, MLSV_FROM_YMD: ymd(mon), MLSV_TO_YMD: ymd(addDays(mon, 4)), MMEAL_SC_CODE: "2" });
       if (seq !== loadSeq) return; // 그 사이 다른 날짜·학교로 바뀜
-      const byDay = new Map(rows.map((r: any) => [String(r.MLSV_YMD), rowToMeal(r)]));
+      const byDay = new Map(rows.filter(served).map((r: any) => [String(r.MLSV_YMD), rowToMeal(r)]));
       shown = { week: [0, 1, 2, 3, 4].map((i) => byDay.get(ymd(addDays(mon, i))) ?? null) };
     } else {
       const rows = await neisRows("mealServiceDietInfo", { ...base, MLSV_YMD: ymd(viewDate) });
       if (seq !== loadSeq) return;
-      shown = { day: rows.length ? rowToMeal(pickLunch(rows)) : null };
+      shown = { day: rows.some(served) ? rowToMeal(pickLunch(rows.filter(served))) : null };
     }
     await renderMenu();
   } catch (e) {
@@ -212,7 +213,7 @@ export async function widgetMeal(force = false): Promise<WidgetMeal> {
   if (force || stale || !cached) {
     try {
       const rows = await neisRows("mealServiceDietInfo", { ATPT_OFCDC_SC_CODE: school.officeCode, SD_SCHUL_CODE: school.code, MLSV_YMD: ymd(d) });
-      cached = widgetCache = { key, meal: rows.length ? rowToMeal(pickLunch(rows)) : null, at: Date.now() };
+      cached = widgetCache = { key, meal: rows.some(served) ? rowToMeal(pickLunch(rows.filter(served))) : null, at: Date.now() };
     } catch (e) {
       // 3.3.0: 새로 받지 못하면 보이던 급식을 그대로 (3.1.1~3.2.0 은 잘 보이던 식단이 오류 문구로 바뀌었음)
       if (force || !cached || cached.key !== key) throw e;

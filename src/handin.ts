@@ -123,7 +123,7 @@ function click(e: Event) {
   else if (d.make) { make(d.make); return; }
   else if (d.n && x) tap(x, Number(d.n));
   else if (d.give && x) { const to = count(x).done.filter((k) => !x.gave[k.n]), v = Number(d.give); giving = x.id; addPerson(Object.fromEntries(to.map((k) => [k.n, v])), reason(x), ICON); giving = ""; mode = "tap"; last = null; note = `${to.length}명에게 ${v}점씩 주었어요`; }
-  else if (d.again) { const y = st.list.find((z) => z.id === d.again); if (y) { y.end = false; delete y.kids; st.cur = y.id; mode = "tap"; } }
+  else if (d.again) { const y = st.list.find((z) => z.id === d.again); if (y) { y.end = false; st.cur = y.id; mode = "tap"; } }
   else if (d.drop) { if (b.classList.contains("is-sure")) st.list = st.list.filter((y) => y.id !== d.drop); else { b.classList.add("is-sure"); b.textContent = "정말 지우기"; return; } }
   else switch (d.act) {
     case "tap": case "new": case "off": case "give": case "name": mode = d.act; break;
@@ -132,7 +132,7 @@ function click(e: Event) {
     case "undo": if (x && last) { const n = last.n; x.done = x.done.includes(n) ? x.done.filter((v) => v !== n) : [...x.done, n]; last = null; note = "되돌렸어요"; } break;
     case "copy": if (x) { const { left } = count(x); void copyText(`${x.name} 안 낸 학생: ${left.map((k) => nameOf(k, k.n)).join(", ")}`).then((ok) => { note = ok ? "복사했어요" : "복사하지 못했어요"; render(); }); } return;
     case "table": void copyText(table()).then((ok) => { note = ok ? "복사했어요. 엑셀에 붙여 넣어요" : "복사하지 못했어요"; render(); }); return;
-    case "end": if (x) { x.end = true; x.kids = roster().map((k) => k.n); last = null; st.cur = ""; note = "지난 제출물로 옮겼어요"; } break;
+    case "end": if (x) { x.end = true; x.kids ??= roster().map((k) => k.n); last = null; st.cur = ""; note = "지난 제출물로 옮겼어요"; } break;
     case "drop": st.list = st.list.filter((y) => y !== x); st.cur = ""; mode = "tap"; last = null; break;
     default: note = keep; if (b.id !== "handin-old") return; mode = mode === "old" ? "tap" : "old"; note = "";
   }
@@ -168,9 +168,11 @@ export function initHandin() {
   el.addEventListener("keydown", (e) => { if (e.key === "Escape" && mode !== "tap" && open().length) { e.preventDefault(); e.stopPropagation(); mode = "tap"; render(); } });
   $("sb-handin-widget")?.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-item]"); if (b) toggleHandin(true, b.dataset.item); });
   document.addEventListener("sb:roster", () => { renderHandin(); render(); });
+  const from = new Map<string, string>(); // 뺀 점수가 어느 제출물의 것이었는지 (되돌릴 때 이름이 같은 다른 제출물에 붙지 않게, 3.16.0)
   document.addEventListener("sb:score", (ev) => {
     let hit = false; for (const { sign, e } of (ev as CustomEvent<ScoreChange[]>).detail) { if (e.i !== ICON || e.k !== "p") continue; for (const id of e.ids) {
-      const x = [...st.list].reverse().find((y) => (sign < 0 ? y.gave[id] === e.t : giving ? y.id === giving : reason(y) === e.r && !y.gave[id] && y.done.includes(Number(id)))); if (!x) continue; hit = true; if (sign > 0) x.gave[id] = e.t; else delete x.gave[id]; } }
+      const key = `${e.t}/${id}`, own = sign > 0 ? st.list.find((y) => y.id === from.get(key) && !y.gave[id]) : undefined;
+      const x = own ?? [...st.list].reverse().find((y) => (sign < 0 ? y.gave[id] === e.t : giving ? y.id === giving : reason(y) === e.r && !y.gave[id] && y.done.includes(Number(id)))); if (!x) continue; hit = true; if (sign > 0) x.gave[id] = e.t; else { from.set(key, x.id); delete x.gave[id]; } } }
     if (hit) { save(); if (!giving) render(); }
   });
   renderHandin();

@@ -80,6 +80,7 @@ function addDuty(items: Array<{ name: string; count: number; every: Every }>) {
   const list = loadDuty(), kids = roster();
   const busy = new Set(list.flatMap((d) => people(d, kids).map((s) => s.n)));
   for (const it of items) {
+    if (kids.every((s) => busy.has(s.n))) busy.clear(); // 모두 하나씩 맡았으면 처음 학생부터 다시 (3.16.0: 예전엔 남는 일이 모두 첫 학생에게 갔음)
     const pos = kids.find((s) => !busy.has(s.n))?.n ?? kids[0]?.n ?? 1; // 아직 맡은 일이 없는 첫 학생부터
     const d: Duty = { id: uid(), ...it, pos, last: startKey(it.every) };
     people(d, kids).forEach((s) => busy.add(s.n)); list.push(d);

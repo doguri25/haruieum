@@ -48,9 +48,18 @@ async function enter(k: string) {
     net.watch<Record<string, true>>(k, "nums", (v) => { nums = Object.keys(v ?? {}); if (view === "nums" || view === "load") route(); }),
     net.watch<Record<string, string>>(k, "seat", (v) => { seats = v ?? {}; seated = true; if (gameOf(state?.seed) === "remote") route(); else if (n && seats[n] !== net.me() && view !== "sit") { n = ""; stopRun(); note = "선생님이 자리를 비웠어요. 번호를 다시 골라요"; route(); } else if (view === "nums") route(); }),
     net.watch<Record<string, number>>(k, "rank", (v) => { rank = v; if (state?.p === "end") route(); }),
-    net.watch<net.RoomState>(k, "s", (v) => { state = v; if (v && view !== "sit") route(); }),
-    net.online((ok) => { if (ok && n) void net.here(code).catch(() => undefined); }),
+    net.watch<net.RoomState>(k, "s", (v) => { state = v; if (v && view !== "sit") { alive(); route(); } }),
+    net.online((ok) => { line = ok; if (ok) { alive(); window.setTimeout(regain, 1200); } }),
   );
+  const beat = window.setInterval(() => { if (!document.hidden) { alive(); regain(); } }, 15000); stops.push(() => window.clearInterval(beat));
+}
+let line = false;
+/** 이어져 있다고 다시 알림 (3.16.0). QR을 두 번 찍어 탭이 둘이면, 옛 탭을 닫을 때 서버가 '끊김' 으로 적어 놀이에서 빠졌음 */
+function alive() { if (n && line) void net.here(code).catch(() => undefined); }
+/** 번호를 누른 때 인터넷이 끊겼다가 나중에 자리에 앉은 경우: 그 번호로 이어서 (예전엔 새로 고칠 때까지 어떤 번호도 고를 수 없었음) */
+function regain() {
+  if (n || !line || view === "sit" || gameOf(state?.seed) === "remote") return; const k = Object.keys(seats).find((x) => seats[x] === net.me()); if (!k) return;
+  void net.myInfo(code).then((m) => { if (n || view === "sit" || !m || m.n !== k) return; n = k; char = charOf(m.c)?.id ?? CHARS[0].id; note = ""; alive(); view = ""; route(); }).catch(() => undefined);
 }
 function bye() { const far = isRemote(); leave(); page("bye", far ? `<h1>연결을 끊었어요</h1><p>다시 쓰려면 칠판의 ‘휴대폰 리모컨’에서 새 QR을 찍어요.</p>` : `<h1>다 끝났어요</h1><p>또 하려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
 
@@ -85,7 +94,7 @@ async function sit(k: string) {
 let lock: { release(): Promise<void> } | null = null;
 /** 기다리는 동안 화면이 꺼지지 않게 */
 function awake() { void (navigator as any).wakeLock?.request("screen").then((x: typeof lock) => { lock = x; }).catch(() => undefined); }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && n && lock) awake(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && n && lock) awake(); if (!document.hidden) { alive(); regain(); } });
 const SOON: Record<Game, [string, string, string, string]> = {
   race: ["곧 출발해요", "장애물은 피하고 별은 먹어요", "친구들이 달리고 있어요", "다음 판에 함께 달려요"],
   ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],

@@ -7,6 +7,7 @@
 //  - QR 대기실은 game-room.ts (OX 퀴즈·줄다리기와 함께 씀)
 //  - 저장: "sb.race" { mode, per, power, c:{번호:캐릭터}, off:[쉬는 번호] }. 순위는 저장하지 않음
 // ============================================================
+import { hush } from "./game-stage";
 import { everyone as kids, GameRoom, type Kid, plain, quitButton } from "./game-room";
 import { esc, icons } from "./groups";
 import { BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, putChar, putItem, star, tallLabel } from "./race-art";
@@ -119,8 +120,8 @@ let doneCount = 0, seen: Seen[] = [], got: Array<{ x: number; k: number; w: numb
 const joined = () => boosted(room.joined());
 async function startNet() {
   const a = boosted(room.joined().filter((r) => room.isOn(r))); if (!a.length || !room.data) return;
-  const seed = Math.floor(Math.random() * 2 ** 31), at = room.net!.now() + 4000, go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]'), mine = room.ticket; if (go) go.disabled = true;
-  try { await room.send({ r: room.next(), p: "go", seed, go: at, b: Object.fromEntries(a.map((r) => [r.n, Math.round(r.boost * 1e4) / 1e4])) }); } catch { if (mine === room.ticket) plain(ui, "출발 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="lobby">대기실로</button>`); return; }
+  const seed = Math.floor(Math.random() * 2 ** 31), at = room.net!.now() + 4000, go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]'), mine = room.ticket, r = room.next(); if (go) go.disabled = true;
+  try { await room.send({ r, p: "go", seed, go: at, b: Object.fromEntries(a.map((r) => [r.n, Math.round(r.boost * 1e4) / 1e4])) }); } catch { if (mine === room.ticket) room.cancel(r); if (mine === room.ticket) plain(ui, "출발 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="lobby">대기실로</button>`); return; }
   if (mine !== room.ticket) return; runners = a; doneCount = 0; goAt = at; course = makeCourse(seed); seen = a.map(() => ({ x: 0, stun: 0, hop: 0, time: 0, side: 1 })); got = a.map(() => ({ x: 0, k: 0, w: 1, at: 0, lost: 0 }));
   begin("net"); ui.innerHTML = quitButton("lobby") + `<button type="button" class="rc-quit rc-end" data-do="netend" hidden><i data-lucide="flag"></i>여기까지 순위 보기</button>`; icons(); absorb();
 }
@@ -318,7 +319,7 @@ export function initRace() {
   ui.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b || (b as HTMLButtonElement).disabled) return; if (b.classList.contains("rc-dir")) { if (e.detail === 0) tapDir(b); return; } act(b); });
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("keydown", (e) => {
-    if (!isOpen || held()) return;
+    if (!isOpen) return; if (held()) { hush(e, el); return; }
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (phase === "setup" || phase === "result") close(); else if (phase === "net") toLobby(); else { room.drop(); setup(); resize(); } return; }
     if (phase === "dash" && /^[1-4]$/.test(e.key) && !e.repeat) { e.preventDefault(); tap(Number(e.key) - 1); }
     if (phase === "dash" && dash?.players.length === 1 && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); tap(0, e.key === "ArrowLeft" ? 0 : 1); }

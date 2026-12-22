@@ -48,7 +48,7 @@ const isVisible = (el: HTMLElement) => getComputedStyle(el).display !== "none";
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 
 function load(id: string): SavedState {
-  try { return JSON.parse(storage.getItem(STORAGE_PREFIX + id) || "{}"); } catch { return {}; }
+  try { const v = JSON.parse(storage.getItem(STORAGE_PREFIX + id) || "{}"), o: Record<string, number> = {}; if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (Number.isFinite(x)) o[k] = x as number; return o as SavedState; } catch { return {}; } // 숫자가 아닌 값은 버림 (3.16.0)
 }
 function save(id: string, patch: SavedState) {
   try {

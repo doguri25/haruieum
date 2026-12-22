@@ -30,11 +30,13 @@ function setStatus(msg: string, kind: "info" | "ok" | "error" = "info") {
 let lastCheckFailed = false;
 export async function check(silent: boolean): Promise<UpdateInfo | null> {
   if (!isTauri()) { if (!silent) setStatus("업데이트 확인은 앱에서만 됩니다.", "error"); return null; }
+  if (installing) return pending; // 3.16.0: 내려받는 중에 다시 확인하면 진행 막대가 '지금 업데이트' 로 되돌아갔음
   const url = getUpdateUrl();
   if (!silent) setStatus("확인 중...");
   try {
     const info = await invoke<UpdateInfo | null>("check_update", { endpoint: url });
     lastCheckFailed = false;
+    if (installing) return pending;
     if (info) {
       pending = info;
       if (!silent) setStatus(`새 버전 v${info.version} 이 있습니다. (현재 v${info.current})`, "ok");

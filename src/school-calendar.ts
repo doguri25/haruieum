@@ -85,7 +85,13 @@ export async function loadMonth(y: number, m0: number, force = false): Promise<M
       if (from <= to) ranges.push([from, to]);
     }
     const parts = await Promise.all(ranges.map(([a, b]) => fetchRange(a, b, school)));
-    partial = parts.some((p) => p.length >= 5);
+    // 3.16.0: 5건에서 잘린 주는 하루씩 다시. 예전엔 그 주 뒤쪽의 휴업일을 당일에야 알아서, 그날 아침 인터넷이 끊겨 있으면 종이 울렸음. 지난 주는 그대로 둠
+    const cut = parts.map((p) => p.length >= 5), day0 = ymd(new Date());
+    await Promise.all(parts.map(async (p, i) => {
+      if (!cut[i] || ymd(ranges[i][1]) < day0) return; const days: Date[] = []; for (let d = ranges[i][0]; d <= ranges[i][1]; d = addDays(d, 1)) days.push(d);
+      const got = await Promise.all(days.map((d) => fetchRange(d, d, school).catch(() => null))); parts[i] = [...p, ...got.flatMap((g) => g ?? [])]; cut[i] = got.some((g) => !g || g.length >= 5);
+    }));
+    partial = cut.some(Boolean);
     events = parts.flat();
     // 3.11.0: 잘린 주에 오늘이 있으면 오늘은 따로 확인. 예전엔 일정 창을 열면 오늘 휴업일이 빠져 종이 울릴 수 있었음
     const now = new Date();
@@ -116,6 +122,8 @@ export async function refreshToday(force = false) {
       const c = cache(), key = monthKey(now.getFullYear(), now.getMonth());
       if (c.months[key]) { c.months[key].events = tidy([...c.months[key].events, ...today]); saveCache(c); }
     }
+    // 3.16.0: 달이 바뀌는 날 아침에 인터넷이 안 될 수 있으므로 다음 달도 미리
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1); if (now.getDate() >= 24) void loadMonth(next.getFullYear(), next.getMonth()).catch(() => undefined);
   } catch (e) {
     console.warn("학사일정을 받지 못했습니다(저장된 일정으로 판단, 5분 뒤 다시 시도):", e);
     // 2.8.2: 예전엔 실패하면 그날 다시 받지 않아, 아침에 인터넷이 늦게 연결되면 휴업일에도 종이 울렸음

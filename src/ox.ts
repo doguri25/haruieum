@@ -137,7 +137,7 @@ function result() {
   icons(); ui.querySelector<HTMLElement>(".is-main")?.focus();
 }
 function gift(top: boolean) {
-  if (scored) return; scored = true; addPerson(Object.fromEntries(places.filter((x) => (top ? x.rank === 1 : x.m.right)).map((x) => [x.m.n, top ? 1 : x.m.right])), "OX 퀴즈", "circle-question-mark");
+  if (scored) return; scored = true; addPerson(Object.fromEntries(places.filter((x) => (top ? x.rank === 1 && x.m.right : x.m.right)).map((x) => [x.m.n, top ? 1 : x.m.right])), "OX 퀴즈", "circle-question-mark");
   ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? "1등에게 1점씩" : "맞힌 개수만큼"} 더했어요. 점수판에서 되돌릴 수 있어요</span>`;
 }
 function toBoard() {

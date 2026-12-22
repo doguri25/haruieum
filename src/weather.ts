@@ -131,7 +131,7 @@ export async function fetchWeather(r: Region): Promise<Weather> {
     if (!o) continue;
     hourly.push({ key, label: h === 0 ? "지금" : `${t.getHours()}시`, hour: t.getHours(), temp: num(o.T1H) ?? num(o.TMP), sky: Number(o.SKY ?? 3), pty: Number(o.PTY ?? 0) });
   }
-  const first = hourly[0];
+  const first = hourly[0]; if (num(cur.T1H) === null && !hourly.some((x) => x.temp !== null)) throw new Error("기상청에서 빈 값을 보냈어요. 잠시 뒤 다시 받아 볼게요"); // 3.16.0: 예전엔 '-°C 구름많음' 으로 보였음
   const todayKey = ymd(now);
   const tomorrow = new Date(now.getTime() + 24 * 3600000);
   const tomorrowKey = ymd(tomorrow);

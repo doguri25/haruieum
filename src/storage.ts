@@ -173,6 +173,8 @@ class AppStorage {
   pokeItem(key: string, id: string, value: string) { const k = this.real(key, id); if (this.data.get(k) === value) return; this.data.set(k, value); this.markDirty(bucketOf(k)); }
   /** 그 반의 자료를 모두 지움 */
   dropClass(id: string) { for (const key of [...PER_CLASS, ...PER_BOARD]) this.drop(this.real(key, id)); }
+  /** 모든 반의 판서·알림장 (3.16.0: 예전엔 초기화해도 다른 반의 판서가 남았음) */
+  dropBoards() { for (const k of [...this.data.keys()]) if (PER_BOARD.has(k.split("@")[0])) this.drop(k); }
   /** 전체 초기화: 모든 반의 자료와 반 목록 */
   dropAllClasses() { for (const k of [...this.data.keys()]) if (k.includes("@") && (PER_CLASS.has(k.split("@")[0]) || PER_BOARD.has(k.split("@")[0]))) this.drop(k); for (const key of [...PER_CLASS, ...PER_BOARD, CLASSES]) this.drop(key); }
   /** 모든 반의 저장 내용 (쓰는 사진 찾기) */
@@ -241,7 +243,8 @@ class AppStorage {
 
   /** 저장에 실패해 다시 시도하는 중인지 */
   get failing() { return this.failed.size > 0; }
-  hasUnsaved() { return this.dirty.size > 0 || this.saving.size > 0; }
+  /** 읽지 못해 쓰기를 막아 둔 저장소는 기다려도 저장되지 않으므로 빼고 셈 (3.16.0: 예전엔 이때 반을 바꿀 수 없었음) */
+  hasUnsaved() { return [...this.dirty].some((b) => !this.blocked.has(b)) || this.saving.size > 0; }
   /** 시작할 때 읽지 못한·깨진 저장소가 있었거나 복원 중 → 이때는 '안 쓰는 사진 정리'를 하지 않음 (2.8.2) */
   get unsafeForCleanup() { return this.loadProblem || this.blocked.size > 0 || this.suspended; }
 

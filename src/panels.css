@@ -91,7 +91,10 @@
 #modal-ask .ask-row button:hover { background: rgb(var(--sk-ink) / 0.16); }
 #modal-ask .ask-row .ask-ok { color: #fff; background: var(--brand-600); } #modal-ask .ask-row .ask-ok:hover { background: var(--brand-700); }
 #modal-ask .ask-row .ask-ok.is-danger { background: #be123c; } #modal-ask .ask-row .ask-ok.is-danger:hover { background: #9f1239; }
-#modal-alarm .sb-dialog { padding: 2.6rem 2.6rem 2.2rem; }
+#modal-alarm .sb-dialog { padding: 2.6rem 2.6rem 2.2rem; max-height: calc(100vh - 2rem); }
+/* 3.16.0: 아주 긴 글이어도 '알람 끄기' 가 화면 밖으로 밀리지 않게 */
+#alarm-title, #alarm-message { min-height: 1.4em; overflow-y: auto; overflow-wrap: anywhere; } #alarm-title { flex: 0 1 auto; max-height: 34vh; } #modal-alarm :is(.sb-dialog-ico, #alarm-countdown, button) { flex: none; }
+#sb-paste-note { position: fixed; left: 50%; bottom: 7.5rem; z-index: 118; transform: translateX(-50%); max-width: calc(100vw - 2rem); padding: 0.8rem 1.4rem; border-radius: 999px; background: rgb(var(--sk-ink)); color: #fff; font-size: calc(1.15rem * var(--sb-fs, 1)); font-weight: 700; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5); }
 #modal-alarm .sb-dialog-ico { width: 6rem; height: 6rem; border-radius: 1.8rem; animation: sb-ring 1.6s ease-in-out infinite; }
 #modal-alarm .sb-dialog-ico svg { width: 3rem; height: 3rem; }
 @keyframes sb-ring { 0%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-9deg); } 20%, 40% { transform: rotate(9deg); } 50% { transform: rotate(0); } }

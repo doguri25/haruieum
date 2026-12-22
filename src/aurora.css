@@ -287,7 +287,7 @@ body.sb-bell-off .sb-qs-ind-bell::after { content: ""; position: absolute; left:
 /* 위젯 편집 버튼 (칸 맨 아래) */
 .sb-widgets-edit {
   flex: none; align-self: center; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 1.1rem;
-  border: 1px dashed rgb(var(--sk-line-2)); border-radius: 999px; background: rgb(var(--sk-surface) / 0.55); color: rgb(var(--sk-text-3));
+  border: 1px dashed rgb(var(--sk-line-2)); border-radius: 999px; background: rgb(var(--sk-surface) / 0.86); color: rgb(var(--sk-text-2));
   font: inherit; font-size: calc(0.9rem * var(--sb-fs, 1)); font-weight: 800; cursor: pointer;
 }
 .sb-widgets-edit:hover { color: var(--brand-700); border-color: var(--brand-300); background: rgb(var(--sk-surface)); }

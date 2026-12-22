@@ -21,11 +21,11 @@ const PRESET: Array<[number, string]> = [[1, "찬성·반대"], [2, "찬성·반
 const fresh = (): Ask => ({ id: uid(), t: "", o: ["", ""], multi: false });
 function load(): Save {
   let s: Partial<Save> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
-  const list = (Array.isArray(s.list) ? s.list : []).filter((q) => q && q.id && Array.isArray(q.o)).map((q) => ({ id: String(q.id), t: String(q.t ?? ""), o: q.o.map(String).slice(0, POLL_MAX), multi: q.multi === true })); list.forEach((q) => { while (q.o.length < 2) q.o.push(""); });
+  const list = (Array.isArray(s.list) ? s.list : []).filter((q) => q && q.id && q.id !== "council" && Array.isArray(q.o)).map((q) => ({ id: String(q.id), t: String(q.t ?? ""), o: q.o.map(String).slice(0, POLL_MAX), multi: q.multi === true })); list.forEach((q) => { while (q.o.length < 2) q.o.push(""); });
   if (!list.length) list.push({ id: uid(), t: "", o: [...POLL_SETS[1]], multi: false }); return { mode: s.mode === "wall" ? "wall" : "phone", hide: s.hide === true, who: s.who === true, cur: list.some((q) => q.id === s.cur) ? s.cur! : list[0].id, list };
 }
 /** 다른 화면(학급 회의)이 맡긴 투표: 끝나면 표 수를 돌려줌 */
-let back: ((votes: number[] | null) => void) | null = null, mode0: Save["mode"] = "phone";
+let back: ((votes: number[] | null) => void) | null = null, /** 마감한 뒤 준비 화면으로 간 회의 투표의 표 */ told: number[] | null = null, mode0: Save["mode"] = "phone";
 type Phase = "setup" | "lobby" | "open" | "shut";
 let g: Stage, ui: HTMLElement, room: GameRoom, st: Save, phase: Phase = "setup", ask: Ask, voters: Kid[] = [], picks = new Map<number, number>(), hands: number[] = [], round = 0, sure = "", shutAt = 0;
 const wall = () => st.mode === "wall", cur = () => st.list.find((q) => q.id === st.cur)!, save = () => storage.setItem(KEY, JSON.stringify(st));
@@ -37,7 +37,7 @@ const badge = (i: number) => `<i class="pl-no" style="background:${POLL_COLOR[i]
 
 // ---------------------------------------------------------------- 준비
 function setup() {
-  go("setup"); const q = cur(), n = room.code ? room.joined().filter((k) => room.isOn(k)).length : 0, sw = (k: string, on: boolean, t: string) => `<button type="button" class="rc-opt" data-do="${k}" role="switch" aria-checked="${on}">${t}<i class="rc-sw" aria-hidden="true"></i></button>`, top = ui.querySelector(".ox-sets")?.scrollTop ?? 0;
+  go("setup"); const q = cur(), n = room.code ? room.joined().length : 0, sw = (k: string, on: boolean, t: string) => `<button type="button" class="rc-opt" data-do="${k}" role="switch" aria-checked="${on}">${t}<i class="rc-sw" aria-hidden="true"></i></button>`, top = ui.querySelector(".ox-sets")?.scrollTop ?? 0;
   ui.innerHTML = `<div class="rc-sheet pl-setup"><div class="rc-head"><h2>투표·의견 모으기</h2><button type="button" class="rc-x" data-do="close" title="닫기" aria-label="투표 닫기"><i data-lucide="x"></i></button></div>
     <div class="rc-modes"><button type="button" data-mode="phone" aria-pressed="${!wall()}"><b>QR로 각자 투표</b><span>학생이 자기 기기로 골라요</span></button><button type="button" data-mode="wall" aria-pressed="${wall()}"><b>손 들어 투표</b><span>손 든 수만큼 칠판을 눌러요</span></button>
       <div class="rc-opts">${sw("multi", q.multi, "여러 개 고르기")}${wall() ? "" : sw("hide", st.hide, "마감할 때까지 결과 가리기") + sw("who", st.who, "누가 골랐는지 보이기")}</div></div>
@@ -87,7 +87,7 @@ function absorb() {
   const late = phase === "open" ? room.joined().filter((k) => !voters.some((v) => v.n === k.n)) : []; if (late.length) { voters = [...voters, ...late].sort((a, b) => a.n - b.n); signal(); }
   for (const j of room.joined()) { const r = room.data?.run?.[j.uid!]; if (r && r.r === round) picks.set(j.n, pickOf(r.x, { multi: ask.multi, n: ask.o.length })); } count();
 }
-function shut() { if (phase !== "open") return; go("shut"); shutAt = Date.now(); signal(); play([[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.4]]); acts(); count(); }
+function shut() { if (phase !== "open") return; go("shut"); told = null; shutAt = Date.now(); signal(); play([[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.4]]); acts(); count(); }
 /** 질문 글을 두 줄 안에 꽉 차게 */
 function fit() { const q = ui.querySelector<HTMLElement>(".pl-q"); if (!q) return; for (let s = Math.min(g.h * 0.085, g.w * 0.048); s > 18; s *= 0.94) { q.style.fontSize = `${s}px`; if (q.scrollHeight <= s * 2.7 && q.scrollWidth <= q.clientWidth + 1) break; } }
 function toBoard() {
@@ -95,7 +95,7 @@ function toBoard() {
   const html = `<p><strong>${esc(ask.t || "투표 결과")}</strong></p><table><tbody><tr>${["보기", "고른 수", ...(pct ? ["비율"] : [])].map((x) => `<th>${p(x)}</th>`).join("")}</tr>${v.map((k, i) => `<tr><td>${p(b(k > 0 && k === most, esc(word(ask, i))))}</td><td>${p(b(k > 0 && k === most, `${k}명`))}</td>${pct ? `<td>${p(n ? `${Math.round((k / n) * 100)}%` : "0%")}</td>` : ""}</tr>`).join("")}</tbody></table>`; g.close(); W.boardEditor.appendHTML(html);
 }
 /** 방은 두고 준비 화면으로 (학생은 기다리는 화면) */
-function toSetup() { if (room.code && phase !== "lobby" && !wall()) void room.send({ r: room.data?.s.r ?? round, p: "wait", seed: packPoll({ stage: "wait", kind: 0, multi: false, n: 2 }) }).catch(() => undefined); setup(); }
+function toSetup() { if (phase === "shut" && ask.id === "council") told = tally(); if (room.code && phase !== "lobby" && !wall()) void room.send({ r: room.data?.s.r ?? round, p: "wait", seed: packPoll({ stage: "wait", kind: 0, multi: false, n: 2 }) }).catch(() => undefined); setup(); }
 
 // ---------------------------------------------------------------- 단추 · 여닫기
 function act(b: HTMLElement) {
@@ -126,7 +126,7 @@ export function askPoll(q: { t: string; o: string[]; multi: boolean }, done: (vo
 }
 export function initPoll() {
   g = new Stage("poll", "투표·의견 모으기", {
-    draw: () => { if (g?.w) g.backdrop((q) => g.field(q, g.h * 0.4)); }, still: () => true, act, key, close: () => { const f = back, v = phase === "shut" && ask.id === "council" ? tally() : null; back = null; room.drop(); phase = "setup"; voters = []; if (f) { st.mode = mode0; st.list = st.list.filter((q) => q.id !== "council"); if (!st.list.length) st.list.push(fresh()); st.cur = st.list[0].id; save(); window.setTimeout(() => f(v), 0); } }, open: () => { st = load(); setup(); },
+    draw: () => { if (g?.w) g.backdrop((q) => g.field(q, g.h * 0.4)); }, still: () => true, act, key, close: () => { const f = back, v = phase === "shut" && ask.id === "council" ? tally() : told; back = told = null; room.drop(); phase = "setup"; voters = []; if (f) { st.mode = mode0; st.list = st.list.filter((q) => q.id !== "council"); if (!st.list.length) st.list.push(fresh()); st.cur = st.list[0].id; save(); window.setTimeout(() => f(v), 0); } }, open: () => { st = load(); setup(); },
     esc: () => { if (phase === "setup") g.close(); else if (phase === "lobby") { if (!room.joined().length) room.drop(); toSetup(); } else if (phase === "open" && cast()) shut(); else toSetup(); },
   }); ui = g.ui; st = load(); ask = cur(); ui.addEventListener("input", typed);
   room = new GameRoom(ui, { kids: () => everyone(), wait: packPoll({ stage: "wait", kind: 0, multi: false, n: 2 }), go: "투표 시작!", phase: () => (phase === "lobby" ? "lobby" : phase === "setup" ? "" : "play"), lobby: () => go("lobby"), changed: absorb, small: (k) => `${k.n}번` });

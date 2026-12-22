@@ -63,7 +63,7 @@ async function start() {
   if (wall()) goAt = g.clock + 3.4;
   else {
     gather(); if (!team(0).length || !team(1).length) { teams(); return; } const mine = room.ticket, at = room.net!.now() + 4000, r = room.next(); starting = true;
-    try { await room.send({ r, p: "go", seed: TUG.PULL, go: at, b: Object.fromEntries(men.map((m) => [m.n, packSide(m.side)])) }); } catch { if (mine === room.ticket) { go("teams"); plain(ui, "시작 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="again">다시 시작</button>`, quitButton("lobby", "대기실로")); } return; } finally { starting = false; }
+    try { await room.send({ r, p: "go", seed: TUG.PULL, go: at, b: Object.fromEntries(men.map((m) => [m.n, packSide(m.side)])) }); } catch { if (mine === room.ticket) { room.cancel(r); go("teams"); plain(ui, "시작 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="again">다시 시작</button>`, quitButton("lobby", "대기실로")); } return; } finally { starting = false; }
     if (mine !== room.ticket) return; serial = r; goAt = at;
   }
   men.forEach((m) => { m.sum = m.heat = 0; }); go("pull");

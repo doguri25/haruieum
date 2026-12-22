@@ -196,10 +196,12 @@ function grow() { unmini(); live(); }
 function opening() {
   g.el.classList.remove("is-glide"); g.el.style.setProperty("--shut", "1"); glide = 0; if (quiet) { quiet = false; return; } if (t.part === "ready") st = load();
   if (t.part === "ready") run = st.run; const who = run?.who ?? st.who; all = new Map(people(who).map((x) => [x.id, x]));
-  if (run) { const now = run.ids[run.at], at = run.ids.slice(0, run.at).filter((id) => all.has(id)).length, ids = run.ids.filter((id) => all.has(id)); run = at < ids.length ? { ...run, ids, at } : null; if (t.part === "ready" || !run || !all.has(now)) wait(); } // 모둠을 줄였거나 전학 간 학생은 뺌
+  prune();
   rest = new Set(hereToday().off.map((k) => String(k.n))); if (st.who === "g") rest.clear();
   if (run) order(); else setup(); void document.fonts?.load("40px Jua", "발표순서모둠").catch(() => undefined);
 }
+/** 모둠을 줄였거나 전학 간 학생은 순서에서 뺌 */
+function prune() { if (!run) return; const now = run.ids[run.at], at = run.ids.slice(0, run.at).filter((id) => all.has(id)).length, ids = run.ids.filter((id) => all.has(id)); run = at < ids.length ? { ...run, ids, at } : null; if (t.part === "ready" || !run || !all.has(now)) wait(); }
 /** 휴대폰 리모컨이 보는 지금 차례 (3.15.0). 무대나 작은 창이 떠 있을 때만 */
 export const talkNow = () => (run && (mini || (g.isOpen && phase === "live")) ? { part: (["ready", "talk", "ask"] as const).indexOf(t.part) as 0 | 1 | 2, on: t.on, end: t.end, left: Math.ceil(left() / 1000), at: run.at, n: run.ids.length, ask: st.ask > 0 } : null);
 export function talkDo(what: "step" | "pause" | "play" | "more"): boolean {
@@ -211,7 +213,7 @@ function act(b: HTMLElement) {
   const d = b.dataset; if (d.card) { tapCard(Number(d.card)); return; }
   switch (d.do) {
     case "close": g.close(); return; case "setup": setup(); return; case "draw": make(true); return; case "again": make(true, run!.who, run!.ids); return; case "inrow": make(false); return; case "openall": opened(); return;
-    case "order": hold(true); all = new Map(people(run?.who ?? st.who).map((x) => [x.id, x])); order(); return; case "live": toLive(); return; case "board": toBoard(); return; case "gift": gift(); return;
+    case "order": hold(true); all = new Map(people(run?.who ?? st.who).map((x) => [x.id, x])); if (run?.ids.some((id) => !all.has(id))) prune(); if (run) order(); else setup(); return; case "live": toLive(); return; case "board": toBoard(); return; case "gift": gift(); return;
     case "step": step(); return; case "later": later(); return; case "pause": hold(true); show(); return; case "play": hold(false); show(); return; case "more": more(); return;
     case "mini": shrink(); return; case "talk-big": grow(); return; case "talk-shut": hold(true); toggleMini(false); return;
   }

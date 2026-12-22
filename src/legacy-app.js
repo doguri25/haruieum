@@ -35,10 +35,11 @@ export function startLegacyApp() {
         // 3.11.0: 저장된 값 하나가 깨져 있어도 그 값만 기본으로 (예전엔 시계·시간표가 통째로 안 나왔음)
         const readJson = (k, d) => { try { return JSON.parse(storage.getItem(k)) ?? d; } catch(e) { console.warn(`${k} 값을 읽을 수 없어 기본값을 씁니다`); return d; } };
         let schedule = { 1: ['국어', '사회', '수학', '과학', '점심', '체육', '미술'], 2: ['수학', '국어', '영어', '음악', '점심', '도덕', '실과'], 3: ['사회', '과학', '체육', '국어', '점심', '수학', ''], 4: ['영어', '수학', '국어', '사회', '점심', '과학', '체육'], 5: ['국어', '도덕', '미술', '미술', '점심', '수학', '창체'] };
-        schedule = readJson('smartBoardSchedule', schedule);
+        // 3.16.0: 모양이 다른 값(숫자, 글자, 목록이 아닌 요일)이 들어 있어도 그 요일만 기본으로 (예전엔 화면이 아예 안 나왔음)
+        { const v = readJson('smartBoardSchedule', schedule); if (v && typeof v === 'object') for (const d of [1, 2, 3, 4, 5]) if (Array.isArray(v[d])) schedule[d] = Array.from(v[d], x => x == null || typeof x === 'object' ? '' : String(x)); }
 
         let dailyOverride = { date: '', overrides: {} };
-        dailyOverride = readJson('smartBoardDailyOverride', dailyOverride); if (!dailyOverride.overrides) dailyOverride.overrides = {};
+        { const v = readJson('smartBoardDailyOverride', dailyOverride); if (v && typeof v === 'object' && !Array.isArray(v)) dailyOverride = { date: String(v.date ?? ''), overrides: v.overrides && typeof v.overrides === 'object' ? { ...v.overrides } : {} }; }
 
         let savedTheme = storage.getItem('smartBoardTheme') || 'default';
         let savedBgColor = storage.getItem('smartBoardBgColor') || 'skin';
@@ -69,7 +70,7 @@ export function startLegacyApp() {
         let customAlarmMessage = storage.getItem('smartBoardCustomAlarmMsg') || '지정된 시간입니다.';
         let customAlarmFreq = storage.getItem('smartBoardCustomAlarmFreq') || 'once';
         let customAlarmDate = storage.getItem('smartBoardCustomAlarmDate') || ''; // 3.11.0: '한 번만' 알람이 울릴 날. 그 시각에 PC 가 꺼져 있었으면 다음 날 울리지 않게
-        let mutedPeriods = readJson('smartBoardMutedPeriods', {}) || {};
+        let mutedPeriods = readJson('smartBoardMutedPeriods', {}); if (!mutedPeriods || typeof mutedPeriods !== 'object') mutedPeriods = {};
         
         let isLeaveWorkEnabled = storage.getItem('smartBoardLeaveWorkEnabled') !== 'false'; 
         let leaveWorkTime = storage.getItem('smartBoardLeaveWorkTime') || "16:30";
@@ -77,10 +78,10 @@ export function startLegacyApp() {
         let leaveWorkPopupDuration = storage.getItem('smartBoardLeaveWorkPopupDuration') || '10';
 
         let toolVisibility = { picker: true, timer: true, noise: true, attention: true, lunch: true, youtube: true, tinkerbell: true, iscream: true, popupnote: true, activity: true };
-        toolVisibility = readJson('smartBoardToolVisibility', toolVisibility);
+        { const v = readJson('smartBoardToolVisibility', null); if (v && typeof v === 'object') toolVisibility = v; }
         let studentNames = readJson('smartBoardStudentNames', []); studentNames = Array.from({ length: 35 }, (_, i) => String((Array.isArray(studentNames) && studentNames[i]) || ''));
-        let savedBoards = readJson('smartBoardSavedData', []); if (!Array.isArray(savedBoards)) savedBoards = [];
-        let globalVolume = storage.getItem('smartBoardVolume') !== null ? parseFloat(storage.getItem('smartBoardVolume')) : 0.5; let maxPickerNum = 25; try { if(storage.getItem('smartBoardMaxPicker')) maxPickerNum = parseInt(storage.getItem('smartBoardMaxPicker')); } catch(e){}
+        let savedBoards = readJson('smartBoardSavedData', []); savedBoards = Array.isArray(savedBoards) ? savedBoards.filter(x => x && typeof x === 'object') : [];
+        let globalVolume = storage.getItem('smartBoardVolume') !== null ? parseFloat(storage.getItem('smartBoardVolume')) : 0.5; globalVolume = Number.isFinite(globalVolume) ? Math.min(1, Math.max(0, globalVolume)) : 0.5; let maxPickerNum = 25; try { if(storage.getItem('smartBoardMaxPicker')) maxPickerNum = Math.min(35, Math.max(1, parseInt(storage.getItem('smartBoardMaxPicker')) || 25)); } catch(e){}
         let timetablePos = storage.getItem('smartBoardTimetablePos') || 'left';
         let tempTimetablePos = timetablePos;
         // 3.0.0: 도구는 아래쪽 Dock 이 기본 ('top' 이면 상단 바 아래)
@@ -622,8 +623,7 @@ export function startLegacyApp() {
         
         function executeReset() { 
             if(document.getElementById('reset-board').checked) { 
-                storage.removeItem('smartBoardCurrentNotepad'); 
-                storage.removeItem('smartBoardCurrentNotice'); // 2.8.2: 알림장도 (예전엔 남아 있다가 다시 나타났음)
+                storage.dropBoards(); // 2.8.2: 알림장도 (예전엔 남아 있다가 다시 나타났음). 3.16.0: 전담 모드면 모든 반의 것
                 storage.removeItem('smartBoardSavedData'); 
                 storage.removeItem('smartBoardNotepadBg');
                 storage.removeItem('smartBoardNotepadBg_board');
@@ -657,9 +657,8 @@ export function startLegacyApp() {
                 storage.removeItem('smartBoardTimerVisible');
                 storage.dropAllClasses(); // 3.15.0: 전담 모드의 모든 반 (명렬표가 다른 반에 남지 않게)
             } 
-            alert('선택한 항목이 초기화되었습니다.'); 
-            // 파일 저장이 끝난 뒤에 다시 시작 (디바운스 중 새로고침하면 초기화가 안 됨)
-            storage.flushAll().then(() => window.location.reload()); 
+            // 파일 저장이 끝난 뒤에 다시 시작 (디바운스 중 새로고침하면 초기화가 안 됨). 3.16.0: 저장하지 못했으면 그렇게 알림 (다시 켜면 되살아나는데 '초기화되었습니다' 라고 했음)
+            storage.flushAll().then(() => { if (storage.failing) { alert('초기화한 내용을 저장하지 못했습니다. 저장 공간이 남아 있는지 보고 앱을 켜 둔 채 잠시 기다려 주세요.'); return; } alert('선택한 항목이 초기화되었습니다.'); window.location.reload(); }); 
         }
 
         function togglePopupNote() { const n = document.getElementById('floating-popup-note'); if(n.classList.contains('hidden')) { n.classList.remove('hidden'); n.classList.add('flex'); storage.setItem('smartBoardPopupNoteVisible', 'true'); } else { n.classList.add('hidden'); n.classList.remove('flex'); storage.setItem('smartBoardPopupNoteVisible', 'false'); } }
@@ -844,7 +843,9 @@ export function startLegacyApp() {
 
         /** 3.15.0: 전담 모드면 기록 제목에 반 이름을 붙임 ('5-2 ') */
         const classTag = () => window.classes?.tag?.() || '';
+        let saveText = ''; // 창을 연 때의 글 (3.16.0: 창이 떠 있는 동안 휴대폰에서 알림장으로 바꾸면 다른 글이 저장됐음)
         function openSaveModal(prefix) {
+            saveText = currentSaveTarget === 'board' ? boardEditor.getHTML() : '';
             const now = new Date(); 
             const ds = `${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`; 
             const titleInput = document.getElementById('input-save-board-title');
@@ -860,7 +861,7 @@ export function startLegacyApp() {
             if(!t) { alert('제목을 입력해주세요.'); if(titleInput) titleInput.focus(); return; }
             const now = new Date(); const ds = `${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`; 
             let c = '';
-            if (currentSaveTarget === 'board') { c = boardEditor.getHTML(); } 
+            if (currentSaveTarget === 'board') { c = saveText; } 
             // 2.8.1: 팝업노트 글은 HTML 이 아니므로 escape 후 줄바꿈만 <br> (예전엔 '<3단원>' 같은 글이 사라지거나 태그로 해석됐음)
             else if (currentSaveTarget === 'popupnote') { c = escHtml(document.getElementById('popup-note-textarea').value.trim()).replace(/\n/g, '<br>'); }
             savedBoards.unshift({ id: Date.now(), title: t, date: ds, content: c }); 
@@ -967,6 +968,7 @@ export function startLegacyApp() {
             storage.setItem('smartBoardDailyOverride', JSON.stringify(dailyOverride));
             el.className = `text-2xl font-bold px-2 py-1.5 rounded-xl border-2 shrink-0 w-32 text-center shadow-sm outline-none ${getSubjectColorClasses(el.value)} ml-1 slot-subject`; 
             const slot = el.closest('.timetable-slot'); if (slot) { delete slot.dataset.look; updateTimetableHighlight(new Date()); }
+            fitSubjects(el);
         }
 
         // 교시 이름·시간을 누르면 그 교시 종을 끄고 켬. 터치 칠판에서 스치기만 해도 매일 종이 꺼지던 문제 → 한 번 확인
@@ -985,8 +987,19 @@ export function startLegacyApp() {
             return 'bg-white text-slate-700 border-slate-200'; 
         }
         
+        /** 과목 이름이 칸보다 길면 글자를 줄임 (3.16.0: '과학 5학년 1반' 처럼 길면 뒤가 잘렸음) */
+        function fitSubjects(only) {
+            const all = only ? [only] : [...document.querySelectorAll('#timetable-container .slot-subject')]; all.forEach(e => { e.style.fontSize = ''; });
+            const todo = all.filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map(e => [e, parseFloat(getComputedStyle(e).fontSize)]);
+            for (let r = 0.94; r > 0.5 && todo.length; r -= 0.06) { todo.forEach(([e, fs]) => { e.style.fontSize = (fs * r).toFixed(1) + 'px'; }); for (let i = todo.length - 1; i >= 0; i--) if (todo[i][0].scrollWidth <= todo[i][0].clientWidth + 1) todo.splice(i, 1); }
+        }
+        let fitWait = 0; window.addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(() => fitSubjects(), 120); }); // 창 크기·테마·글자 크기를 바꾸면
+        document.fonts?.ready?.then(() => fitSubjects());
+
         function renderTimetable() { 
-            const c = document.getElementById('timetable-container'); 
+            const c = document.getElementById('timetable-container'), typing = document.activeElement; 
+            // 3.16.0: 과목을 적는 중이면 다 적은 뒤에 (예전엔 커서가 사라지고 적다 만 글이 저장됐음)
+            if (typing && c.contains(typing) && typing.matches('.slot-subject') && typing.value !== typing.defaultValue) { if (!typing.dataset.late) { typing.dataset.late = '1'; typing.addEventListener('blur', () => setTimeout(renderTimetable), { once: true }); } return; }
             c.innerHTML = ''; 
             const now = new Date();
             const d = now.getDay(); 
@@ -1021,6 +1034,7 @@ export function startLegacyApp() {
                 c.appendChild(el); 
             }); 
             updateTimetableHighlight(now); 
+            fitSubjects();
             refreshIcons(); 
         }
 
@@ -1437,6 +1451,7 @@ export function startLegacyApp() {
         }
         function resetTimer() { timerEndPending = false; isTimerRunning = false; timerEndAt = 0; timerRemaining = 0; timerTotal = 0; timerWarned = {}; updateTimerDisplay(); const btn = document.getElementById('btn-timer-toggle'); btn.innerText = '시작'; btn.dataset.state = 'idle'; btn.classList.replace('bg-yellow-500', 'bg-blue-600'); btn.classList.replace('hover:bg-yellow-600', 'hover:bg-blue-700'); }
         function updateTimerDisplay() {
+            for (const min of [5, 3, 1]) if (timerRemaining > min * 60) timerWarned[min] = false; // 곧 그 분을 지나게 됨 (checkTimerWarnings)
             const m = Math.floor(timerRemaining / 60); const s = timerRemaining % 60; const d = document.getElementById('timer-display'); if(d) d.innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
             // 진행 막대: 남은 비율만큼, 절반 이하 노랑 · 20% 이하 빨강
             const bar = document.getElementById('timer-progress');
@@ -1452,9 +1467,8 @@ export function startLegacyApp() {
         function checkTimerWarnings() {
             const crossed = [];
             [5, 3, 1].forEach(min => {
-                const t = min * 60;
-                if (timerRemaining > t) { delete timerWarned[min]; return; }
-                if (timerWarned[min] || timerRemaining <= 0 || timerTotal <= t) return;
+                // 3.16.0: 그보다 많이 남은 적이 있을 때만 (예전엔 5분 타이머에 1분을 더하면 4분 28초에 '5분 남았어요' 라고 했음)
+                if (timerRemaining > min * 60 || timerWarned[min] !== false || timerRemaining <= 0) return;
                 timerWarned[min] = true;
                 if (timerWarn[min]) crossed.push(min);
             });
@@ -1482,7 +1496,7 @@ export function startLegacyApp() {
         }
         // 3.4.0 중복 없이 뽑기: 뽑힌 번호를 그때의 이름과 함께 적어 둠 → 명렬표에서 이름이 바뀐 번호는 저절로 다시 뽑힐 수 있음.
         // 모두 뽑히면 다음 번에 처음부터. 앱을 다시 켜도 이어짐 (키 smartBoardPicked · 끄기 smartBoardPickerNoRepeat)
-        let picked = {}; try { picked = JSON.parse(storage.getItem('smartBoardPicked') || '{}') || {}; } catch(e) {}
+        let picked = {}; try { picked = JSON.parse(storage.getItem('smartBoardPicked') || '{}') || {}; } catch(e) {} if (typeof picked !== 'object') picked = {};
         let pickerNoRepeat = storage.getItem('smartBoardPickerNoRepeat') !== 'false';
         let pickerCurrent = 0; // 지금 창에 보이는 번호 (0: 없음)
         const nameOf = n => (studentNames[n - 1] || '').trim();

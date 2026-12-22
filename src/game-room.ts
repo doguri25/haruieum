@@ -72,6 +72,8 @@ export class GameRoom {
   /** 다음 판 번호 */
   next() { return ((this.data?.s.r || 0) + 1) % 1000; }
   send(s: RoomState, rank: Record<string, number> | null = null) { return this.net!.setState(this.code, s, rank); }
+  /** 출발 신호를 보내지 못했을 때 (3.16.0). 신호가 대기열에 남아 있다가 이어진 뒤 학생만 시작하지 않게, 기다리라는 신호를 바로 뒤에 붙임 */
+  cancel(r: number) { if (this.code) void this.net!.setState(this.code, { r, p: "wait", ...(this.o.wait === undefined ? {} : { seed: this.o.wait }) }).catch(() => undefined); }
   /** 놀이를 마치고 대기실로. 방이 없어졌으면 새로 엶 */
   back() {
     if (!this.code || !this.data) { void this.open(); return; }

@@ -82,7 +82,7 @@ function pickHtml() {
   const p = $("mood-pick")!, k = roster().find((x) => x.n === who); for (const id of ["mood-body", "mood-foot", "mood-top"]) $(id)!.inert = !!k; if (!k) { if (!p.hidden) { p.hidden = true; p.innerHTML = ""; } return; } if (!p.hidden && p.dataset.n === String(who)) return;
   const again = who in now().m; p.hidden = false; p.dataset.n = String(who); p.innerHTML = `<div class="md-ask" role="dialog" aria-modal="true" aria-labelledby="mood-q"><h4 id="mood-q"><b class="sb-num">${k.n}</b>${k.name ? `<span>${esc(k.name)}</span>` : ""}<em>${again ? "기분이 바뀌었나요?" : "오늘 기분은 어때요?"}</em></h4>
     <div class="md-moods">${MOODS.slice(1).map((m, i) => `<button type="button" data-mood="${i + 1}">${moodSvg(i + 1)}<b>${m.name}</b><small>${m.sky}</small></button>`).join("")}</div>
-    <div class="md-more"><button type="button" class="score-sw" data-act="talk" role="switch" aria-checked="false"><i aria-hidden="true"></i>선생님과 이야기하고 싶어요</button><span></span>${again ? `<button type="button" class="sb-w-btn" data-act="undo">이 번호가 아니에요</button>` : ""}<button type="button" class="sb-w-btn" data-mood="0">말하지 않을래요</button><button type="button" class="sb-w-btn" data-act="back">닫기</button></div></div>`;
+    <div class="md-more"><button type="button" class="score-sw" data-act="talk" role="switch" aria-checked="false"><i aria-hidden="true"></i>선생님과 이야기하고 싶어요</button><span></span>${again ? `<button type="button" class="sb-w-btn" data-act="undo">이 번호 출석 지우기</button>` : ""}<button type="button" class="sb-w-btn" data-mood="0">말하지 않을래요</button><button type="button" class="sb-w-btn" data-act="back">닫기</button></div></div>`;
   icons(); p.querySelector<HTMLElement>("[data-mood]")?.focus({ preventScroll: true });
 }
 
@@ -106,7 +106,7 @@ function click(e: Event) {
   switch (d.act) {
     case "tap": case "off": mode = d.act; note = ""; break;
     case "talk": talk = !talk; b.setAttribute("aria-checked", String(talk)); return;
-    case "undo": { const x = edit(); delete x.m[who]; x.t = x.t.filter((v) => v !== who); note = `${who}번 출석을 지웠어요`; who = 0; wait(); save(); break; }
+    case "undo": { const n = who; void askConfirm(`${n}번이 고른 기분과 ‘왔어요’ 표시가 지워져요. 번호를 잘못 눌렀다면 ‘닫기’를 누르면 돼요.`, { title: `${n}번 출석을 지울까요?`, ok: "지우기", danger: true }).then((yes) => { if (!yes || !shown()) return; const x = edit(); delete x.m[n]; x.t = x.t.filter((v) => v !== n); note = `${n}번 출석을 지웠어요`; who = 0; wait(); save(); render(); }); return; }
     case "back": who = 0; wait(); break;
     case "copy": void copyText(`아직 안 온 학생: ${hereToday().left.map((k) => nameOf(k, k.n)).join(", ")}`).then((ok) => { note = ok ? "복사했어요" : "복사하지 못했어요"; render(); }); return;
     case "table": void copyText(table()).then((ok) => { note = ok ? "복사했어요. 엑셀에 붙여 넣어요" : "복사하지 못했어요"; render(); }); return;

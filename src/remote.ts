@@ -120,6 +120,7 @@ const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v)}점`;
 type Done = number | boolean | Promise<number | boolean>;
 /** 되면 true, 안 되면 false 나 까닭(WHY) */
 function run(cmd: number, arg: number): Done {
+  W.classes?.touch?.(); // 휴대폰으로 무언가 하는 중에는 전담 모드가 저절로 반을 바꾸지 않게
   const t = () => W.getTimerState(), minus = arg % 2 === 1, id = Math.floor(arg / 2);
   switch (cmd) {
     case CMD.BELL: W.playAttentionBell(); note("주목!", "megaphone"); return true;

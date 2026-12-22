@@ -37,7 +37,9 @@ export function loadGroups(): GroupState {
   const st = read<GroupState>(G_KEY);
   const count = Math.min(12, Math.max(2, Number(st?.count) || Math.ceil(list.length / 4) || 2));
   const groups = (Array.isArray(st?.groups) ? st!.groups : []).map((g, i) => ({ name: String(g?.name || `${i + 1}모둠`), m: (g?.m ?? []).filter((n) => list.includes(n)) }));
-  if (groups.length) for (const n of list) if (!groups.some((g) => g.m.includes(n))) groups.reduce((a, b) => (b.m.length < a.m.length ? b : a)).m.push(n);
+  // 새 학생은 가장 작은 모둠에. 정한 곳을 바로 적어 두어, 다른 학생이 전학 가도 옮겨 다니지 않게 (3.16.0). 지금 명렬표에 없는 번호도 지우지 않음
+  let put = false; if (groups.length) for (const n of list) if (!groups.some((g) => g.m.includes(n))) { const at = groups.reduce((a, b, i) => (b.m.length < groups[a].m.length ? i : a), 0); groups[at].m.push(n); (st!.groups[at].m ??= []).push(n); put = true; }
+  if (put && roster().some((s) => s.name)) write(G_KEY, st); // 이름 없이 번호만 쓸 때는 인원을 고치는 중일 수 있어 적지 않음
   return { count, groups };
 }
 const pairs = (gs: number[][]) => { const s = new Set<string>(); for (const g of gs) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) s.add([g[i], g[j]].sort((a, b) => a - b).join("-")); return s; };
@@ -56,10 +58,9 @@ interface Seats { rows: number; cols: number; cells: number[]; fixed: number[] }
 const usable = (s: Seats) => s.cells.filter((c) => c !== -1).length;
 
 function fitSeats(s: Seats, list: number[]): Seats {
-  s.cells = s.cells.map((c) => (c > 0 && !list.includes(c) ? 0 : c));
+  s.cells = s.cells.map((c) => (c > 0 && !list.includes(c) ? 0 : c)); s.fixed = s.fixed.filter((i) => s.cells[i] > 0); // 전학 간 학생의 고정은 풀어, 새로 앉는 학생이 고정되지 않게
   while (usable(s) < list.length) { s.cells.push(...Array(s.cols).fill(0)); s.rows++; }
   for (const n of list) if (!s.cells.includes(n)) s.cells[s.cells.indexOf(0)] = n;
-  s.fixed = s.fixed.filter((i) => s.cells[i] > 0);
   return s;
 }
 export function loadSeats(): Seats {
@@ -67,10 +68,12 @@ export function loadSeats(): Seats {
   const ok = st && st.rows > 0 && st.cols > 0 && Array.isArray(st.cells) && st.cells.length === st.rows * st.cols;
   const s: Seats = ok ? { ...st, fixed: Array.isArray(st.fixed) ? st.fixed : [] } : { cols: 6, rows: Math.max(1, Math.ceil(list.length / 6)), cells: [], fixed: [] };
   if (!ok) s.cells = Array(s.rows * s.cols).fill(0);
-  return fitSeats(s, list);
+  const was = s.cells.join(); fitSeats(s, list);
+  if (ok && s.cells.join() !== was && list.some((n) => !st!.cells.includes(n)) && roster().some((x) => x.name)) write(S_KEY, s); // 새 학생이 앉은 자리를 적어 둠
+  return s;
 }
 function resizeSeats(dr: number, dc: number) {
-  const s = loadSeats(), rows = Math.min(10, Math.max(1, s.rows + dr)), cols = Math.min(10, Math.max(2, s.cols + dc));
+  const s = loadSeats(), rows = Math.min(Math.max(10, s.rows), Math.max(1, s.rows + dr)), cols = Math.min(10, Math.max(2, s.cols + dc));
   const at = (r: number, c: number) => (r < s.rows && c < s.cols ? r * s.cols + c : -1);
   const n: Seats = { rows, cols, cells: [], fixed: [] };
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = at(r, c); n.cells.push(i < 0 ? 0 : s.cells[i]); if (s.fixed.includes(i)) n.fixed.push(r * cols + c); }
@@ -162,7 +165,8 @@ export function openGroups(t: "group" | "seat" = tab) { tab = t; sel = 0; mode =
 export function initGroups() {
   const m = $("modal-groups"); if (!m) return;
   m.addEventListener("click", onClick);
-  m.addEventListener("change", (e) => { const i = e.target as HTMLInputElement; if (!i.classList.contains("cr-gname")) return; const st = loadGroups(), g = Number(i.closest<HTMLElement>("[data-g]")!.dataset.g); st.groups[g].name = i.value.trim() || `${g + 1}모둠`; i.value = st.groups[g].name; saveGroups(st); });
+  m.addEventListener("change", (e) => { const i = e.target as HTMLInputElement; if (!i.classList.contains("cr-gname")) return; const st = loadGroups(), g = Number(i.closest<HTMLElement>("[data-g]")!.dataset.g); const base = i.value.trim() || `${g + 1}모둠`, used = st.groups.filter((_, k) => k !== g).map((x) => x.name); let v = base; for (let k = 2; used.includes(v); k++) v = `${base} ${k}`; // 같은 이름이 둘이면 점수 기록이 한 모둠으로 합쳐짐
+    st.groups[g].name = v; i.value = st.groups[g].name; saveGroups(st); });
 }
 declare global { interface Window { classGroups: { open: typeof openGroups } } }
 window.classGroups = { open: openGroups };

@@ -19,7 +19,7 @@ import { storage } from "./storage";
 
 const W = window as any, KEY = "sb.council", KEEP = 40, IDEAS = 12, TALK = 60;
 interface Idea { t: string; n: number }
-interface Meet { n: number; at: number; chair: number; clerk: number; topic: string; ideas: Idea[]; multi: boolean; pick: number[]; what: string; until: string; kept: Record<string, number> }
+interface Meet { n: number; at: number; chair: number; clerk: number; topic: string; ideas: Idea[]; multi: boolean; pick: number[]; what: string; until: string; kept: Record<string, number>; /** 결정을 채울 때의 표 (그대로면 고친 글을 두려고) */ sum?: string }
 interface Past { n: number; date: string; topic: string; ideas: Idea[]; what: string; until: string; chair: string; clerk: string; kept?: number }
 interface Save { n: number; box: string[]; now: Meet | null; log: Past[] }
 const STEPS = ["여는 말", "지난 약속", "안건", "의견", "투표", "결정", "정리"], KEPT = ["잘 지켰어요", "조금 지켰어요", "더 노력해요"], UNTIL = ["이번 주까지", "다음 회의까지", "학기 끝까지"];
@@ -32,7 +32,7 @@ const ideas = (v: unknown): Idea[] => arr<Idea>(v).filter(Boolean).map((x) => ({
 function load(): Save {
   let s: Partial<Save> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
   const m = s.now as Meet | null | undefined, log = arr<Past>(s.log).filter((x) => x && x.date).map((x) => ({ n: num(x.n, 1), date: text(x.date, 10), topic: text(x.topic), ideas: ideas(x.ideas), what: text(x.what, 200), until: text(x.until, 20), chair: text(x.chair, 20), clerk: text(x.clerk, 20), ...(x.kept === undefined ? {} : { kept: num(x.kept) }) })).slice(-KEEP);
-  return { n: Math.max(1, num(s.n, 1)), box: arr(s.box).map((x) => text(x)).filter(Boolean).slice(0, 12), log, now: m && typeof m === "object" ? { n: num(m.n, 1), at: Math.min(6, Math.max(0, num(m.at))), chair: num(m.chair), clerk: num(m.clerk), topic: text(m.topic), ideas: ideas(m.ideas), multi: m.multi === true, pick: arr<number>(m.pick).map(Number), what: text(m.what, 200), until: text(m.until, 20) || UNTIL[1], kept: m.kept && typeof m.kept === "object" ? m.kept : {} } : null };
+  return { n: Math.max(1, num(s.n, 1)), box: arr(s.box).map((x) => text(x)).filter(Boolean).slice(0, 12), log, now: m && typeof m === "object" ? { n: num(m.n, 1), at: Math.min(6, Math.max(0, num(m.at))), chair: num(m.chair), clerk: num(m.clerk), topic: text(m.topic), ideas: ideas(m.ideas), multi: m.multi === true, pick: arr<number>(m.pick).map(Number), what: text(m.what, 200), until: text(m.until, 20) || UNTIL[1], kept: m.kept && typeof m.kept === "object" ? m.kept : {}, sum: typeof m.sum === "string" ? m.sum : "" } : null };
 }
 const save = () => storage.setItem(KEY, JSON.stringify(st)), m = () => st.now!, kid = (n: number): Kid | undefined => everyone().find((k) => k.n === n), name = (n: number) => kid(n)?.name ?? "";
 const fresh = (): Meet => ({ n: st.n, at: 0, chair: 0, clerk: 0, topic: "", ideas: [], multi: false, pick: [], what: "", until: UNTIL[1], kept: {} });
@@ -127,7 +127,7 @@ function tally() {
 }
 /** 투표 결과로 정한 의견과 문장을 채움 (직접 고친 뒤에는 건드리지 않음) */
 function settle() {
-  const x = m(); if (solo()) { const yes = x.ideas[0].n >= no() || !total(); x.pick = [0]; x.what = yes ? x.ideas[0].t.trim() : `${x.ideas[0].t.trim()} (하지 않기로 함)`; return; }
+  const x = m(), sum = JSON.stringify([x.ideas, no(), x.multi]); if (x.sum === sum && (x.what.trim() || x.pick.length)) return; x.sum = sum; if (solo()) { const yes = x.ideas[0].n >= no() || !total(); x.pick = [0]; x.what = yes ? x.ideas[0].t.trim() : `${x.ideas[0].t.trim()} (하지 않기로 함)`; return; }
   x.pick = best(); if (x.pick.length > 1 && !x.multi) x.pick = []; phrase();
 }
 const phrase = () => { const x = m(); x.what = x.pick.map((i) => x.ideas[i]?.t.trim()).filter(Boolean).join(", ").slice(0, 120); };
@@ -147,7 +147,7 @@ function to(i: number) {
 /** 그 차례에 바로 쓸 칸에 커서를. 화면 자판이 저절로 뜨지 않게 이미 적힌 칸은 건너뜀 */
 function focus() { const e = ui.querySelector<HTMLElement>(m().at === 2 && !m().topic ? ".cn-topic" : m().at === 3 ? ".cn-new" : '[data-do="next"]:not(:disabled)'); (e ?? ui.querySelector<HTMLElement>(".rc-x"))?.focus({ preventScroll: true }); }
 function finish() {
-  const x = m(), p = past(); for (const o of st.log) if (x.kept[o.n] !== undefined) o.kept = x.kept[o.n]; st.log = [...st.log, p].slice(-KEEP); st.n = x.n + 1; over = p; const show = { ...x }; st.now = null; save(); st.now = show;
+  const x = m(), p = past(); st.box = st.box.filter((t) => t !== x.topic.trim()); for (const o of st.log) if (x.kept[o.n] !== undefined) o.kept = x.kept[o.n]; st.log = [...st.log, p].slice(-KEEP); st.n = x.n + 1; over = p; const show = { ...x }; st.now = null; save(); st.now = show;
   play([[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.4]]); draw(); focus();
 }
 /** 새 의견 칸에 적은 것을 목록으로 */
@@ -162,7 +162,7 @@ function act(b: HTMLElement) {
   if (d.draw) { lots(d.draw as "chair"); return; } if (d.nth) { x.n = Math.max(1, x.n + Number(d.nth)); st.n = x.n; save(); draw(); ui.querySelector<HTMLElement>(`[data-nth="${d.nth}"]`)?.focus(); return; }
   if (d.note) { toBoard(st.log[Number(d.note)]); return; } if (d.dellog) { const k = `log${d.dellog}`; if (was === k) { st.log.splice(Number(d.dellog), 1); save(); } else sure = k; draw(); ui.querySelector<HTMLElement>(`[data-dellog="${d.dellog}"]`)?.focus(); return; }
   if (d.kept) { const [n, v] = d.kept.split(":"); if (x.kept[n] === Number(v)) delete x.kept[n]; else { x.kept[n] = Number(v); play([[[784, 659, 523][Number(v)], 0, 0.14]]); } save(); draw(); ui.querySelector<HTMLElement>(`[data-kept="${d.kept}"]`)?.focus(); return; }
-  if (d.topic) { x.topic = d.topic; st.box = st.box.filter((t) => t !== d.topic); save(); draw(); ui.querySelector<HTMLElement>('[data-do="next"]')?.focus(); return; } if (d.unbox) { st.box.splice(Number(d.unbox), 1); save(); draw(); return; }
+  if (d.topic) { x.topic = d.topic; save(); draw(); ui.querySelector<HTMLElement>('[data-do="next"]')?.focus(); return; } if (d.unbox) { st.box.splice(Number(d.unbox), 1); save(); draw(); return; }
   if (d.delidea) { add(); x.ideas.splice(Number(d.delidea), 1); save(); draw(); ui.querySelector<HTMLElement>(".cn-new")?.focus(); return; }
   if (d.vote) { const i = Number(d.vote.slice(1)), up = d.vote[0] === "+" ? 1 : -1; if (solo()) { if (i) x.kept["-"] = Math.max(0, no() + up); else x.ideas[0].n = Math.max(0, x.ideas[0].n + up); } else x.ideas[i].n = Math.max(0, x.ideas[i].n + up); if (up > 0) play([[600 + i * 70, 0, 0.08]]); save(); tally(); return; }
   if (d.pick) { const i = Number(d.pick); x.pick = x.pick.includes(i) ? x.pick.filter((v) => v !== i) : [...x.pick, i].sort((p, q) => p - q); phrase(); save(); draw(); ui.querySelector<HTMLElement>(`[data-pick="${i}"]`)?.focus(); return; } if (d.until) { x.until = d.until; save(); draw(); ui.querySelector<HTMLElement>(`[data-until="${d.until}"]`)?.focus(); return; }
