@@ -1,12 +1,13 @@
 // ============================================================
 // 3.1.0 첫 화면 위젯 — 오른쪽 칸에 무엇을 어떤 순서로 둘지 사용자가 고름
-//  - 고를 수 있는 위젯: 급식 · 메모 · 타이머 · 학사일정 · 날씨 (기본: 급식 · 메모 · 타이머)
+//  - 고를 수 있는 위젯: 급식 · 메모 · 타이머 · 학사일정 · 날씨 · 당번 · D-day (기본: 급식 · 메모 · 타이머)
 //  - 저장: "sb.widgets" = 켠 위젯 id 를 순서대로 담은 JSON 배열 (빈 배열이면 오른쪽 칸을 숨김)
 //  - 메모 내용: "sb.widget.memo" (storage.ts 에서 popup-note.json 에 따로 저장)
 //  - 타이머 위젯은 기존 타이머(legacy-app.js)를 그대로 쓰고 보여 주기만 함 → 떠 있는 타이머 창과 같은 시간
 //  - 편집 창: #modal-widgets (켜기/끄기 스위치 + 위/아래 순서 버튼)
 // ============================================================
 import { storage } from "./storage";
+import { renderDday, renderDuty } from "./duty";
 import type { WidgetMeal } from "./lunch";
 import type { WeatherSnapshot } from "./weather";
 
@@ -17,7 +18,7 @@ const icons = () => W.lucide?.createIcons();
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export type WidgetId = "lunch" | "memo" | "timer" | "events" | "weather";
+export type WidgetId = "lunch" | "memo" | "timer" | "events" | "weather" | "duty" | "dday";
 interface WidgetInfo { id: WidgetId; name: string; desc: string; icon: string; tone: string }
 export const CATALOG: WidgetInfo[] = [
   { id: "lunch", name: "급식", desc: "오늘(또는 다음 등교일) 급식 메뉴와 알레르기", icon: "utensils", tone: "green" },
@@ -25,6 +26,8 @@ export const CATALOG: WidgetInfo[] = [
   { id: "timer", name: "타이머", desc: "떠 있는 타이머 창과 같은 시간을 여기서도", icon: "timer", tone: "orange" },
   { id: "events", name: "학사일정", desc: "앞으로 2주 동안의 학교 일정", icon: "calendar-days", tone: "rose" },
   { id: "weather", name: "날씨", desc: "지금 기온·하늘·미세먼지와 몇 시간 뒤 예보", icon: "cloud-sun", tone: "sky" },
+  { id: "duty", name: "당번·1인 1역", desc: "수업일마다 다음 학생으로 넘어가는 당번", icon: "clipboard-list", tone: "teal" },
+  { id: "dday", name: "D-day", desc: "방학·현장학습까지 남은 날", icon: "calendar-heart", tone: "plum" },
 ];
 export const DEFAULT_WIDGETS: WidgetId[] = ["lunch", "memo", "timer"];
 const KEY = "sb.widgets", MEMO_KEY = "sb.widget.memo";
@@ -208,6 +211,7 @@ function refresh(force = false) {
   if (isOn("events") && (force || eventsDay !== today)) void renderEvents();
   if (isOn("weather") && force) renderWeather();
   if (isOn("timer")) syncTimer();
+  if (force) { renderDuty(); renderDday(); }
 }
 
 // ---------------------------------------------------------------- 편집 창

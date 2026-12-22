@@ -152,7 +152,10 @@ const openSettingsAt = (id: string) => { call("openSettingsModal"); window.setTi
 // 3.1.1: 모아 보기에선 떠 있는 창이 가려져 열려 있는지 안 보이므로, 누르면 '열기'만 (예전엔 열려 있던 타이머·노트를 닫아 버렸음)
 const openOnly = (elId: string, fn: string) => () => { if ($(elId)?.classList.contains("hidden") ?? true) call(fn); };
 const TOOLS: Tool[] = [
-  { key: "picker", label: "뽑기", icon: "dices", tone: "plum", words: "뽑기 랜덤 학생 번호 이름 발표 순서 추첨", run: () => call("pickRandomNumber") },
+  { key: "picker", label: "뽑기", icon: "dices", tone: "plum", words: "뽑기 랜덤 학생 번호 이름 발표 순서 추첨 중복 없이", run: () => call("pickRandomNumber") },
+  { key: "groups", label: "모둠 짜기", icon: "users", tone: "aubergine", words: "모둠 짜기 조 편성 팀 나누기 섞기", run: () => W.classGroups?.open?.("group") },
+  { key: "seats", label: "자리 바꾸기", icon: "armchair", tone: "aubergine", words: "자리 바꾸기 배치 좌석 짝 책상 섞기", run: () => W.classGroups?.open?.("seat") },
+  { key: "score", label: "점수판", icon: "trophy", tone: "rose", words: "점수판 모둠 점수 개인 점수 칭찬 상점 벌점", run: () => W.score?.toggle?.(true) },
   { key: "timer", label: "타이머", icon: "timer", tone: "orange", words: "타이머 시간 초시계 스톱워치 미리 알림", run: openOnly("floating-timer", "toggleTimerPopup") },
   { key: "noise", label: "소음 측정", icon: "audio-lines", tone: "teal", words: "소음 측정 조용 소리 마이크 시끄러움", run: openOnly("floating-noise-meter", "toggleNoiseMeter") },
   { key: "attention", label: "주목!", icon: "megaphone", tone: "amber", words: "주목 집중 박수 신호 종", run: () => call("playAttentionBell") },
@@ -164,6 +167,8 @@ const TOOLS: Tool[] = [
   { key: "qr", label: "QR 코드", icon: "qr-code", tone: "slate", words: "qr 큐알 코드 링크 주소", run: () => W.qr?.open?.() },
   { key: "weather", label: "날씨", icon: "sun", tone: "sky", words: "날씨 미세먼지 기온 비 눈 지역", run: () => call("openWeather") },
   { key: "calendar", label: "학사일정", icon: "calendar-days", tone: "rose", words: "학사일정 달력 휴일 방학 행사 쉬는 날", run: () => call("openCalendar") },
+  { key: "duty", label: "당번·1인 1역", icon: "clipboard-list", tone: "teal", words: "당번 1인 1역 일인일역 역할 급식 칠판 우유", run: () => W.duty?.open?.() },
+  { key: "dday", label: "D-day", icon: "calendar-heart", tone: "plum", words: "d-day 디데이 남은 날 방학 현장학습 시험", run: () => W.dday?.open?.() },
   { key: "saved", label: "지난 기록", icon: "folder-open", tone: "aubergine", words: "지난 기록 보관 판서 알림장 불러오기 목록", run: () => call("openSavedBoards") },
   { key: "save", label: "지금 보관", icon: "archive", tone: "aubergine", words: "보관 저장 기록 남기기", run: () => call("saveBoard") },
   { key: "focus", label: "집중 모드", icon: "maximize-2", tone: "ink", words: "집중 모드 크게 전체 판서만", run: () => toggleFocus(true) },
@@ -359,6 +364,7 @@ export function initShell() {
   watchRunning("floating-noise-meter", "btn-tool-noise", shown);
   watchRunning("floating-popup-note", "btn-tool-popupnote", shown);
   watchRunning("floating-youtube", "btn-tool-youtube", shown);
+  watchRunning("floating-score", "btn-tool-score", shown);
   watchRunning("modal-lunch", "btn-tool-lunch", (el) => el.classList.contains("active"));
 
 }

@@ -229,13 +229,18 @@
   - 글자 크기 배율 `--sb-fs` (`src/font-scale.ts`, 저장 키 `sb.fontScale`: normal 1 · large 1.15(기본) · xlarge 1.3). `tailwind.config.js` 의 text-xs ~ text-4xl 과 aurora.css·panels.css·skins.css 의 rem 글자 크기(2.5rem 미만)가 곱해 씀. 판서 본문 px 크기·큰 숫자는 그대로
   - 빠른 설정 `.sb-qs-fs` · 환경 설정 `#settings-fontscale` 에서 고름(`[data-fs-set]`). 글자를 키우면 왼쪽 칸 너비 `max(25.5rem, 25.5rem × (배율 − 0.1))`
   - 검사: 기존 브라우저 회귀 검사 전부 + 3.2.0 검사 11개 + 크기 3가지 × 배율 3가지 줄바꿈·넘침 점검 + 실제 앱
-- v3.3.0 (지금): 모양이 다른 새 테마 · 표 쉽게 지우기 · 버그 수정
+- v3.3.0: 모양이 다른 새 테마 · 표 쉽게 지우기 · 버그 수정
   - 테마 모양: `<html data-shape="dock|magnet|sheet|rail">` + `data-tone="light|dark"` (`src/skins.ts` 의 `shape`·`dark`, 모양은 `src/themes.css`). 새 테마 id: `magnet` · `colorpaper` · `rail` · `rail-night`, 강조색 `chalkboard` · `cobalt` · `lake`. 칸마다 `--sk-*` 변수를 다시 정의해 그 안의 글씨·버튼이 따라 바뀜
   - 도구 막대 맞춤(`src/fit.ts`)은 테마의 `--dock-fit`(none·height)을 봄. 옆줄에서는 도구 위치 '아래/위' 가 '왼쪽/오른쪽'
   - 표: `src/table-tools.ts` — 바깥 테두리를 누르면(끌지 않고) 표 전체 선택, 표 바로 아래에서 Backspace 도 선택. 도구 `#table-action-toolbar`
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
+- v3.4.0 (지금): 중복 없이 뽑기 · 모둠과 자리 · 점수판 · 당번 · D-day
+  - 학생 목록은 모두 `getRoster()`(`src/legacy-app.js`) 하나를 씀: 명렬표에 이름이 있으면 이름 있는 번호만, 없으면 1번~인원수. 명렬표가 바뀌면 `sb:roster`, 모둠이 바뀌면 `sb:groups` 이벤트
+  - 뽑기 `smartBoardPicked`(번호→그때 이름) · `smartBoardPickerNoRepeat`
+  - `src/groups.ts` 모둠·자리(`sb.groups` · `sb.seats`), `src/score.ts` 점수판(`sb.scores`, 창 `#floating-score`), `src/duty.ts` 당번(`sb.duty`)·D-day(`sb.dday`), 모양 `src/classroom.css`
+  - 당번은 수업일에만 넘어감(주말·`holidayOn` 제외). 쉬는 날에 정하면 `last` 를 비워 다음 수업일이 첫 차례
 
 ## 개발 PC 준비 (macOS, 한 번만)
 ```bash

@@ -1,4 +1,4 @@
-// 브라우저 회귀 검사 (3.3.0). 개발 서버를 켠 뒤:  npx vite --port 1420  →  node tests/check.cjs [묶음 이름]
+// 브라우저 회귀 검사 (3.4.0). 개발 서버를 켠 뒤:  npx vite --port 1420  →  node tests/check.cjs [묶음 이름]
 // Playwright 와 Chromium 이 설치된 PC 에서 실행. 묶음마다 새 브라우저 문맥을 쓰고 함께 돌림 (1분 안쪽)
 const { chromium } = require('playwright');
 const URL = process.env.SB_URL || 'http://localhost:1420/';
@@ -21,7 +21,7 @@ const alarm = (p) => p.evaluate(() => ({ on: document.getElementById('modal-alar
 groups.start = async (b, ok) => {
   const p = await open(b, { at: MON + '10:50:00' });
   const r = await p.evaluate(() => ({ dock: document.querySelectorAll('.sb-dock-item').length, slots: document.querySelectorAll('.timetable-slot').length, live: document.getElementById('sb-live-title').textContent, now: [...document.querySelector('.sb-now').children].length, w: [...document.querySelectorAll('#sb-widgets [data-widget]')].filter((e) => !e.hidden).map((e) => e.dataset.widget).join(), act: [...document.querySelectorAll('.timetable-slot.bg-brand-500 .slot-name')].map((e) => e.textContent).join(), fs: getComputedStyle(document.documentElement).getPropertyValue('--sb-fs').trim() }));
-  ok('시작: 도구 12 · 시간표 7칸 · 지금 3교시 · 위젯 기본 3개 · 글자 크게', r.dock === 12 && r.slots === 7 && /3교시/.test(r.live) && r.now === 2 && r.w === 'lunch,memo,timer' && r.act === '3교시' && r.fs === '1.15', r);
+  ok('시작: 도구 14 · 시간표 7칸 · 지금 3교시 · 위젯 기본 3개 · 글자 크게', r.dock === 14 && r.slots === 7 && /3교시/.test(r.live) && r.now === 2 && r.w === 'lunch,memo,timer' && r.act === '3교시' && r.fs === '1.15', r);
   const bad = await p.evaluate(() => { const miss = new Set(); document.querySelectorAll('*').forEach((e) => { for (const a of ['onclick', 'onchange', 'oninput']) { const v = e.getAttribute(a); if (!v) continue; const m = v.match(/^\s*(?:window\.)?([A-Za-z_$][\w$]*(?:\.[\w$]+)*)\s*\(/); if (m && typeof m[1].split('.').reduce((o, k) => o?.[k], window) !== 'function' && !/^(document|if|event)/.test(m[1])) miss.add(m[1]); } }); const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return { miss: [...miss], dup: ids.filter((x, i) => ids.indexOf(x) !== i) }; });
   ok('모든 버튼의 기능이 있음, 겹친 id 없음', !bad.miss.length && !bad.dup.length, bad);
   const modals = await p.evaluate(() => [...document.querySelectorAll('.modal')].map((m) => m.id));
@@ -154,6 +154,13 @@ groups.teacher = async (b, ok) => {
   const names = Array(35).fill('').map((_, i) => (i < 28 && i !== 6 ? '학생' + (i + 1) : ''));
   p = await open(b, { seed: { smartBoardStudentNames: names, smartBoardMaxPicker: '25', smartBoardVolume: '0' } });
   r = await p.evaluate(() => { const s = new Set(); for (let i = 0; i < 900; i++) { pickRandomNumber(); s.add(document.getElementById('picker-result-text').innerText.replace(/\s+/g, ' ')); } return [...s]; }); ok('뽑기: 28번까지 모두 나오고 빈 7번은 안 나옴', r.length === 27 && r.some((x) => /학생28/.test(x)) && r.every((x) => /학생/.test(x)), r.length);
+  const pk = () => p.evaluate(() => ({ name: document.getElementById('picker-result-text').innerText.replace(/\\s+/g, ' '), count: document.getElementById('picker-count').textContent, prog: !document.getElementById('picker-progress').hidden, note: !document.getElementById('picker-note').hidden }));
+  await p.evaluate(() => { resetPicked(); closeModal('modal-picker-result'); }); await p.clock.runFor(400); await p.click('#btn-tool-picker'); await p.clock.runFor(700); const seq = [await pk()]; for (let i = 1; i < 27; i++) { await p.click('#picker-next'); seq.push(await pk()); }
+  ok('중복 없이: 27번 뽑으면 27명이 한 번씩, 끝나면 안내', new Set(seq.map((x) => x.name)).size === 27 && seq[0].count === '1 / 27명' && seq[26].count === '27 / 27명' && seq[26].note && !seq[25].note, seq.slice(-2));
+  await p.click('#picker-next'); r = await pk(); ok('다음은 처음부터, 방금 뽑힌 사람이 연달아 나오지 않음', r.count === '1 / 27명' && !r.note && r.name !== seq[26].name, r);
+  await p.click('#picker-next'); await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.click('#btn-tool-picker'); await p.clock.runFor(700); r = await pk(); ok('앱을 다시 켜도 이어서 뽑음', r.count === '3 / 27명', r);
+  await p.click('#picker-reset'); r = await pk(); const nx = await p.evaluate(() => document.getElementById('picker-next').textContent); await p.click('#picker-next'); ok('처음부터 버튼', r.count === '0 / 27명' && nx === '뽑기' && (await pk()).count === '1 / 27명', r);
+  await p.click('#picker-norepeat'); r = await pk(); const rep = await p.evaluate(() => { const s = []; for (let i = 0; i < 60; i++) { pickRandomNumber(); s.push(document.getElementById('picker-result-text').innerText); } return new Set(s).size; }); await p.click('#picker-norepeat'); const back = await pk(); ok('끄면 예전처럼 아무나, 다시 켜면 지금 보이는 사람부터 뺌', !r.prog && rep < 60 && back.prog && back.count === '2 / 27명' || back.count === '1 / 27명', [r, rep, back]);
   await p.evaluate(() => { closeModal('modal-picker-result'); openSettingsModal(); }); await p.clock.runFor(500);
   const grid = () => p.evaluate(() => Array.from({ length: 7 }, (_, i) => document.getElementById('sched-1-' + i).value + ' ' + document.getElementById('time-start-' + i).value + '-' + document.getElementById('time-end-' + i).value));
   const g0 = await grid(); await p.selectOption('#setting-lunch-pos', '3'); const g3 = await grid(); await p.selectOption('#setting-lunch-pos', '5'); await p.selectOption('#setting-lunch-pos', '4'); const g4 = await grid();
@@ -174,6 +181,57 @@ groups.net = async (b, ok) => {
   for (let i = 0; i < 32 && !/흑미밥/.test((await body())[0]); i++) await go(60000); t = await body(); ok('급식도 나옴', /흑미밥/.test(t[0]), t);
   mode = 'down'; for (let i = 0; i < 14; i++) await go(30 * 60000 + 1000); t = await body(); ok('6시간 뒤 다시 받기에 실패해도 보이던 급식은 그대로', /흑미밥/.test(t[0]), t);
   ok('인터넷 묶음 오류 없음', !p.errs.length, p.errs);
+};
+
+// 3.4.0 모둠·자리 · 점수판 · 당번 · D-day
+const KIDS = ['김하늘', '이서준', '박지우', '최민서', '정도윤', '강서연', '', '윤시우', '임지호', '한예은', '오주원', '서하린'];
+const roster = { smartBoardStudentNames: [...KIDS, ...Array(23).fill('')] };
+groups.groups = async (b, ok) => {
+  const p = await open(b, { seed: roster }); const saved = (k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k); const all = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12].join();
+  await p.click('#btn-tool-groups'); await p.clock.runFor(500); await p.click('[data-act="count+"]'); await p.click('[data-act="shuffle"]'); let g = await saved('sb.groups');
+  ok('모둠: 이름 있는 11명이 4모둠에 고르게, 빠짐·겹침 없음', g.groups.length === 4 && g.groups.flatMap((x) => x.m).sort((x, y) => x - y).join() === all && g.groups.every((x) => x.m.length >= 2 && x.m.length <= 3), g);
+  const [x, y] = [g.groups[0].m[0], g.groups[1].m[0]]; await p.click(`.cr-chip[data-n="${x}"]`); await p.click(`.cr-chip[data-n="${y}"]`); g = await saved('sb.groups'); const swapped = g.groups[0].m.includes(y) && g.groups[1].m.includes(x);
+  await p.click(`.cr-chip[data-n="${x}"]`); await p.click('.cr-group[data-g="3"] .cr-here'); g = await saved('sb.groups'); ok('두 사람을 누르면 바뀌고, 다른 모둠으로 옮길 수 있음', swapped && g.groups[3].m.includes(x) && g.groups.flatMap((q) => q.m).length === 11, g);
+  await p.fill('.cr-group[data-g="0"] .cr-gname', '무지개'); await p.keyboard.press('Tab'); await p.click('[data-act="shuffle"]'); g = await saved('sb.groups'); ok('모둠 이름은 다시 섞어도 그대로', g.groups[0].name === '무지개', g);
+  await p.click('#cr-insert'); await p.clock.runFor(800); let h = await p.evaluate(() => boardEditor.getHTML()); const top = await p.evaluate(() => ({ first: document.querySelector('.ProseMirror').firstElementChild.textContent, last: document.querySelector('.ProseMirror').lastElementChild.tagName, bar: getComputedStyle(document.getElementById('table-action-toolbar')).display })); ok('모둠을 판서에 표로 넣음 (위에 빈 줄 없이, 커서는 표 아래)', top.first === '모둠' && top.last === 'P' && top.bar === 'none' && /<table/.test(h) && /무지개/.test(h) && KIDS.filter(Boolean).every((n) => h.includes(n)) && !(await p.evaluate(() => document.getElementById('modal-groups').classList.contains('active'))), h.slice(0, 300));
+  await p.evaluate(() => window.classGroups.open('seat')); await p.clock.runFor(400); await p.click('[data-act="shuffle"]'); let s = await saved('sb.seats'); ok('자리: 6칸 2줄에 11명', s.cols === 6 && s.rows === 2 && s.cells.filter(Boolean).sort((q, w) => q - w).join() === all, s);
+  await p.click('[data-mode="fix"]'); await p.click('.cr-seat[data-i="2"]'); const kid = s.cells[2]; let moved = 0, stay = true; for (let i = 0; i < 6; i++) { const was = (await saved('sb.seats')).cells; await p.click('[data-act="shuffle"]'); s = await saved('sb.seats'); stay &&= s.cells[2] === kid; moved += was.filter((c, k) => c && c === s.cells[k]).length - 1; }
+  ok('고정한 자리는 그대로, 나머지는 매번 다른 자리로', stay && moved === 0, [stay, moved]);
+  await p.click('[data-mode="off"]'); await p.click('.cr-seat[data-i="0"]'); s = await saved('sb.seats'); const off1 = s.cells[0] === -1 && s.cells.filter((c) => c > 0).length === 11; await p.click('.cr-seat[data-i="1"]'); const warn = await p.evaluate(() => document.getElementById('cr-note').textContent); s = await saved('sb.seats');
+  ok('빈자리로 두면 앉은 학생은 다른 자리로, 자리가 모자라면 알려 줌', off1 && s.cells[1] > 0 && /모자라/.test(warn), [s, warn]);
+  for (let i = 0; i < 4; i++) await p.click('[data-act="cols-"]'); s = await saved('sb.seats'); ok('칸을 줄여도 학생이 빠지지 않음', s.cols === 2 && s.cells.length === s.rows * 2 && s.cells.filter((c) => c > 0).sort((q, w) => q - w).join() === all, s);
+  await p.evaluate(() => { closeModal('modal-groups'); openToolSettings(); }); await p.clock.runFor(500); await p.fill('#student-name-6', '새친구'); await p.fill('#student-name-0', ''); await p.evaluate(() => saveToolSettings()); await p.clock.runFor(700);
+  await p.evaluate(() => window.classGroups.open('group')); await p.clock.runFor(400); const t = await p.evaluate(() => document.getElementById('cr-body').innerText); ok('명렬표가 바뀌면 전학 온 학생은 들어가고 간 학생은 빠짐', /새친구/.test(t) && !/김하늘/.test(t), t);
+  ok('모둠 묶음 오류 없음', !p.errs.length, p.errs);
+};
+groups.score = async (b, ok) => {
+  const p = await open(b, { seed: { ...roster, 'sb.groups': { count: 2, groups: [{ name: '해', m: [1, 2, 3] }, { name: '달', m: [4, 5, 6, 8] }] } } });
+  const v = (id) => p.evaluate((id) => document.querySelector(`#score-body [data-id="${id}"] .score-num`)?.textContent, id); const top = () => p.evaluate(() => [...document.querySelectorAll('.score-card.is-top .score-name')].map((e) => e.textContent).join());
+  await p.click('#btn-tool-score'); await p.clock.runFor(300); await p.click('[data-id="0"] .score-add'); await p.click('#floating-score [data-step="5"]'); await p.click('[data-id="1"] .score-add'); await p.click('[data-id="0"] .score-sub'); ok('모둠 점수: 1점·5점 더하기와 빼기, 1등 표시', (await v(0)) === '-4' && (await v(1)) === '5' && (await top()) === '달', [await v(0), await v(1), await top()]);
+  await p.click('#floating-score [data-tab="p"]'); const n = await p.evaluate(() => document.querySelectorAll('.score-card').length); await p.click('[data-id="3"] .score-add'); await p.click('[data-id="8"] .score-add'); await p.click('[data-id="8"] .score-add'); await p.click('#score-sort'); const first = await p.evaluate(() => document.querySelector('.score-name').textContent);
+  ok('개인 점수: 명렬표 11명, 점수순 정렬', n === 11 && (await v(3)) === '5' && (await v(8)) === '10' && first === '윤시우', [n, first]);
+  await p.click('#floating-score [data-tab="g"]'); ok('모둠 칸에 모둠원의 개인 점수 합', /합 5/.test(await p.innerText('[data-id="0"]')) && /합 10/.test(await p.innerText('[data-id="1"]')) && (await v(1)) === '5');
+  await p.click('#score-reset'); const z = await v(1); await p.click('#score-undo'); const u = await v(1); await p.click('#floating-score [data-tab="p"]'); ok('초기화는 보이는 칸만, 되돌리기로 복구', z === '0' && u === '5' && (await v(8)) === '10', [z, u]);
+  await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.click('#btn-tool-score'); await p.clock.runFor(300); ok('다시 켜도 점수 그대로', (await v(8)) === '10' && (await v(3)) === '5');
+  const fit = await p.evaluate(() => { const r = document.getElementById('floating-score').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }); ok('점수판이 화면 안에 다 들어옴', fit);
+  ok('점수 묶음 오류 없음', !p.errs.length, p.errs);
+};
+groups.duty = async (b, ok) => {
+  const neis = (p) => p.route(/open\.neis\.go\.kr/, (rt) => { const svc = new globalThis.URL(rt.request().url()).pathname.split('/').pop(); return rt.fulfill({ json: svc === 'SchoolSchedule' ? { [svc]: [{ head: [{ list_total_count: 2 }, { RESULT: { CODE: 'INFO-000' } }] }, { row: [{ AA_YMD: '20261201', EVENT_NM: '개교기념일', SBTR_DD_SC_NM: '휴업일' }, { AA_YMD: '20261218', EVENT_NM: '학예회', SBTR_DD_SC_NM: '해당없음' }] }] } : { RESULT: { CODE: 'INFO-200' } }, headers: { 'access-control-allow-origin': '*' } }); });
+  const start = async (at) => { const p = await open(b, { at, seed: { ...roster, smartBoardSchool: { officeCode: 'B10', code: '7010057', name: '하루초' } } }); await neis(p); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(3000); await p.waitForTimeout(200); return p; };
+  const day = async (p) => { await p.clock.fastForward(86400000); await p.waitForTimeout(80); await p.clock.runFor(61000); }; const who = (p) => p.evaluate(() => [...document.querySelectorAll('#sb-duty-body li b')].map((e) => e.textContent));
+  let p = await start('2026-11-27T09:10:00'); await p.evaluate(() => window.duty.open()); await p.clock.runFor(300); await p.click('[data-preset^="칠판"]'); await p.click('[data-preset^="우유"]'); await p.click('#modal-duty .sb-win-foot button'); await p.clock.runFor(500);
+  const w = []; w.push(await who(p)); for (let i = 0; i < 5; i++) { await day(p); w.push(await who(p)); } const on = await p.evaluate(() => !document.getElementById('sb-duty-widget').hidden);
+  ok('당번: 정하면 위젯이 켜지고 서로 다른 학생부터', on && w[0].join('/') === '김하늘/이서준, 박지우', w[0]);
+  ok('주말·휴업일은 건너뛰고 수업일마다 다음 학생, 매주 당번은 월요일에', w.map((x) => x[0]).join() === '김하늘,김하늘,김하늘,이서준,이서준,박지우' && w[2][1] === '이서준, 박지우' && w[3][1] === '최민서, 정도윤' && w[5][1] === '최민서, 정도윤', w);
+  await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(12000); ok('같은 날 다시 켜도 넘어가지 않음', (await who(p)).join('/') === w[5].join('/'), await who(p));
+  await p.click('#sb-duty-body li button'); ok('위젯의 화살표로 다음 학생', (await who(p))[0] === '최민서', await who(p));
+  await p.evaluate(() => window.duty.open()); await p.clock.runFor(300); await p.click('.duty-roles summary'); await p.fill('#duty-roles', '창문 닫기\n\n불 끄기'); await p.click('#duty-roles-add'); const l = await p.evaluate(() => [...document.querySelectorAll('.duty-row')].map((e) => e.querySelector('.duty-name').value + ':' + e.querySelector('.duty-who b').textContent)); ok('1인 1역 여러 개를 한꺼번에, 맡은 일이 없는 학생부터', l.length === 4 && l[2] === '창문 닫기:김하늘' && l[3] === '불 끄기:이서준', l);
+  ok('당번 묶음 1 오류 없음', !p.errs.length, p.errs);
+  p = await start('2026-11-28T10:00:00'); await p.evaluate(() => window.duty.open()); await p.clock.runFor(300); await p.click('[data-preset^="칠판"]'); await p.evaluate(() => closeModal('modal-duty')); await day(p); await day(p); const m = await who(p); await day(p); await day(p); const t = await who(p); ok('주말에 정하면 월요일은 정한 학생부터', m[0] === '김하늘' && t[0] === '이서준', [m, t]);
+  await p.evaluate(() => window.dday.open()); await p.waitForTimeout(400); await p.clock.runFor(400); await p.click('#dday-pick button:has-text("학예회")'); await p.fill('#dday-name', '현장학습'); await p.fill('#dday-date', '2026-12-04'); await p.click('#dday-form button'); await p.click('#modal-dday .sb-win-foot button'); await p.clock.runFor(500);
+  const dd = () => p.evaluate(() => document.getElementById('sb-dday-body').innerText.replace(/\s+/g, ' ')); const d0 = await dd(); await day(p); const d1 = await dd(); await day(p); const d2 = await dd(); await day(p); const d3 = await dd(); ok('D-day: 가까운 날이 크게, 날마다 줄고 지나면 다음 일정', /^D-2 현장학습/.test(d0) && /D-16 학예회/.test(d0) && /^D-1 /.test(d1) && /^D-DAY 현장학습/.test(d2) && /^D-13 학예회/.test(d3), [d0, d1, d2, d3]);
+  ok('당번 묶음 2 오류 없음', !p.errs.length, p.errs);
 };
 
 (async () => {

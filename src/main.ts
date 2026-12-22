@@ -19,6 +19,9 @@ import { initSkins, migrateToV3 } from "./skins";
 import { initShell } from "./shell";
 import { initWidgets } from "./widgets";
 import { initFontScale } from "./font-scale";
+import { initGroups } from "./groups";
+import { initScore } from "./score";
+import { initDuty } from "./duty";
 import { initUpdater } from "./updater";
 import { renderVersionModal } from "./version";
 import "./board-editor"; // window.boardEditor (legacy-app.js 와 HTML 버튼이 사용)
@@ -54,6 +57,7 @@ import "./polish.css";
 import "./motion.css";
 import "./aurora.css";
 import "./panels.css";  // 3.1.0 창(모달·떠 있는 도구 창) 모양
+import "./classroom.css"; // 3.4.0 모둠·자리·점수판·당번·D-day
 import "./themes.css"; // 3.3.0 모양까지 다른 테마 (맨 뒤)
 
 // --- 아이콘 ------------------------------------------------------------
@@ -167,6 +171,8 @@ async function boot() {
   // 3.0 새 화면: 수업 상태·빠른 설정·모든 도구 모아 보기·집중 모드·위젯 (문제가 생겨도 나머지 시작은 계속)
   try { initShell(); } catch (e) { console.error("새 화면 준비 실패:", e); }
   try { initWidgets(); } catch (e) { console.error("첫 화면 위젯 준비 실패:", e); }
+  // 3.4.0 모둠·자리, 점수판, 당번·D-day 위젯
+  for (const init of [initGroups, initScore, initDuty]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
   initFloatingPanels();
   initFit();            // Dock 너비 맞춤
   initMotion();         // 열고 닫는 효과·클릭 효과

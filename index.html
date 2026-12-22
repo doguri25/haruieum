@@ -8,8 +8,8 @@
     <!-- Tailwind는 src/tailwind.css + tailwind.config.js 로 빌드에 포함됨 (CDN 제거) -->
     <style>
         :root { --brand-50: #eef2ff; --brand-100: #e0e7ff; --brand-300: #a5b4fc; --brand-400: #818cf8; --brand-500: #6366f1; --brand-600: #4f46e5; --brand-700: #4338ca; --brand-800: #3730a3; }
-        [data-theme="green"] { --brand-50: #ecfdf5; --brand-100: #d1fae5; --brand-300: #6ee7b7; --brand-400: #34d399; --brand-500: #10b981; --brand-600: #059669; --brand-700: #047857; --brand-800: #064e3b; }
-        [data-theme="orange"] { --brand-50: #fff7ed; --brand-100: #ffedd5; --brand-300: #fdba74; --brand-400: #fb923c; --brand-500: #f97316; --brand-600: #ea580c; --brand-700: #c2410c; --brand-800: #7c2d12; }
+        [data-theme="green"] { --brand-50: #ecfdf5; --brand-100: #d1fae5; --brand-300: #6ee7b7; --brand-400: #34d399; --brand-500: #10b981; --brand-600: #047857; --brand-700: #065f46; --brand-800: #064e3b; }
+        [data-theme="orange"] { --brand-50: #fff7ed; --brand-100: #ffedd5; --brand-300: #fdba74; --brand-400: #fb923c; --brand-500: #f97316; --brand-600: #c2410c; --brand-700: #9a3412; --brand-800: #7c2d12; }
         [data-theme="pink"] { --brand-50: #fdf2f8; --brand-100: #fce7f3; --brand-300: #f9a8d4; --brand-400: #f472b6; --brand-500: #ec4899; --brand-600: #db2777; --brand-700: #be185d; --brand-800: #831843; }
         [data-theme="purple"] { --brand-50: #faf5ff; --brand-100: #f3e8ff; --brand-300: #d8b4fe; --brand-400: #c084fc; --brand-500: #a855f7; --brand-600: #9333ea; --brand-700: #7e22ce; --brand-800: #581c87; }
         /* 3.0.1 하루이음 '노을 주황' + '자두' (3.0.0 의 'ubuntu' 값도 같은 색으로) */
@@ -18,7 +18,7 @@
         [data-theme="cobalt"] { --brand-50: #f1f5ff; --brand-100: #e0e8fd; --brand-300: #b1c5f8; --brand-400: #7c9df0; --brand-500: #3f70e3; --brand-600: #2f5fd0; --brand-700: #244ba8; --brand-800: #1b3777; }
         [data-theme="lake"] { --brand-50: #eff9fc; --brand-100: #ddf1f7; --brand-300: #8fd0e4; --brand-400: #3fa8c9; --brand-500: #1286ab; --brand-600: #0b6b8a; --brand-700: #08546d; --brand-800: #06394b; }
         [data-theme="noeul"], [data-theme="ubuntu"] { --brand-50: #fef3ee; --brand-100: #fde4d8; --brand-300: #f8ad8c; --brand-400: #f48a61; --brand-500: #ef6b3f; --brand-600: #c4471f; --brand-700: #9c3517; --brand-800: #7b2f55; }
-        [data-theme="teal"] { --brand-50: #f0fdfa; --brand-100: #ccfbf1; --brand-300: #5eead4; --brand-400: #2dd4bf; --brand-500: #14b8a6; --brand-600: #0d9488; --brand-700: #0f766e; --brand-800: #115e59; }
+        [data-theme="teal"] { --brand-50: #f0fdfa; --brand-100: #ccfbf1; --brand-300: #5eead4; --brand-400: #2dd4bf; --brand-500: #14b8a6; --brand-600: #0f766e; --brand-700: #115e59; --brand-800: #115e59; }
         @keyframes bounce-short { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-20px);} 60% {transform: translateY(-10px);} }
         .animate-bounce-short { animation: bounce-short 1s ease-out 1; }
         @keyframes pop-in { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -285,6 +285,22 @@
                     <label for="sb-memo-text" class="sr-only">메모 내용</label>
                     <textarea id="sb-memo-text" class="sb-memo-text" placeholder="오늘 챙길 일, 준비물, 전할 말… 쓰면 바로 저장돼요" spellcheck="false"></textarea>
                 </section>
+                <section id="sb-duty-widget" data-widget="duty" class="sb-card sb-widget panel-bg" aria-label="당번" hidden>
+                    <div class="sb-w-head">
+                        <span class="sb-w-icon sb-tone-teal" aria-hidden="true"><i data-lucide="clipboard-list" class="w-5 h-5"></i></span>
+                        <h2>오늘의 당번</h2>
+                        <button type="button" class="sb-w-more" onclick="window.duty.open()">정하기</button>
+                    </div>
+                    <div id="sb-duty-body" class="sb-w-body"></div>
+                </section>
+                <section id="sb-dday-widget" data-widget="dday" class="sb-card sb-widget panel-bg" aria-label="D-day" hidden>
+                    <div class="sb-w-head">
+                        <span class="sb-w-icon sb-tone-plum" aria-hidden="true"><i data-lucide="calendar-heart" class="w-5 h-5"></i></span>
+                        <h2>D-day</h2>
+                        <button type="button" class="sb-w-more" onclick="window.dday.open()">정하기</button>
+                    </div>
+                    <div id="sb-dday-body" class="sb-w-body"></div>
+                </section>
                 <section id="sb-timer-widget" data-widget="timer" class="sb-card sb-widget panel-bg" aria-label="타이머" data-state="idle" hidden>
                     <div class="sb-w-head">
                         <span class="sb-w-icon sb-tone-orange" aria-hidden="true"><i data-lucide="timer" class="w-5 h-5"></i></span>
@@ -328,6 +344,8 @@
             <div id="sb-dock-inner" class="sb-dock-inner">
                 <div id="toolbar-tools" class="sb-dock-tools">
                     <button id="btn-tool-picker" type="button" onclick="pickRandomNumber()" class="sb-dock-item"><span class="sb-tile sb-tone-plum"><i data-lucide="dices"></i></span><span class="sb-dock-label">뽑기</span><span class="sb-run" aria-hidden="true"></span></button>
+                    <button id="btn-tool-groups" type="button" onclick="window.classGroups.open()" class="sb-dock-item" title="모둠 짜기 · 자리 바꾸기"><span class="sb-tile sb-tone-aubergine"><i data-lucide="users"></i></span><span class="sb-dock-label">모둠·자리</span><span class="sb-run" aria-hidden="true"></span></button>
+                    <button id="btn-tool-score" type="button" onclick="window.score.toggle()" class="sb-dock-item"><span class="sb-tile sb-tone-rose"><i data-lucide="trophy"></i></span><span class="sb-dock-label">점수판</span><span class="sb-run" aria-hidden="true"></span></button>
                     <button id="btn-tool-timer" type="button" onclick="toggleTimerPopup()" class="sb-dock-item"><span class="sb-tile sb-tone-orange"><i data-lucide="timer"></i></span><span class="sb-dock-label">타이머</span><span class="sb-run" aria-hidden="true"></span></button>
                     <button id="btn-tool-noise" type="button" onclick="toggleNoiseMeter()" class="sb-dock-item"><span class="sb-tile sb-tone-teal"><i data-lucide="audio-lines"></i></span><span class="sb-dock-label">소음 측정</span><span class="sb-run" aria-hidden="true"></span></button>
                     <button id="btn-tool-attention" type="button" onclick="playAttentionBell()" class="sb-dock-item"><span class="sb-tile sb-tone-amber"><i data-lucide="megaphone"></i></span><span class="sb-dock-label">주목!</span><span class="sb-run" aria-hidden="true"></span></button>
@@ -446,6 +464,24 @@
                         <button onclick="resetTimer()" class="sb-w-btn sb-btn-lg">초기화</button>
                         <button id="btn-timer-toggle" onclick="toggleTimer()" class="sb-w-btn sb-w-btn-primary sb-btn-lg" data-state="idle">시작</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- 점수판 (3.4.0, src/score.ts): 모둠 · 개인 -->
+            <div id="floating-score" class="sb-tool sb-tool-score hidden absolute w-[57rem] h-[43rem] flex-col z-[100] overflow-hidden">
+                <div class="sb-win-head">
+                    <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-rose" aria-hidden="true"><i data-lucide="trophy"></i></span>점수판</h3>
+                    <span class="sb-fs-seg" role="group" aria-label="점수 종류"><button type="button" data-tab="g" aria-pressed="true">모둠</button><button type="button" data-tab="p" aria-pressed="false">개인</button></span>
+                    <button type="button" onclick="window.score.toggle(false)" class="sb-win-x" title="닫기" aria-label="점수판 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+                </div>
+                <div id="score-body" class="score-grid"></div>
+                <div class="score-foot">
+                    <span class="score-steps"><span>한 번에</span><span class="sb-fs-seg" role="group" aria-label="점수 단위"><button type="button" data-step="1" aria-pressed="true">1점</button><button type="button" data-step="5" aria-pressed="false">5점</button><button type="button" data-step="10" aria-pressed="false">10점</button></span></span>
+                    <span id="score-gn" class="cr-step" role="group" aria-label="모둠 수"><span>모둠 수</span><button type="button" data-gn="-1" aria-label="모둠 수 줄이기"><i data-lucide="minus"></i></button><b id="score-gn-val">6</b><button type="button" data-gn="1" aria-label="모둠 수 늘리기"><i data-lucide="plus"></i></button></span>
+                    <button type="button" id="score-sort" class="sb-w-btn" hidden>점수순으로</button>
+                    <span class="score-gap"></span>
+                    <button type="button" id="score-undo" class="sb-w-btn" title="방금 한 점수를 되돌리기 (초기화도 되돌려요)">되돌리기</button>
+                    <button type="button" id="score-reset" class="sb-w-btn">초기화</button>
                 </div>
             </div>
 
@@ -1041,6 +1077,8 @@
                         <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🍱 급식</span><input type="checkbox" id="toggle-tool-lunch" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
                         <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">📝 팝업노트</span><input type="checkbox" id="toggle-tool-popupnote" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
                         <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🔳 QR 코드</span><input type="checkbox" id="toggle-tool-qr" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-slate-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
+                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">👥 모둠·자리</span><input type="checkbox" id="toggle-tool-groups" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-slate-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
+                        <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm"><span class="font-bold text-base">🏆 점수판</span><input type="checkbox" id="toggle-tool-score" class="sr-only peer"><div class="w-10 h-5 bg-slate-300 rounded-full peer-checked:bg-slate-600 after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-[1.25rem] transition-all relative"></div></label>
 <label class="flex justify-between items-center cursor-pointer bg-white p-2 rounded-lg border shadow-sm">
                             <span class="font-bold text-base">📋 학습 약속</span>
                             <input type="checkbox" id="toggle-tool-activity" class="sr-only peer">
@@ -1072,10 +1110,20 @@
         <div class="sb-win sb-dialog max-w-md w-full text-center flex flex-col items-center">
             <span class="sb-dialog-ico sb-tone-plum" aria-hidden="true"><i data-lucide="dices"></i></span>
             <h2 class="text-2xl font-bold text-slate-500 mb-6">선택된 사람은</h2>
-            <div id="picker-result-text" class="mb-10 w-full flex flex-col items-center justify-center"></div>
+            <div id="picker-result-text" class="mb-6 w-full flex flex-col items-center justify-center" aria-live="polite"></div>
+            <!-- 3.4.0 중복 없이 뽑기: 뽑힌 사람 수 · 처음부터 · 켜고 끄기 -->
+            <div class="sb-pick">
+                <div id="picker-progress" class="sb-pick-now">
+                    <div class="sb-pick-bar" aria-hidden="true"><div id="picker-bar"></div></div>
+                    <span id="picker-count" class="sb-pick-count"></span>
+                    <button type="button" id="picker-reset" class="sb-w-btn sb-btn-sm" onclick="resetPicked()">처음부터</button>
+                </div>
+                <p id="picker-note" class="sb-pick-note" hidden></p>
+                <div class="sb-pick-opt"><span id="picker-norepeat-label">뽑힌 사람은 빼고 뽑기</span><button type="button" id="picker-norepeat" class="sb-switch" role="switch" aria-checked="true" aria-labelledby="picker-norepeat-label" onclick="togglePickerNoRepeat()"><span></span></button></div>
+            </div>
             <div class="flex gap-4 w-full">
                 <button onclick="closeModal('modal-picker-result')" class="flex-1 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xl font-bold transition">닫기</button>
-                <button onclick="pickRandomNumber()" class="flex-1 py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-xl font-bold transition shadow-md">계속 뽑기</button>
+                <button id="picker-next" onclick="pickRandomNumber()" class="flex-1 py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl text-xl font-bold transition shadow-md">계속 뽑기</button>
             </div>
         </div>
     </div>
@@ -1134,6 +1182,73 @@
     </div>
 
     <!-- 3.1.0 첫 화면 위젯 고르기 (src/widgets.ts) -->
+    <!-- 모둠 짜기 · 자리 바꾸기 (3.4.0, src/groups.ts) -->
+    <div id="modal-groups" class="modal fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="sb-win cr-win" role="dialog" aria-modal="true" aria-labelledby="cr-title">
+            <div class="sb-win-head">
+                <h2 id="cr-title" class="sb-win-title"><span class="sb-win-ico sb-tone-aubergine" aria-hidden="true"><i data-lucide="users"></i></span>모둠·자리</h2>
+                <span class="sb-fs-seg" role="group" aria-label="무엇을 정할까요"><button type="button" data-tab="group" aria-pressed="true">모둠</button><button type="button" data-tab="seat" aria-pressed="false">자리</button></span>
+                <button type="button" onclick="closeModal('modal-groups')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div id="cr-bar" class="cr-bar"></div>
+            <div id="cr-body" class="cr-body"></div>
+            <div class="sb-win-foot">
+                <span id="cr-note" class="cr-note" aria-live="polite"></span>
+                <button type="button" id="cr-insert" class="sb-w-btn" data-act="insert"><i data-lucide="table"></i>판서에 넣기</button>
+                <button type="button" class="sb-w-btn sb-w-btn-primary cr-shuffle" data-act="shuffle"><i data-lucide="shuffle"></i>섞기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 당번 · 1인 1역 (3.4.0, src/duty.ts) -->
+    <div id="modal-duty" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="sb-win duty-win" role="dialog" aria-modal="true" aria-labelledby="duty-title">
+            <div class="sb-win-head">
+                <h2 id="duty-title" class="sb-win-title"><span class="sb-win-ico sb-tone-teal" aria-hidden="true"><i data-lucide="clipboard-list"></i></span>당번 · 1인 1역</h2>
+                <button type="button" onclick="closeModal('modal-duty')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div class="duty-main">
+                <p class="sb-we-help">수업일에 앱을 켜면 다음 번호로 넘어가요. 주말과 휴업일은 건너뛰어요. 첫 화면의 '오늘의 당번' 위젯에 보여요.</p>
+                <ul id="duty-list" class="duty-list"></ul>
+                <div class="duty-add">
+                    <span class="cr-info">추가하기</span>
+                    <button type="button" class="cr-pick" data-preset="급식 당번|2|day">급식 당번<small>매일 2명</small></button>
+                    <button type="button" class="cr-pick" data-preset="칠판 당번|1|day">칠판 당번<small>매일 1명</small></button>
+                    <button type="button" class="cr-pick" data-preset="우유 당번|2|week">우유 당번<small>매주 2명</small></button>
+                    <button type="button" class="cr-pick" data-preset="새 당번|1|day"><i data-lucide="plus"></i>직접 추가</button>
+                </div>
+                <details class="duty-roles">
+                    <summary>1인 1역 한꺼번에 넣기</summary>
+                    <label for="duty-roles">역할을 한 줄에 하나씩 적으면, 아직 맡은 일이 없는 학생부터 한 명씩 맡아요.</label>
+                    <textarea id="duty-roles" rows="5" placeholder="창문 닫기&#10;불 끄기&#10;우유 상자 옮기기"></textarea>
+                    <div class="duty-roles-foot"><select id="duty-roles-every" aria-label="바뀌는 때"><option value="month">매달 바꾸기</option><option value="week">매주 바꾸기</option><option value="none">바꾸지 않기</option></select><button type="button" id="duty-roles-add" class="sb-w-btn sb-w-btn-primary">역할 넣기</button></div>
+                </details>
+            </div>
+            <div class="sb-win-foot"><button type="button" onclick="closeModal('modal-duty')" class="sb-w-btn sb-w-btn-primary">완료</button></div>
+        </div>
+    </div>
+
+    <!-- D-day (3.4.0, src/duty.ts) -->
+    <div id="modal-dday" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="sb-win dday-win" role="dialog" aria-modal="true" aria-labelledby="dday-title">
+            <div class="sb-win-head">
+                <h2 id="dday-title" class="sb-win-title"><span class="sb-win-ico sb-tone-plum" aria-hidden="true"><i data-lucide="calendar-heart"></i></span>D-day</h2>
+                <button type="button" onclick="closeModal('modal-dday')" class="sb-win-x" aria-label="닫기" title="닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+            </div>
+            <div class="duty-main">
+                <ul id="dday-list" class="duty-list"></ul>
+                <form id="dday-form" class="dday-form">
+                    <input type="text" id="dday-name" maxlength="30" placeholder="예: 현장학습" aria-label="이름">
+                    <input type="date" id="dday-date" aria-label="날짜">
+                    <button type="submit" class="sb-w-btn sb-w-btn-primary">추가</button>
+                </form>
+                <h3 class="cr-info">학사일정에서 고르기</h3>
+                <div id="dday-pick" class="duty-add"></div>
+            </div>
+            <div class="sb-win-foot"><button type="button" onclick="closeModal('modal-dday')" class="sb-w-btn sb-w-btn-primary">완료</button></div>
+        </div>
+    </div>
+
     <div id="modal-widgets" class="modal fixed inset-0 z-[70] items-center justify-center bg-black/60 backdrop-blur-sm">
         <div class="sb-win w-[32rem] max-h-[90vh] flex flex-col overflow-hidden animate-pop-in" role="dialog" aria-modal="true" aria-labelledby="sb-we-title">
             <div class="sb-win-head">

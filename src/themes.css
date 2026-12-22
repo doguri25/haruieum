@@ -77,6 +77,8 @@
 [data-shape="magnet"] .sb-widget[data-widget="timer"]::before { background: radial-gradient(circle at 35% 30%, #5a9ade, #235f9e 62%); }
 [data-shape="magnet"] .sb-widget[data-widget="events"]::before { background: radial-gradient(circle at 35% 30%, #67b57c, #2f7a49 62%); }
 [data-shape="magnet"] .sb-widget[data-widget="weather"]::before { background: radial-gradient(circle at 35% 30%, #5d6b67, #2b3632 62%); }
+[data-shape="magnet"] .sb-widget[data-widget="duty"]::before { background: radial-gradient(circle at 35% 30%, #67b57c, #2f7a49 62%); }
+[data-shape="magnet"] .sb-widget[data-widget="dday"]::before { background: radial-gradient(circle at 35% 30%, #5a9ade, #235f9e 62%); }
 [data-shape="magnet"] .sb-w-icon { display: none; }
 [data-shape="magnet"] .sb-widgets-edit { border-style: solid; border-radius: 0.5rem; color: rgb(var(--sk-text-2)); }
 
@@ -107,6 +109,10 @@
 [data-shape="magnet"] .sb-win-head :is(.sb-win-title, .sb-win-check) { color: rgb(var(--mg-chalk)); }
 [data-shape="magnet"] .sb-win-head :is(.sb-win-btn, .sb-win-x, .sb-win-act) { background: rgba(255, 255, 255, 0.12); color: rgb(var(--mg-chalk)); }
 [data-shape="magnet"] .sb-win-head :is(.sb-win-btn, .sb-win-x, .sb-win-act):hover { background: rgba(255, 255, 255, 0.26); }
+[data-shape="magnet"] .sb-win-head .sb-fs-seg { background: rgba(255, 255, 255, 0.12); }
+[data-shape="magnet"] .sb-win-head .sb-fs-seg button { color: rgb(var(--mg-chalk)); }
+[data-shape="magnet"] .sb-win-head .sb-fs-seg button:hover { background: rgba(255, 255, 255, 0.16); }
+[data-shape="magnet"] .sb-win-head .sb-fs-seg button[aria-pressed="true"] { background: rgb(var(--mg-chalk)); color: var(--mg-green); }
 [data-shape="magnet"] .sb-tool-note .sb-win-head :is(.sb-win-title, .sb-win-btn, .sb-win-x) { color: #713f12; }
 
 /* ============================================================ 색종이
@@ -148,6 +154,8 @@
 [data-shape="sheet"] .sb-widget[data-widget="timer"] { --cp: 255 179 161; --sk-line: 235 140 118; }
 [data-shape="sheet"] .sb-widget[data-widget="events"] { --cp: 211 194 250; --sk-line: 178 155 230; }
 [data-shape="sheet"] .sb-widget[data-widget="weather"] { --cp: 165 220 245; --sk-line: 120 186 218; }
+[data-shape="sheet"] .sb-widget[data-widget="duty"] { --cp: 150 226 214; --sk-line: 104 194 179; }
+[data-shape="sheet"] .sb-widget[data-widget="dday"] { --cp: 255 190 218; --sk-line: 235 150 188; }
 [data-shape="sheet"] .sb-w-icon { background: var(--cp-ink); border-radius: 0.3rem; }
 [data-shape="sheet"] .sb-widget :is(.sb-w-btn, .sb-wt-add button, .sb-memo-text, .sb-w-cta) { border: 0; border-radius: 0.3rem; }
 [data-shape="sheet"] .sb-widget .sb-memo-text { background: rgba(255, 255, 255, 0.6); }

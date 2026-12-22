@@ -128,12 +128,12 @@ export async function upcomingEvents(days = 14): Promise<SchoolEvent[] | null> {
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
   // 3.1.1: 이번 달도 저장돼 있지 않으면 받음 (예전엔 다음 달만 받아, 새 달 첫날·학교를 처음 정한 날엔 '일정 없음'이 30분 동안 보였음)
-  const months = [[now.getFullYear(), now.getMonth()], [end.getFullYear(), end.getMonth()]];
-  if (end.getMonth() === now.getMonth()) months.pop();
+  const months: Array<[number, number]> = [];
+  for (let d = new Date(now.getFullYear(), now.getMonth(), 1); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push([d.getFullYear(), d.getMonth()]);
   for (const [y, mo] of months) {
     if (cache().months[monthKey(y, mo)]) continue;
     // 3.3.0: 이번 달을 못 받았으면 '일정 없음'이 아니라 오류로 알림 → 위젯이 1분 뒤 다시 시도. 다음 달만 못 받았으면 있는 것만
-    try { await loadMonth(y, mo); } catch (e) { if (mo === now.getMonth()) throw e; }
+    try { await loadMonth(y, mo); } catch (e) { if (y === now.getFullYear() && mo === now.getMonth()) throw e; }
   }
   const out: SchoolEvent[] = [];
   for (let i = 0; i <= days; i++) out.push(...eventsOn(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)));

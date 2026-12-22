@@ -646,6 +646,7 @@ export function startLegacyApp() {
             if(document.getElementById('reset-all').checked && allChecked) { 
                 storage.removeItem('smartBoardSchool'); 
                 storage.removeItem('smartBoardStudentNames'); 
+                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.duty', 'sb.dday'].forEach(k => storage.removeItem(k));
                 storage.removeItem('smartBoardTimerVisible');
             } 
             alert('선택한 항목이 초기화되었습니다.'); 
@@ -935,7 +936,7 @@ export function startLegacyApp() {
         }
 
         function deleteSavedBoard(id, ev) { ev.stopPropagation(); if(confirm('이 기록을 정말 삭제하시겠습니까?')) { savedBoards = savedBoards.filter(b => b.id !== id); storage.setItem('smartBoardSavedData', JSON.stringify(savedBoards)); renderSavedBoards(); } }
-        function applyToolVisibility() { const t = ['picker', 'timer', 'noise', 'attention', 'lunch', 'youtube', 'tinkerbell', 'iscream', 'popupnote', 'qr', 'activity']; t.forEach(id => { const el = document.getElementById(`btn-tool-${id}`); if(el) el.style.display = (toolVisibility[id] === false) ? 'none' : 'flex'; }); }
+        function applyToolVisibility() { const t = ['picker', 'timer', 'noise', 'attention', 'lunch', 'youtube', 'tinkerbell', 'iscream', 'popupnote', 'qr', 'groups', 'score', 'activity']; t.forEach(id => { const el = document.getElementById(`btn-tool-${id}`); if(el) el.style.display = (toolVisibility[id] === false) ? 'none' : 'flex'; }); }
         
         function updateSubjectFast(idx, el) { 
             const todayStr = new Date().toLocaleDateString();
@@ -1341,7 +1342,7 @@ export function startLegacyApp() {
         function openToolSettings() { 
             const mx = document.getElementById('input-max-picker'); 
             if(mx) mx.value = maxPickerNum; 
-            const tools = ['picker', 'timer', 'noise', 'attention', 'lunch', 'youtube', 'tinkerbell', 'iscream', 'popupnote', 'qr', 'activity']; 
+            const tools = ['picker', 'timer', 'noise', 'attention', 'lunch', 'youtube', 'tinkerbell', 'iscream', 'popupnote', 'qr', 'groups', 'score', 'activity']; 
             tools.forEach(id => { const el = document.getElementById(`toggle-tool-${id}`); if(el) el.checked = toolVisibility[id] !== false; }); 
             renderStudentGrid(); 
             setTempTimetablePos(timetablePos);
@@ -1364,10 +1365,11 @@ export function startLegacyApp() {
 
             for(let i=0; i<35; i++){ const ip = document.getElementById(`student-name-${i}`); if(ip) studentNames[i] = ip.value; } 
             storage.setItem('smartBoardStudentNames', JSON.stringify(studentNames)); 
-            const tools = ['picker', 'timer', 'noise', 'attention', 'lunch', 'youtube', 'tinkerbell', 'iscream', 'popupnote', 'qr', 'activity']; 
+            const tools = ['picker', 'timer', 'noise', 'attention', 'lunch', 'youtube', 'tinkerbell', 'iscream', 'popupnote', 'qr', 'groups', 'score', 'activity']; 
             tools.forEach(id => { const el = document.getElementById(`toggle-tool-${id}`); if(el) toolVisibility[id] = el.checked; }); 
             storage.setItem('smartBoardToolVisibility', JSON.stringify(toolVisibility)); 
             applyToolVisibility(); 
+            rosterChanged();
             closeModal('modal-tool-settings'); 
         }
 
@@ -1375,7 +1377,7 @@ export function startLegacyApp() {
         // 2.8.2: 엑셀에서 붙여넣을 때 빈 칸(전학 간 번호)을 건너뛰지 않음 — 예전엔 뒤 학생 이름이 한 칸씩 당겨졌음.
         // 번호·이름처럼 여러 칸을 복사하면 각 줄의 마지막 칸(이름)을 씀
         function handleStudentPaste(e, idx) { e.preventDefault(); const rows = e.clipboardData.getData('text').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n'); rows.forEach((r, i) => { if (idx + i < 35) { const el = document.getElementById(`student-name-${idx + i}`); if (el) el.value = r.split('\t').pop().trim(); } }); }
-        function clearStudentNames() { if(confirm('입력된 학생 명렬표를 초기화하시겠습니까?')) { studentNames = Array(35).fill(''); storage.setItem('smartBoardStudentNames', JSON.stringify(studentNames)); renderStudentGrid(); } }
+        function clearStudentNames() { if(confirm('입력된 학생 명렬표를 초기화하시겠습니까?')) { studentNames = Array(35).fill(''); storage.setItem('smartBoardStudentNames', JSON.stringify(studentNames)); renderStudentGrid(); rosterChanged(); } }
 
         // 시간을 더하면 진행 막대의 전체 시간도 같이 늘어남 (시작 전이면 남은 시간이 곧 전체 시간)
         function adjustTimerTime(s) { syncTimerRemaining(); timerRemaining += s; if (timerRemaining < 0) timerRemaining = 0; timerTotal = Math.max(timerRemaining, timerTotal + s); if (isTimerRunning) timerEndAt = Date.now() + timerRemaining * 1000; updateTimerDisplay(); }
@@ -1454,12 +1456,57 @@ export function startLegacyApp() {
         function setTimerWarn(min, on) { timerWarn[min] = !!on; storage.setItem('smartBoardTimerWarn', JSON.stringify(timerWarn)); }
         function renderTimerWarnToggles() { [5, 3, 1].forEach(min => { const el = document.getElementById(`timer-warn-${min}`); if (el) el.checked = timerWarn[min] !== false; }); }
         
+        // ---------- 뽑기 ----------
+        // 3.3.0: 명렬표에 이름이 있으면 이름 있는 번호만 (예전엔 인원수 설정만 봐서 26번부터는 절대 안 뽑히고, 전학 간 빈 번호가 나왔음)
+        function pickerPool() {
+            const named = studentNames.map((n, i) => (n && n.trim() ? i + 1 : 0)).filter(Boolean);
+            return named.length ? named : Array.from({ length: Math.max(1, maxPickerNum) }, (_, i) => i + 1);
+        }
+        // 3.4.0 중복 없이 뽑기: 뽑힌 번호를 그때의 이름과 함께 적어 둠 → 명렬표에서 이름이 바뀐 번호는 저절로 다시 뽑힐 수 있음.
+        // 모두 뽑히면 다음 번에 처음부터. 앱을 다시 켜도 이어짐 (키 smartBoardPicked · 끄기 smartBoardPickerNoRepeat)
+        let picked = {}; try { picked = JSON.parse(storage.getItem('smartBoardPicked') || '{}') || {}; } catch(e) {}
+        let pickerNoRepeat = storage.getItem('smartBoardPickerNoRepeat') !== 'false';
+        let pickerCurrent = 0; // 지금 창에 보이는 번호 (0: 없음)
+        const nameOf = n => (studentNames[n - 1] || '').trim();
+        const isPicked = n => picked[n] === nameOf(n);
+        function markPicked(n) { picked[n] = nameOf(n); storage.setItem('smartBoardPicked', JSON.stringify(picked)); }
+        /** 3.4.0: 모둠·자리·점수판·당번이 함께 쓰는 학생 목록 */
+        function getRoster() { return pickerPool().map(n => ({ n, name: nameOf(n) })); }
+        const rosterChanged = () => document.dispatchEvent(new CustomEvent('sb:roster'));
+        function clearPicked() { picked = {}; storage.setItem('smartBoardPicked', '{}'); }
+        function renderPicker() {
+            const pool = pickerPool(), done = pool.filter(isPicked).length, all = done >= pool.length;
+            document.getElementById('picker-norepeat').setAttribute('aria-checked', String(pickerNoRepeat));
+            document.getElementById('picker-progress').hidden = !pickerNoRepeat;
+            document.getElementById('picker-count').textContent = `${done} / ${pool.length}명`;
+            document.getElementById('picker-bar').style.width = `${(done / pool.length) * 100}%`;
+            document.getElementById('picker-reset').disabled = done === 0;
+            const note = document.getElementById('picker-note');
+            note.hidden = !(pickerNoRepeat && all); note.textContent = '모두 한 번씩 뽑혔어요. 다음은 처음부터 다시 뽑아요.';
+            document.getElementById('picker-next').textContent = pickerCurrent ? '계속 뽑기' : '뽑기';
+        }
+        function resetPicked() {
+            clearPicked(); pickerCurrent = 0;
+            document.getElementById('picker-result-text').innerHTML = '<div class="text-3xl font-bold text-slate-600">처음부터 다시 뽑아요</div>';
+            renderPicker();
+        }
+        function togglePickerNoRepeat() {
+            pickerNoRepeat = !pickerNoRepeat; storage.setItem('smartBoardPickerNoRepeat', String(pickerNoRepeat));
+            if (pickerNoRepeat && pickerCurrent) markPicked(pickerCurrent); // 켜면 지금 보이는 사람부터 뺌
+            renderPicker();
+        }
+
         function pickRandomNumber() {
             try {
-                // 3.3.0: 명렬표에 이름이 있으면 이름 있는 번호만 (예전엔 인원수 설정만 봐서 26번부터는 절대 안 뽑히고, 전학 간 빈 번호가 나왔음)
-                const named = studentNames.map((n, i) => (n && n.trim() ? i + 1 : 0)).filter(Boolean);
-                const pool = named.length ? named : Array.from({ length: Math.max(1, maxPickerNum) }, (_, i) => i + 1);
+                let pool = pickerPool();
+                if (pickerNoRepeat) {
+                    const left = pool.filter(n => !isPicked(n));
+                    if (left.length) pool = left;
+                    else { clearPicked(); if (pool.length > 1) pool = pool.filter(n => n !== pickerCurrent); } // 새로 시작할 때 방금 뽑힌 사람이 또 나오지 않게
+                }
                 const res = pool[Math.floor(Math.random() * pool.length)]; 
+                pickerCurrent = res;
+                if (pickerNoRepeat) markPicked(res);
                 const name = studentNames[res-1]; 
                 const el = document.getElementById('picker-result-text');
                 
@@ -1473,6 +1520,7 @@ export function startLegacyApp() {
                     el.innerHTML = `<div class="text-[9rem] font-bold text-purple-600">${res}</div>`;
                 }
                 
+                renderPicker();
                 document.getElementById('modal-picker-result').classList.add('active');
                 
                 // 3.3.0: 수업 종·안내가 나오는 중이면 효과음을 내지 않음 (예전엔 뽑기를 누르면 종과 안내 음성이 끊겼음)
@@ -1881,6 +1929,9 @@ Object.assign(window, {
     resetTimer,
     updateTimerDisplay,
     pickRandomNumber,
+    resetPicked,
+    getRoster,
+    togglePickerNoRepeat,
     toggleBoardMode,
     getBoardMode,
     setBoardMode,

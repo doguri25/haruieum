@@ -344,6 +344,13 @@ class BoardEditor {
     this.editor.chain().focus().insertTable({ rows, cols, withHeaderRow: false }).run();
   }
 
+  /** 앱이 만든 표·글(모둠, 자리 배치)을 맨 아래에 넣고 그 자리로 이동 (3.4.0) */
+  appendHTML(html: string) {
+    const end = this.editor.state.doc.content.size;
+    // 빈 판이면 빈 줄째 바꾸고, 표 아래에 이어 쓸 줄을 하나 둠
+    this.editor.chain().insertContentAt({ from: this.isEmpty() ? 0 : end, to: end }, html + "<p></p>").focus("end").scrollIntoView().run();
+  }
+
   // ---------- 사진 ----------
   private insertDroppedFiles(dropped: File[]) {
     const files = dropped.filter(isImageFile);
