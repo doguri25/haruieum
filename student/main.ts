@@ -1,5 +1,6 @@
 // ============================================================
 // 학생 기기 화면 (3.6.0) — 칠판의 QR 로 들어와 번호·캐릭터를 고르고, 자기 화면에서 크게 보며 직접 달림
+//  - 3.8.0: 같은 방 번호로 OX 퀴즈(ox.ts)와 줄다리기(tug.ts)도 함. 무슨 놀이인지는 칠판이 보낸 신호로 앎(game-proto.ts)
 //  - 달리기 계산은 이 기기에서 함(race-sim). 칠판에는 위치만 보냄 → 인터넷이 느려도 조종이 밀리지 않음
 //  - 출발 시각은 서버 시계로 맞춤. 화면을 껐다 켜거나 새로 고쳐도 지금 시각에 맞춰 이어 달림
 //  - 이름은 묻지도 보내지도 않음. 이 기기에는 고른 캐릭터만 기억함
@@ -9,11 +10,14 @@ import "./student.css";
 import { BANDS, bigText, CHARS, charOf, charURL, putChar } from "../src/race-art";
 import { DashRace, makeCourse, STEP } from "../src/race-sim";
 import * as net from "../src/race-net";
+import { countOf, gameOf, sideOf, type Game } from "../src/game-proto";
+import { showOX, stopOX } from "./ox";
+import { bandOf, pulled, showTug, stopTug } from "./tug";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "../src/race-track";
 
 const app = document.getElementById("app")!, cv = document.getElementById("track") as HTMLCanvasElement, c = cv.getContext("2d")!;
 let code = "", n = "", char = "", view = "", note = "", nums: string[] = [], seats: Record<string, string> = {}, state: net.RoomState | null = null, rank: Record<string, number> | null = null;
-let race: DashRace | null = null, round = -1, sent = 0, sentAs = "", time = 0, w = 0, h = 0, dpr = 1, lane: Lane = { left: 0, width: 0, H: 0, tw: 0, ch: 0 }, bg: HTMLCanvasElement | null = null, stops: Array<() => void> = [], raf = 0;
+let side: 0 | 1 = 0, race: DashRace | null = null, round = -1, sent = 0, sentAs = "", time = 0, w = 0, h = 0, dpr = 1, lane: Lane = { left: 0, width: 0, H: 0, tw: 0, ch: 0 }, bg: HTMLCanvasElement | null = null, stops: Array<() => void> = [], raf = 0;
 
 const band = () => BANDS[(Number(n) - 1 + 90) % BANDS.length];
 const saved = () => { try { return charOf(localStorage.getItem("hr.char") ?? "")?.id; } catch { return undefined; } };
@@ -28,7 +32,7 @@ function askCode(msg = "") {
   const f = app.querySelector("form")!, i = f.querySelector("input")!; f.addEventListener("submit", (e) => { e.preventDefault(); const k = net.cleanCode(i.value); if (k.length < 6) { askCode("여섯 글자를 모두 적어요"); return; } if (location.hash === `#${k}`) void enter(k); else location.hash = k; }); i.focus();
 }
 function trouble() { page("error", `<h1>연결하지 못했어요</h1><p>와이파이가 켜져 있는지 보고 다시 눌러요.</p><button class="main">다시 연결</button>`, "mid"); on(".main", () => void enter(code)); }
-function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; stopRun(); }
+function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; stopRun(); stopOX(true); stopTug(true); }
 
 async function enter(k: string) {
   leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
@@ -45,14 +49,14 @@ async function enter(k: string) {
     net.online((ok) => { if (ok && n) void net.here(code).catch(() => undefined); }),
   );
 }
-function bye() { leave(); page("bye", `<h1>시합이 끝났어요</h1><p>또 달리려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
+function bye() { leave(); page("bye", `<h1>다 끝났어요</h1><p>또 하려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
 
 /** 지금 상태에 맞는 화면으로 */
 function route() {
-  if (!state) return; if (!n) { pickNumber(); return; }
-  if (state.p === "go" && state.b?.[n]) { if (round !== state.r) void startRun(state); return; }
-  if (state.p === "end" && rank?.[n]) { stopRun(); result(); return; }
-  stopRun(); wait();
+  if (!state) return; if (!n) { stopOX(); stopTug(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n];
+  if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug();
+  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; (game === "ox" ? showOX : showTug)(state, { app, code, n, char, band: band() }); return; }
+  if (state.p === "end" && rank?.[n]) result(game); else wait(game);
 }
 
 // ---------------------------------------------------------------- 번호 고르기
@@ -78,16 +82,22 @@ let lock: { release(): Promise<void> } | null = null;
 /** 기다리는 동안 화면이 꺼지지 않게 */
 function awake() { void (navigator as any).wakeLock?.request("screen").then((x: typeof lock) => { lock = x; }).catch(() => undefined); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && n && lock) awake(); });
-function wait() {
-  if (!lock) awake(); const late = state?.p === "go"; document.documentElement.style.setProperty("--band", band());
-  page("wait", `<div class="me"><img src="${charURL(char, band(), "happy")}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${late ? "친구들이 달리고 있어요" : "곧 출발해요"}</h1><p>${late ? "다음 판에 함께 달려요" : "장애물은 피하고 별은 먹어요"}</p></div></div>
+const SOON: Record<Game, [string, string, string, string]> = {
+  race: ["곧 출발해요", "장애물은 피하고 별은 먹어요", "친구들이 달리고 있어요", "다음 판에 함께 달려요"],
+  ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],
+  tug: ["곧 줄을 당겨요", "빠르게 눌러요. ‘영차!’ 때는 두 배로 세요", "친구들이 당기고 있어요", "다음 판에 함께 당겨요"],
+};
+function wait(game = gameOf(state?.seed)) {
+  if (!lock) awake(); const late = state?.p === "go" ? 2 : 0; document.documentElement.style.setProperty("--band", band());
+  page("wait", `<div class="me"><img src="${charURL(char, band(), "happy", 2)}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${SOON[game][late]}</h1><p>${SOON[game][late + 1]}</p></div></div>
     <div class="chars" role="group" aria-label="캐릭터 고르기">${CHARS.map((x) => `<button data-c="${x.id}" aria-label="${x.name}" aria-pressed="${x.id === char}"><img src="${charURL(x.id, band())}" alt="" draggable="false"></button>`).join("")}</div><button class="sub">번호 바꾸기</button>`);
   on("[data-c]", (b) => { char = b.dataset.c!; keepChar(); void net.setChar(code, char).catch(() => undefined); wait(); });
   on(".sub", () => { const old = n; n = ""; view = ""; void net.stand(code, old).catch(() => undefined); route(); });
 }
-function result() {
-  const k = rank![n]; document.documentElement.style.setProperty("--band", band());
-  page("result", `<div class="me"><img src="${charURL(char, band(), k <= 3 ? "happy" : "stand")}" alt=""><div><p class="rank">${k}등</p><h1>${time ? secs(time) : "끝까지 달리느라 애썼어요"}</h1></div></div><p>칠판에서 모두의 순위를 봐요</p>`);
+function result(game: Game) {
+  const k = rank![n], tug = game === "tug", won = tug ? k === 1 : k <= 3; document.documentElement.style.setProperty("--band", band());
+  const [big, line, foot] = tug ? [["이겼어요!", "잘 버텼어요", "비겼어요"][k - 1] ?? "", pulled() ? `내가 당긴 힘 ${pulled()}` : "모두 애썼어요", "칠판을 봐요"] : [`${k}등`, game === "ox" ? `${state!.go}문제 중 ${countOf(state!.b?.[n])}문제를 맞혔어요` : time ? secs(time) : "끝까지 달리느라 애썼어요", "칠판에서 모두의 순위를 봐요"];
+  page("result", `<div class="me"><img src="${charURL(char, tug ? bandOf(side) : band(), won ? "happy" : "stand", 2)}" alt=""><div><p class="rank${tug ? " word" : ""}">${big}</p><h1>${line}</h1></div></div><p>${foot}</p>`);
 }
 
 // ---------------------------------------------------------------- 달리기

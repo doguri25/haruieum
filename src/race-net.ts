@@ -1,5 +1,5 @@
 // ============================================================
-// 달리기 시합 통신 (3.6.0) — 칠판(방 주인)과 학생 기기가 Firebase Realtime Database 의 방 하나로 이어짐
+// 게임 통신 (3.6.0) — 칠판(방 주인)과 학생 기기가 Firebase Realtime Database 의 방 하나로 이어짐. 칸마다 담는 뜻은 game-proto.ts
 //  rooms/{방 번호} { host, at, nums:{번호:true}, s:{r 판, p wait|go|end, seed, go 출발 시각, b:{번호:빠르기}}, rank:{번호:등수},
 //                    seat:{번호:uid}, p:{uid:{n,c}}, on:{uid:true}, run:{uid:{r,x,w,k,t}} }
 //  - 이름은 보내지 않음 (번호와 캐릭터만. 이름은 칠판이 명렬표에서 찾아 칠판에만 보여 줌)
@@ -40,10 +40,10 @@ export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z2-9]/g, ""
 const room = (code: string): DatabaseReference => ref(db, `rooms/${code}`);
 
 // ---------------------------------------------------------------- 칠판
-export async function openRoom(nums: number[]): Promise<string> {
+export async function openRoom(nums: number[], seed?: number): Promise<string> {
   await within(connect());
   const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => ABC[v % ABC.length]).join("");
-  await within(set(room(code), { host: uid, at: now() - 2000, nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait" } })); return code;
+  await within(set(room(code), { host: uid, at: now() - 2000, nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait", ...(seed === undefined ? {} : { seed }) } })); return code;
 }
 export const watchRoom = (code: string, cb: (r: Room | null) => void) => onValue(room(code), (s) => cb(s.val()), () => cb(null));
 export const setState = (code: string, s: RoomState, rank: Record<string, number> | null = null) => within(update(room(code), { s, rank }), 6000);

@@ -1,0 +1,60 @@
+// OX 퀴즈·줄다리기를 학생 기기와 함께 해 보는 검사 (3.8.0). 개발 서버와 Firebase 에뮬레이터를 켠 뒤:  node tests/games.cjs   (두 놀이를 함께 돌려 40초쯤)
+// 하나만: node tests/games.cjs ox · 진짜 Firebase 로: node tests/games.cjs live [ox|tug] · 화면 그림 남기기: SHOTS=폴더
+const args = process.argv.slice(2), LIVE = args.includes('live'), EMU = LIVE ? '0' : '1', only = args.find((a) => a !== 'live'), SHOTS = process.env.SHOTS;
+const { chromium, devices } = require('playwright'), U = process.env.SB_URL || 'http://localhost:1420/';
+let fails = 0; const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms;) { if (await f().catch(() => false)) return true; await wait(80); } return false; };
+const NAMES = JSON.stringify(['가학생', '나학생', '다학생', '라학생', '마학생', ...Array(30).fill('')]);
+
+async function world(b, game) {
+  const errs = [], hosts = new Set(), sent = [], pages = [];
+  const mk = async (o) => { const x = await b.newContext({ locale: 'ko-KR', ...o }); await x.addInitScript(([e, n]) => { localStorage.setItem('sb.emu', e); localStorage.setItem('smartBoardStudentNames', n); if (e === '0') for (const k of Object.keys(localStorage)) if (k.startsWith('firebase:host:')) localStorage.removeItem(k); }, [EMU, NAMES]); const p = await x.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => errs.push(String(e))); p.on('request', (r) => hosts.add(new URL(r.url()).hostname)); p.on('websocket', (w) => { hosts.add(new URL(w.url()).hostname); w.on('framesent', (f) => sent.push(String(f.payload))); }); pages.push(p); return p; };
+  const B = await mk({ viewport: { width: 1280, height: 720 } }), peek = () => B.evaluate((g) => window[g].peek(), game), shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${game}-${n}.png` }); };
+  await B.goto(U); await B.waitForTimeout(1200); await B.evaluate((g) => window[g].open(), game); const log = [], ok = (n, c, x) => { if (!c) fails++; log.push(`${c ? 'PASS' : 'FAIL'}  ${n}${c ? '' : '  ' + JSON.stringify(x)}`); };
+  const join = async (o, n) => { const p = await mk(o); await p.goto(`${U}student/#${(await peek()).code}`); await p.click(`[data-n="${n}"]`); await p.waitForSelector('.chars'); return p; };
+  const end = async () => { ok(`${game}: 이름은 인터넷으로 보내지 않음`, sent.length > 5 && !sent.some((x) => /학생/.test(x)), sent.length); ok(`${game}: 엉뚱한 곳에 접속하지 않음`, [...hosts].every((x) => ['localhost', '127.0.0.1', '', ...(LIVE ? ['identitytoolkit.googleapis.com', 'securetoken.googleapis.com'] : [])].includes(x) || (LIVE && /\.firebasedatabase\.app$/.test(x))), [...hosts]); ok(`${game}: 오류 없음`, !errs.length, errs); };
+  return { B, mk, peek, shot, ok, join, end, sent, log, text: (p) => p.innerText('#app').then((t) => t.replace(/\s+/g, ' ')), close: async () => { await B.evaluate((g) => { window[g].close(); }, game).catch(() => 0); await wait(600); for (const p of pages) await p.context().close().catch(() => 0); } };
+}
+const PHONE = { ...devices['Pixel 7'] }, TAB = { viewport: { width: 1180, height: 820 }, hasTouch: true }, LAND = { viewport: { width: 740, height: 340 }, hasTouch: true };
+const run = {};
+
+run.ox = async (w) => {
+  const { B, peek, ok, text, shot } = w, set = { mode: 'phone', out: true, mix: false, sec: 0, cur: 'a', sets: [{ id: 'a', name: '검사', q: [{ t: '첫째 문제는 맞다', a: 0, w: '' }, { t: '둘째 문제는 틀리다', a: 1, w: '풀이가 있어요' }, { t: '셋째 문제', a: 0, w: '' }, { t: '넷째 문제', a: 1, w: '' }, { t: '답이 없는 문제', a: null, w: '' }] }] };
+  await B.evaluate((s) => { window.ox.close(); localStorage.setItem('sb.ox', JSON.stringify(s)); }, set); await B.reload(); await B.waitForTimeout(1200); await B.evaluate(() => window.ox.open()); ok('ox: 답을 고른 네 문제만 냄', (await B.innerText('.rc-go small')) === '4문제', await B.innerText('.rc-go'));
+  await B.click('[data-do="go"]'); await B.waitForSelector('.rc-lobby'); const [P, Q, R] = await Promise.all([w.join(PHONE, 1), w.join(TAB, 2), w.join(LAND, 3)]); await until(async () => (await peek()).joined.length === 3);
+  ok('ox: 대기실에서 학생 화면이 OX 안내', /곧 퀴즈를 시작해요/.test(await text(P)), await text(P)); await shot(P, 'wait');
+  const pick = (p, a) => p.dispatchEvent(`[data-a="${a}"]`, 'pointerdown'), man = async (n) => (await peek()).men.find((m) => m.n === n), show = async () => { await until(async () => (await peek()).settled); await B.click('[data-do="show"]'); };
+  await B.click('[data-do="netgo"]'); await Promise.all([P, Q, R].map((p) => p.waitForSelector('.ox'))); await pick(P, 1); await until(async () => (await man(1)).pick === 1); await shot(P, 'pick'); await shot(R, 'land'); await shot(B, 'ask');
+  ok('ox: 마감 전에는 고른 답이 칠판 글에 보이지 않음', /1 \/ 3명 골랐어요/.test(await B.innerText('.ox-count')) && !(await B.locator('.ox-say').innerText()), await B.innerText('.ox-top')); await pick(P, 0); await P.reload(); await P.waitForSelector('[data-a="0"][aria-pressed="true"]'); ok('ox: 바꿀 수 있고, 새로 고쳐도 고른 것이 남음', await until(async () => (await man(1)).pick === 0));
+  await pick(Q, 0); await pick(R, 1); ok('ox: 모두 고르면 저절로 마감', await until(async () => (await peek()).phase === 'shut')); await R.waitForSelector('.ox.shut'); ok('ox: 마감 뒤에는 누를 수 없음', await R.locator('[data-a="0"]').isDisabled()); await wait(1600); await shot(B, 'shut'); await show(); await wait(800); await shot(B, 'show');
+  ok('ox: 틀린 학생만 탈락', JSON.stringify((await peek()).men.map((m) => [m.n, m.out, m.right])) === '[[1,false,1],[2,false,1],[3,true,0]]', (await peek()).men); ok('ox: 학생 화면에 맞음·틀림', (await until(async () => /맞았어요/.test(await text(P)))) && /아쉬워요.*응원석/.test(await text(R)), [await text(P), await text(R)]); await shot(P, 'good'); await shot(R, 'bad');
+  const S = await w.mk(PHONE); await S.goto(`${U}student/#${(await peek()).code}`); await S.click('[data-n="4"]'); await S.waitForSelector('.chars'); ok('ox: 늦게 온 학생은 다음 문제부터', /다음 문제부터/.test(await text(S)), await text(S));
+  await until(async () => (await peek()).joined.length === 4); await B.click('[data-do="next"]'); await S.waitForSelector('.ox'); await Promise.all([pick(P, 0), pick(Q, 0), pick(R, 1), pick(S, 0)]); await until(async () => (await peek()).phase === 'shut'); await show(); let k = await peek(); ok('ox: 남은 학생이 모두 틀리면 아무도 떨어지지 않음', k.saved && k.men.filter((m) => m.out).map((m) => m.n).join() === '3', k.men); await wait(500); await shot(B, 'saved');
+  await B.click('[data-do="revive"]'); await wait(500); await Promise.all([pick(P, 1), pick(Q, 0), pick(R, 0)]); await S.context().setOffline(true); await S.context().close(); await B.click('[data-do="shut"]'); await show(); k = await peek(); ok('ox: 패자부활전은 맞힌 응원석만 돌아오고, 살아 있던 학생은 떨어지지 않음', k.came === 1 && k.men.every((m) => !m.out), k.men); ok('ox: 돌아온 학생 화면', await until(async () => /돌아왔어요/.test(await text(R))), await text(R));
+  await B.click('[data-do="next"]'); await wait(400); await Promise.all([pick(P, 1), pick(Q, 1), pick(R, 0)]); await until(async () => (await peek()).phase === 'shut', 12000) || await B.click('[data-do="shut"]'); await show(); await B.click('[data-do="result"]'); await wait(1600); k = await peek(); await shot(B, 'result'); await shot(P, 'end');
+  ok('ox: 끝까지 살아남은 차례, 같으면 맞힌 개수', JSON.stringify(k.places) === '[[2,1],[1,2],[3,3],[4,4]]', [k.places, k.men]); ok('ox: 학생 화면에 등수와 맞힌 개수', await until(async () => /2등.*4문제 중 2문제/.test(await text(P))), await text(P));
+  await B.click('[data-do="gift-all"]'); ok('ox: 맞힌 개수만큼 개인 점수에', await B.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('sb.scores')).p)) === '{"1":2,"2":3,"3":2}', await B.evaluate(() => localStorage.getItem('sb.scores')));
+  ok('ox: 문제와 풀이는 인터넷으로 보내지 않음', !w.sent.some((x) => /문제|풀이|검사/.test(x))); await B.click('[data-do="again"]'); ok('ox: 한 번 더 하면 학생은 그대로 대기실에', (await until(async () => /곧 퀴즈를/.test(await text(P)))) && (await peek()).phase === 'lobby');
+  await B.keyboard.press('Escape'); ok('ox: 대기실을 닫으면 학생 화면도 끝', await until(async () => /다 끝났어요/.test(await text(P))), await text(P));
+};
+
+run.tug = async (w) => {
+  const { B, peek, ok, text, shot } = w; await shot(B, 'setup'); await B.click('[data-mode="phone"]'); await B.click('[data-do="go"]'); await B.waitForSelector('.rc-lobby'); const P = await w.join(PHONE, 1); await until(async () => (await peek()).joined.length === 1); ok('tug: 혼자서는 시작할 수 없음', await B.locator('[data-do="netgo"]').isDisabled());
+  const [Q, R] = await Promise.all([w.join(TAB, 2), w.join(LAND, 3)]); await until(async () => (await peek()).joined.length === 3); await B.click('[data-do="netgo"]'); await B.click('[data-split="odd"]'); let k = await peek(); ok('tug: 홀수·짝수로 나눔', k.men.map((m) => m.side).join() === '0,1,0', k.men); await B.click('[data-move="3"]'); k = await peek(); ok('tug: 누르면 다른 편으로', k.men.map((m) => m.side).join() === '0,1,1', k.men);
+  const S = await w.join(PHONE, 4); ok('tug: 편을 나누는 중에 온 학생은 적은 편으로', await until(async () => (await peek()).men.map((m) => m.side).join() === '0,1,1,0'), (await peek()).men); await shot(B, 'teams'); await S.context().close(); await until(async () => (await B.locator('.tg-side .is-gone').count()) === 1);
+  await B.click('[data-do="start"]'); await P.waitForSelector('.tug.is-0'); await Q.waitForSelector('.tug.is-1'); await shot(P, 'ready'); await P.dispatchEvent('.tug', 'pointerdown'); ok('tug: 출발 전에 누른 것은 세지 않음', (await peek()).pull === 0);
+  const drum = (p, ms) => p.evaluate((ms) => { clearInterval(window.__d); if (ms) window.__d = setInterval(() => document.querySelector('.tug')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), ms); }, ms);
+  await until(async () => (await peek()).t > 0, 6000); await drum(P, 300); await drum(Q, 300); await until(async () => (await peek()).t > 1.6); k = await peek(); ok('tug: 한 사람당 힘으로 겨룸 (혼자인 청군이 두 명인 백군보다 앞섬)', k.pull < -0.05 && k.men[0].sum > 3, k);
+  await until(async () => (await peek()).t > 2.9); await Promise.all([shot(P, 'gold'), shot(B, 'pull'), shot(Q, 'tab'), shot(R, 'land')]); await P.reload(); await P.waitForSelector('.tug'); const f0 = (await peek()).men[0].sum; await drum(P, 300); await wait(900); k = await peek(); ok('tug: 새로 고쳐도 당긴 힘에서 이어서', k.men[0].sum > f0 && k.men[0].sum - f0 < 12, [f0, k.men]); await drum(P, 0);
+  await drum(R, 40); await wait(400); const lim = (await peek()).men[2].sum; await wait(1000); const lim2 = (await peek()).men[2].sum; ok('tug: 아무리 빨라도 1초에 14번(영차 때 28)까지', lim2 > lim && lim2 - lim <= 36, [lim, lim2]); await drum(Q, 60);
+  ok('tug: 백군이 이김', (await until(async () => (await peek()).phase === 'round', 20000)) && (await peek()).winner === 1, await peek()); await wait(700); await shot(B, 'won'); ok('tug: 학생 화면에 이김·짐', (await until(async () => /이겼어요/.test(await text(Q)))) && /잘 버텼어요/.test(await text(P)), [await text(Q), await text(P)]);
+  await B.click('[data-do="again"]'); await P.waitForSelector('.tug'); await drum(P, 0); await until(async () => (await peek()).t > 0, 6000); await drum(Q, 70); await drum(R, 70); ok('tug: 두 판을 먼저 이기면 결과로', (await until(async () => (await peek()).wins[1] === 2, 25000)), await peek()); await B.click('[data-do="result"]'); await wait(1500); await shot(B, 'result'); await B.click('[data-do="gift"]'); ok('tug: 이긴 편에게 1점씩', (await B.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('sb.scores')).p))) === '{"2":1,"3":1}');
+  await B.click('[data-do="reteam"]'); ok('tug: 편 다시 나누기', (await peek()).phase === 'teams'); await B.click('[data-do="lobby"]'); ok('tug: 대기실로 돌아가면 학생도 기다림', await until(async () => /곧 줄을 당겨요/.test(await text(P))), await text(P));
+};
+
+(async () => {
+  // 놀이마다 브라우저를 따로 띄워 함께 돌림. 도중에 멈춰도 방을 닫음
+  await Promise.all(Object.keys(run).filter((k) => !only || k === only).map(async (k) => {
+    const t = Date.now(), b = await chromium.launch(); let w; try { w = await world(b, k); await run[k](w); await w.end(); } catch (e) { fails++; w?.log.push(`FAIL  ${k} 예외  ${String(e.stack || e).replace(/\x1b\[\d+m/g, '').slice(0, 900)}`); }
+    await w?.close(); await b.close(); console.log(`── ${k} (${Math.round((Date.now() - t) / 1000)}초)\n${w?.log.join('\n')}`);
+  })); console.log(fails ? `\n실패 ${fails}개` : '\n모두 통과'); process.exit(fails ? 1 : 0);
+})();

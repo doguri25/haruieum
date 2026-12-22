@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["student/**", "src/race-*.ts", "package-lock.json", ".github/workflows/student-page.yml"]
+    paths: ["student/**", "src/race-*.ts", "src/game-proto.ts", "src/tug-*.ts", "package-lock.json", ".github/workflows/student-page.yml"]
 
 permissions:
   contents: read

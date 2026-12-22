@@ -4,21 +4,20 @@
 //  - 학생 기기로(phone, 3.6.0): 학생이 QR 로 들어와 자기 화면에서 조종하고, 칠판에는 모두가 함께 달리는 모습이 보임 (통신 race-net.ts, 학생 화면 student/)
 //  - 모두 아래에서 위로 곧게 달리는 종스크롤
 //  - 규칙은 race-sim.ts, 그림은 race-art.ts. 점수는 점수판의 '개인', 이름은 명렬표
-//  - 저장: "sb.race" { mode, per, power, c:{번호:캐릭터}, off:[쉬는 번호], room:열어 둔 방 }. 순위는 저장하지 않음
+//  - QR 대기실은 game-room.ts (OX 퀴즈·줄다리기와 함께 씀)
+//  - 저장: "sb.race" { mode, per, power, c:{번호:캐릭터}, off:[쉬는 번호] }. 순위는 저장하지 않음
 // ============================================================
-import { esc, icons, nameOf, roster } from "./groups";
-import { BANDS, bigText, CHARS, charOf, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, putChar, putItem, star, tallLabel } from "./race-art";
-import { qrSvg } from "./qr";
-import { joinPage, netReady } from "./race-config";
-import type { Room } from "./race-net";
+import { everyone as kids, GameRoom, type Kid, plain, quitButton } from "./game-room";
+import { esc, icons } from "./groups";
+import { BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, putChar, putItem, star, tallLabel } from "./race-art";
+import { netReady } from "./race-config";
 import { AutoRace, boosts, COURSE, DashRace, type Item, HURDLES, makeCourse, STEP } from "./race-sim";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "./race-track";
-import { personScore } from "./score";
 import { storage } from "./storage";
 
 const W = window as any, KEY = "sb.race";
-interface Save { mode: "auto" | "dash" | "phone"; per: number; power: boolean; c: Record<string, string>; off: number[]; room: string }
-interface Runner { n: number; name: string; char: string; band: string; score: number; boost: number; uid?: string }
+interface Save { mode: "auto" | "dash" | "phone"; per: number; power: boolean; c: Record<string, string>; off: number[] }
+interface Runner extends Kid { boost: number }
 interface Rank { r: Runner; time: number }
 /** 여럿이 함께 달리는 화면에 그릴 한 사람 (x 는 0~1) */
 interface Seen { x: number; stun: number; hop: number; time: number; dash?: boolean; side?: number; gone?: boolean }
@@ -31,15 +30,15 @@ let auto: AutoRace | null = null, dash: DashRace | null = null, count = 0, doneA
 
 function load(): Save {
   let s: Partial<Save> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
-  return { mode: s.mode === "dash" || (s.mode === "phone" && netReady()) ? s.mode : "auto", per: Math.min(4, Math.max(1, Number(s.per) || 4)), power: s.power !== false, c: s.c && typeof s.c === "object" ? s.c : {}, off: Array.isArray(s.off) ? s.off.filter(Number.isFinite) : [], room: typeof s.room === "string" ? s.room : "" };
+  return { mode: s.mode === "dash" || (s.mode === "phone" && netReady()) ? s.mode : "auto", per: Math.min(4, Math.max(1, Number(s.per) || 4)), power: s.power !== false, c: s.c && typeof s.c === "object" ? s.c : {}, off: Array.isArray(s.off) ? s.off.filter(Number.isFinite) : [] };
 }
 const save = () => storage.setItem(KEY, JSON.stringify(st));
 const play = (notes: Array<[number, number, number, string?]>) => W.playJingle?.(notes);
 const secs = (t: number) => `${t.toFixed(2)}초`;
-const charFor = (n: number) => charOf(st.c[n])?.id ?? CHARS[(n - 1 + CHARS.length * 9) % CHARS.length].id;
 
-function everyone(): Runner[] { return roster().map((k) => ({ n: k.n, name: nameOf(k, k.n), char: charFor(k.n), band: BANDS[(k.n - 1 + 90) % BANDS.length], score: personScore(k.n), boost: 1 })); }
-function running(): Runner[] { const a = everyone().filter((r) => !st.off.includes(r.n)), b = boosts(a.map((r) => r.score), st.power); a.forEach((r, i) => { r.boost = b[i]; }); return a; }
+const everyone = (): Runner[] => kids(st.c).map((k) => ({ ...k, boost: 1 }));
+const boosted = (a: Kid[]): Runner[] => { const b = boosts(a.map((r) => r.score), st.power); return a.map((r, i) => ({ ...r, boost: b[i] })); };
+const running = () => boosted(everyone().filter((r) => !st.off.includes(r.n)));
 function split(a: Runner[]): Runner[][] { const k = Math.ceil(a.length / st.per), out: Runner[][] = []; let i = 0; for (let g = 0; g < k; g++) { const m = Math.ceil((a.length - i) / (k - g)); out.push(a.slice(i, i + m)); i += m; } return out; }
 
 // ---------------------------------------------------------------- 준비 화면
@@ -69,12 +68,11 @@ function setup() {
 
 // ---------------------------------------------------------------- 시작
 function start() {
-  if (st.mode === "phone") { void openLobby(); return; }
+  if (st.mode === "phone") { void room.open(); return; }
   runners = running(); records = new Map(); heat = 0;
   if (st.mode === "auto") { auto = new AutoRace(runners.map((r) => r.boost)); begin("auto"); ui.innerHTML = quitButton(); icons(); }
   else { heats = split(runners); ready(); }
 }
-const quitButton = () => `<button type="button" class="rc-quit" data-do="setup"><i data-lucide="undo-2"></i>그만하기</button>`;
 function begin(p: Phase) { phase = p; el.dataset.phase = p; count = 3.2; acc = 0; doneAt = 0; bg = null; }
 
 function pads(live: boolean) {
@@ -116,63 +114,29 @@ function toBoard() {
 }
 
 // ---------------------------------------------------------------- 학생 기기로 (3.6.0)
-let net: typeof import("./race-net") | null = null, code = "", room: Room | null = null, unwatch: (() => void) | null = null, ticket = 0, kicking = "", goAt = 0, course: Item[] = [];
+let room: GameRoom, goAt = 0, course: Item[] = [];
 let doneCount = 0, seen: Seen[] = [], got: Array<{ x: number; k: number; w: number; at: number; lost: number }> = [];
-const plain = (title: string, text: string, row = "") => { ui.innerHTML = `${backButton()}<div class="rc-card"><h2>${title}</h2><p>${text}</p>${row ? `<div class="rc-row">${row}</div>` : ""}</div>`; icons(); };
-const backButton = () => quitButton().replace("그만하기", "돌아가기");
-
-async function openLobby() {
-  const mine = ++ticket; phase = "lobby"; el.dataset.phase = phase; bg = null; room = null; kicking = ""; resize(); plain("방을 만들고 있어요", "잠깐만 기다려요.");
-  try {
-    net = await import("./race-net"); await net.within(net.connect()); if (st.room) void net.closeRoom(st.room).catch(() => undefined); // 지난번에 앱이 갑자기 꺼져 남은 방
-    const k = await net.openRoom(everyone().filter((r) => !st.off.includes(r.n)).map((r) => r.n)); if (mine !== ticket) { void net.closeRoom(k); return; }
-    code = k; st.room = k; save(); unwatch = net.watchRoom(k, (r) => { room = r; if (!r) lost(); else if (phase === "lobby") lobby(); else if (phase === "net") absorb(); });
-  } catch (e) { console.warn("달리기 방", e); if (mine === ticket) plain("연결하지 못했어요", "칠판 PC의 인터넷을 확인하고 다시 눌러요. 다른 사이트는 열리는데 계속 안 되면 학교 인터넷에서 Firebase 가 막혀 있을 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">다시 연결</button>`); }
-}
-function lost() { if (phase !== "lobby" && phase !== "net") return; dropRoom(); phase = "lobby"; el.dataset.phase = phase; plain("방이 닫혔어요", "QR을 다시 띄우면 학생들이 새로 들어올 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">QR 다시 띄우기</button>`); }
-function dropRoom() { ticket++; unwatch?.(); unwatch = null; if (code) { void net?.closeRoom(code).catch(() => undefined); code = ""; st.room = ""; save(); } room = null; }
-/** 방에 들어온 학생들 (번호 차례) */
-function joined(): Runner[] {
-  const seat = room?.seat ?? {}, who = new Map(everyone().map((r) => [r.n, r]));
-  const a = Object.keys(seat).flatMap((n) => { const uid = seat[n], p = room?.p?.[uid], r = who.get(Number(n)); return p && r ? [{ ...r, uid, char: charOf(p.c)?.id ?? r.char }] : []; }).sort((x, y) => x.n - y.n), b = boosts(a.map((r) => r.score), st.power);
-  a.forEach((r, i) => { r.boost = b[i]; }); return a;
-}
-const isOn = (r: Runner) => room?.on?.[r.uid!] === true;
-function lobby() {
-  phase = "lobby"; el.dataset.phase = phase; const a = joined(), page = joinPage(), focus = (document.activeElement as HTMLElement)?.dataset?.do;
-  // QR 은 한 번만 그리고, 들어온 학생만 새로 그림
-  if (!ui.querySelector(".rc-lobby")) {
-    ui.innerHTML = `<div class="rc-sheet rc-lobby"><div class="rc-head"><h2>QR을 찍고 들어와요</h2><button type="button" class="rc-x" data-do="setup" title="돌아가기" aria-label="준비 화면으로 돌아가기"><i data-lucide="x"></i></button></div>
-      <div class="rc-join"><div class="rc-qr" role="img" aria-label="학생 화면으로 가는 QR">${qrSvg(`${page}#${code}`)}</div><p class="rc-code"><span>방 번호</span><b>${code.slice(0, 3)} ${code.slice(3)}</b></p><p class="rc-url">${esc(page.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</p></div>
-      <div class="rc-in"><p class="rc-inhead" aria-live="polite"></p><div class="rc-kids" role="group" aria-label="들어온 학생"></div><button type="button" class="rc-go" data-do="netgo"><b>출발!</b><small></small></button></div></div>`; icons();
-  }
-  ui.querySelector(".rc-inhead")!.innerHTML = a.length ? `<b>${a.length}명</b> 들어왔어요` : "번호를 고른 학생이 여기에 보여요";
-  const box = ui.querySelector(".rc-kids")!, card = (r: Runner) => `<button type="button" class="rc-kid${isOn(r) ? "" : " is-rest"}${kicking === String(r.n) ? " is-kick" : ""}" data-kick="${r.n}"><img src="${charURL(r.char, r.band)}" alt="" draggable="false"><span><b>${esc(r.name)}</b><small>${kicking === String(r.n) ? "한 번 더 누르면 내보내요" : !isOn(r) ? "연결이 끊겼어요" : `${r.score}점${r.boost > 1 ? ` <em>+${((r.boost - 1) * 100).toFixed(1)}%</em>` : ""}`}</small></span></button>`;
-  // 누르던 손가락을 놓치지 않게 바뀐 학생만 새로 그림
-  a.forEach((r, i) => { const html = card(r), was = box.children[i] as HTMLElement | undefined; if (was?.dataset.html === html) return; const t = document.createElement("template"); t.innerHTML = html; const b = t.content.firstElementChild as HTMLElement; b.dataset.html = html; if (was && was.dataset.kick === String(r.n)) was.replaceWith(b); else box.insertBefore(b, was ?? null); });
-  const nums = new Set(a.map((r) => String(r.n))); [...box.children].forEach((b) => { if (!nums.has((b as HTMLElement).dataset.kick!)) b.remove(); });
-  const go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]')!, on = a.filter(isOn).length; go.disabled = !on; go.querySelector("small")!.textContent = on ? `${on}명` : "기다리는 중"; if (focus === "netgo" && !go.disabled) go.focus();
-}
+const joined = () => boosted(room.joined());
 async function startNet() {
-  const a = joined().filter(isOn), b = boosts(a.map((r) => r.score), st.power), n = net!; if (!a.length || !room) return; a.forEach((r, i) => { r.boost = b[i]; });
-  const seed = Math.floor(Math.random() * 2 ** 31), at = n.now() + 4000, go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]'), mine = ticket; if (go) go.disabled = true;
-  try { await n.setState(code, { r: ((room.s.r || 0) + 1) % 1000, p: "go", seed, go: at, b: Object.fromEntries(a.map((r) => [r.n, Math.round(r.boost * 1e4) / 1e4])) }); } catch { if (mine === ticket) plain("출발 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="lobby">대기실로</button>`); return; }
-  if (mine !== ticket) return; runners = a; doneCount = 0; goAt = at; course = makeCourse(seed); seen = a.map(() => ({ x: 0, stun: 0, hop: 0, time: 0, side: 1 })); got = a.map(() => ({ x: 0, k: 0, w: 1, at: 0, lost: 0 }));
-  begin("net"); ui.innerHTML = quitButton().replace('"setup"', '"lobby"') + `<button type="button" class="rc-quit rc-end" data-do="netend" hidden><i data-lucide="flag"></i>여기까지 순위 보기</button>`; icons(); absorb();
+  const a = boosted(room.joined().filter((r) => room.isOn(r))); if (!a.length || !room.data) return;
+  const seed = Math.floor(Math.random() * 2 ** 31), at = room.net!.now() + 4000, go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]'), mine = room.ticket; if (go) go.disabled = true;
+  try { await room.send({ r: room.next(), p: "go", seed, go: at, b: Object.fromEntries(a.map((r) => [r.n, Math.round(r.boost * 1e4) / 1e4])) }); } catch { if (mine === room.ticket) plain(ui, "출발 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="lobby">대기실로</button>`); return; }
+  if (mine !== room.ticket) return; runners = a; doneCount = 0; goAt = at; course = makeCourse(seed); seen = a.map(() => ({ x: 0, stun: 0, hop: 0, time: 0, side: 1 })); got = a.map(() => ({ x: 0, k: 0, w: 1, at: 0, lost: 0 }));
+  begin("net"); ui.innerHTML = quitButton("lobby") + `<button type="button" class="rc-quit rc-end" data-do="netend" hidden><i data-lucide="flag"></i>여기까지 순위 보기</button>`; icons(); absorb();
 }
 /** 학생들이 보낸 위치를 받아 둠. 그 사이는 drawNet 이 빠르기로 이어 그림 */
 function absorb() {
-  runners.forEach((r, i) => { const m = room?.run?.[r.uid!], g = got[i], s = seen[i]; if (!m || m.r !== room!.s.r) return; if (m.x !== g.x || m.k !== g.k) g.at = performance.now(); g.x = m.x; g.k = m.k; g.w = m.w; if (m.t && !s.time) { s.time = Math.max(FASTEST, m.t); s.x = 1; } });
+  runners.forEach((r, i) => { const m = room.data?.run?.[r.uid!], g = got[i], s = seen[i]; if (!m || m.r !== room.data!.s.r) return; if (m.x !== g.x || m.k !== g.k) g.at = performance.now(); g.x = m.x; g.k = m.k; g.w = m.w; if (m.t && !s.time) { s.time = Math.max(FASTEST, m.t); s.x = 1; } });
   const end = ui.querySelector<HTMLElement>(".rc-end"); if (end && seen.some((s) => s.time)) end.hidden = false;
 }
 /** 다 피하고 별을 모두 먹어도 이보다 빠를 수 없음 (손본 기록 막기) */
 const FASTEST = 25, LIMIT = 75;
 const netOrder = () => seen.map((_, i) => i).filter((i) => seen[i].time).sort((a, b) => seen[a].time - seen[b].time);
 function drawNet(dt: number) {
-  const t = (net!.now() - goAt) / 1000, before = netOrder().length;
+  const t = (room.net!.now() - goAt) / 1000, before = netOrder().length;
   if (!counting(Math.max(0, count - (0.2 - t)))) {
     seen.forEach((s, i) => {
-      const g = got[i], on = isOn(runners[i]); g.lost = on || s.time ? 0 : g.lost + dt; s.gone = !on && !s.time; s.stun = g.k === 1 ? 1 : 0; s.dash = g.k === 2; s.side = s.side! + (g.w - s.side!) * Math.min(1, dt * 12); if (s.time) return;
+      const g = got[i], on = room.isOn(runners[i]); g.lost = on || s.time ? 0 : g.lost + dt; s.gone = !on && !s.time; s.stun = g.k === 1 ? 1 : 0; s.dash = g.k === 2; s.side = s.side! + (g.w - s.side!) * Math.min(1, dt * 12); if (s.time) return;
       const guess = g.at && on ? g.x + runners[i].boost * [1, 0.3, 1.3][g.k] * Math.min(0.8, (performance.now() - g.at) / 1000) : g.x; s.x += Math.max(0, Math.min(COURSE - 0.1, guess) / COURSE - s.x) * Math.min(1, dt * 7);
     });
     if (before && before > doneCount) for (let p = doneCount; p < Math.min(3, before); p++) play([[784 - p * 98, 0, 0.12], [1047 - p * 131, 0.1, 0.25]]); doneCount = before;
@@ -183,9 +147,9 @@ function drawNet(dt: number) {
 
 function endNet() {
   const list = seen.map((s, i) => ({ r: runners[i], time: s.time, x: s.x })).sort((a, b) => (a.time || 1e6 - a.x) - (b.time || 1e6 - b.x)); doneCount = 0;
-  void net!.setState(code, { r: room?.s.r ?? 0, p: "end" }, Object.fromEntries(list.map((x, i) => [x.r.n, i + 1]))).catch(() => undefined); announce(list);
+  void room.send({ r: room.data?.s.r ?? 0, p: "end" }, Object.fromEntries(list.map((x, i) => [x.r.n, i + 1]))).catch(() => undefined); announce(list);
 }
-function toLobby() { doneCount = 0; if (!code || !room) { void openLobby(); return; } void net!.setState(code, { r: room.s.r, p: "wait" }).catch(() => undefined); ui.innerHTML = ""; phase = "lobby"; bg = null; resize(); lobby(); }
+const toLobby = () => { doneCount = 0; room.back(); };
 
 // ---------------------------------------------------------------- 그리기
 function resize() {
@@ -313,19 +277,19 @@ export function openRace() {
   const text = CHARS.map((x) => x.name).join("") + everyone().map((r) => r.name).join("") + "출발!지금1234567890등초축하해번"; void document.fonts?.load('40px Jua', text).catch(() => undefined);
   ui.querySelector<HTMLElement>('[data-do="go"]')?.focus();
 }
-function close() { if (!isOpen) return; dropRoom(); isOpen = false; cancelAnimationFrame(raf); el.hidden = true; ui.innerHTML = ""; auto = dash = null; bg = null; phase = "setup"; back?.focus?.(); }
+function close() { if (!isOpen) return; room.drop(); isOpen = false; cancelAnimationFrame(raf); el.hidden = true; ui.innerHTML = ""; auto = dash = null; bg = null; phase = "setup"; back?.focus?.(); }
 
 function act(b: HTMLElement) {
   const all = everyone(), me = all[sel];
   switch (b.dataset.do) {
-    case "close": close(); return; case "setup": dropRoom(); setup(); resize(); return; case "go": start(); return; case "retry": if (st.mode === "phone") toLobby(); else start(); return;
+    case "close": close(); return; case "setup": room.drop(); setup(); resize(); return; case "go": start(); return; case "retry": if (st.mode === "phone") toLobby(); else start(); return;
     case "netgo": void startNet(); return; case "netend": endNet(); return; case "lobby": toLobby(); return;
     case "dash": runDash(); return; case "again": g(heat); return; case "next": g(heat + 1); return; case "finish": finish(); return; case "board": toBoard(); return;
     case "power": st.power = !st.power; break;
     case "mix": all.forEach((r) => { st.c[r.n] = CHARS[Math.floor(Math.random() * CHARS.length)].id; }); break;
     case "rest": if (me) st.off = st.off.includes(me.n) ? st.off.filter((n) => n !== me.n) : [...st.off, me.n]; break;
     default:
-      if (b.dataset.kick) { const n = b.dataset.kick, uid = room?.seat?.[n]; if (kicking === n && uid) { kicking = ""; void net!.kick(code, n, uid).catch(() => undefined); } else kicking = kicking === n ? "" : n; lobby(); return; }
+      if (b.dataset.kick) { room.tapKid(b.dataset.kick); return; }
       if (b.dataset.mode) st.mode = b.dataset.mode as Save["mode"]; else if (b.dataset.per) st.per = Math.min(4, Math.max(1, st.per + Number(b.dataset.per)));
       else if (b.dataset.kid) sel = Number(b.dataset.kid); else if (b.dataset.char && me) { st.c[me.n] = b.dataset.char; if (sel < all.length - 1) sel++; } else return;
   }
@@ -343,6 +307,10 @@ export function initRace() {
   el = document.createElement("div"); el.id = "race"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "달리기 시합");
   el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rc-ui"></div>`; document.body.append(el);
   cv = el.querySelector("canvas")!; c = cv.getContext("2d")!; ui = el.querySelector(".rc-ui")!; st = load();
+  room = new GameRoom(ui, {
+    kids: () => everyone().filter((r) => !st.off.includes(r.n)), phase: () => (phase === "lobby" ? "lobby" : phase === "net" ? "play" : ""), changed: absorb, lobby: () => { phase = "lobby"; el.dataset.phase = phase; bg = null; resize(); },
+    small: (k) => { const b = joined().find((r) => r.n === k.n)?.boost ?? 1; return `${k.score}점${b > 1 ? ` <em>+${((b - 1) * 100).toFixed(1)}%</em>` : ""}`; },
+  });
   // 여러 명이 한꺼번에 누르므로 click 이 아니라 pointerdown (손가락마다 따로 옴)
   ui.addEventListener("pointerdown", (e) => { const p = (e.target as HTMLElement).closest<HTMLElement>(".rc-dir"); if (p) { e.preventDefault(); tapDir(p); } });
   // 버튼 대신 자기 길의 왼쪽·오른쪽을 눌러도 됨
@@ -351,7 +319,7 @@ export function initRace() {
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("keydown", (e) => {
     if (!isOpen || held()) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (phase === "setup" || phase === "result") close(); else if (phase === "net") toLobby(); else { dropRoom(); setup(); resize(); } return; }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (phase === "setup" || phase === "result") close(); else if (phase === "net") toLobby(); else { room.drop(); setup(); resize(); } return; }
     if (phase === "dash" && /^[1-4]$/.test(e.key) && !e.repeat) { e.preventDefault(); tap(Number(e.key) - 1); }
     if (phase === "dash" && dash?.players.length === 1 && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); tap(0, e.key === "ArrowLeft" ? 0 : 1); }
     if (e.key === "Tab") { const f = [...ui.querySelectorAll<HTMLElement>("button:not([disabled]):not([tabindex])")]; if (!f.length) return; const i = f.indexOf(document.activeElement as HTMLElement), j = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i === f.length - 1 ? 0 : i + 1; e.preventDefault(); f[j].focus(); }
@@ -359,4 +327,4 @@ export function initRace() {
   new ResizeObserver(() => { if (isOpen) resize(); }).observe(el);
 }
 declare global { interface Window { race: { open: typeof openRace; close: typeof close; peek: () => unknown } } }
-window.race = { open: openRace, close, peek: () => ({ phase, fine, lag, heat, heats: heats.map((x) => x.map((r) => r.n)), t: auto?.t ?? dash?.t ?? 0, boost: runners.map((r) => [r.n, r.boost]), course: dash?.course, players: dash?.players.map((p) => ({ x: p.x, row: p.row, trips: p.trips, stars: p.stars, time: p.time })), ranks: ranks.map((x) => [x.r.n, x.time]), code, joined: joined().map((r) => [r.n, r.char, isOn(r)]), seen: seen.map((s) => ({ x: s.x, time: s.time })) }) };
+window.race = { open: openRace, close, peek: () => ({ phase, fine, lag, heat, heats: heats.map((x) => x.map((r) => r.n)), t: auto?.t ?? dash?.t ?? 0, boost: runners.map((r) => [r.n, r.boost]), course: dash?.course, players: dash?.players.map((p) => ({ x: p.x, row: p.row, trips: p.trips, stars: p.stars, time: p.time })), ranks: ranks.map((x) => [x.r.n, x.time]), code: room.code, joined: joined().map((r) => [r.n, r.char, room.isOn(r)]), seen: seen.map((s) => ({ x: s.x, time: s.time })) }) };

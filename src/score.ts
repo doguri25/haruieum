@@ -44,6 +44,11 @@ function render() {
 
 /** 학생 번호 → 개인 점수 (달리기 시합에서 씀) */
 export const personScore = (n: number) => st?.p[n] ?? 0;
+/** 게임에서 얻은 점수를 한꺼번에 개인 점수에 (점수판의 되돌리기로 되돌릴 수 있음) */
+export function addPerson(d: Record<number, number>) {
+  remember(); for (const [n, v] of Object.entries(d)) { st.p[n] = (st.p[n] ?? 0) + v; if (!st.p[n]) delete st.p[n]; } save();
+  if (!$("floating-score")?.classList.contains("hidden")) render();
+}
 
 export function toggleScore(force?: boolean) {
   const el = $("floating-score"); if (!el) return;
