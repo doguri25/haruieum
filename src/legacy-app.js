@@ -352,7 +352,7 @@ export function startLegacyApp() {
         function triggerNoiseWarning() {
             // 2.8.2: 종소리·안내 중이거나 알람 창이 떠 있으면 경고하지 않음 (예전엔 경고 음성이 종 안내를 끊었고, 종소리를 소음으로 세었음)
             // 3.21.0: '조용히 지키기' 를 하는 동안에도 (경고 소리에 동물이 깸)
-            if (soundBusy() || window.nap?.on() || document.getElementById('modal-alarm')?.classList.contains('active')) { noiseConsecutiveRedCount = 0; return; }
+            if (appSound() || window.nap?.on() || document.getElementById('modal-alarm')?.classList.contains('active')) { noiseConsecutiveRedCount = 0; return; }
             noiseWarningCooldown = true;
             noiseWarningCount++;
             document.getElementById('noise-warning-count').innerText = noiseWarningCount;
@@ -1090,9 +1090,13 @@ export function startLegacyApp() {
         /** 3.5.0: 게임 효과음. notes = [[높이, 몇 초 뒤, 길이, 모양]]. 종·알람·말소리가 나는 중이면 조용히 */
         function playJingle(notes) {
             if (globalVolume === 0 || soundBusy()) return;
-            initAudio(); const t = audioCtx.currentTime + 0.02;
+            initAudio(); const t = audioCtx.currentTime + 0.02; chirped(Math.max(...notes.map(([, at, d]) => at + d)));
             notes.forEach(([f, at, d, type]) => playNote(f, t + at, d, type || 'triangle'));
         }
+        /** 3.21.1: 앱이 지금 소리를 내는 중 (짧은 효과음까지). 마이크로 소음을 재는 곳에서 씀 — 예전엔 점수·신호등 소리를 교실이 시끄러운 것으로 세었음 */
+        let chirpUntil = 0;
+        function chirped(sec) { chirpUntil = Math.max(chirpUntil, performance.now() + (sec + 0.6) * 1000); }
+        function appSound() { return soundBusy() || performance.now() < chirpUntil; }
 
         function playNote(freq, st, d, type='triangle') { 
             if(!audioCtx || !freq || isNaN(freq)) return; 
@@ -1579,7 +1583,7 @@ export function startLegacyApp() {
             const el = document.getElementById('picker-result-text'); el.classList.remove('animate-pop-in'); void el.offsetWidth; el.classList.add('animate-pop-in'); el.innerHTML = html;
             renderPicker(); document.getElementById('modal-picker-result').classList.add('active');
             // 3.3.0: 수업 종·안내가 나오는 중이면 효과음을 내지 않음 (예전엔 뽑기를 누르면 종과 안내 음성이 끊겼음)
-            if (globalVolume > 0 && !soundBusy()) { stopAudio(); initAudio(); playNote(880, audioCtx.currentTime, 0.1, 'sine'); playNote(1046.5, audioCtx.currentTime + 0.1, 0.2, 'sine'); }
+            if (globalVolume > 0 && !soundBusy()) { stopAudio(); initAudio(); chirped(0.3); playNote(880, audioCtx.currentTime, 0.1, 'sine'); playNote(1046.5, audioCtx.currentTime + 0.1, 0.2, 'sine'); }
         }
         function resetPicked() {
             clearPicked(); pickerCurrent = pickedTeam = 0; pickerMany = [];
@@ -1932,6 +1936,7 @@ Object.assign(window, {
     triggerNoiseWarning,
     updateNoiseSens,
     soundBusy,
+    appSound,
     saveNoiseRules,
     resetNoiseWarning,
     handleBoardImageUpload,

@@ -3,7 +3,7 @@
 //  - 동물 친구가 자는 동안 조용히. 조용한 동안만 밤이 지나가고, 시끄러우면 깨서 시간이 멈춤 (처음으로 돌아가지는 않음)
 //  - 다 채우면 아침이 오고, '우리 반 목표' 를 정해 두었으면 온도계가 정한 만큼 올라감
 //  - 소리 크기는 소음 측정기와 같은 셈, 같은 민감도(smartBoardNoiseSensitivity). 지금 크기만 재고 버림: 녹음하거나 보내지 않음
-//  - 앱이 내는 종·안내 소리가 나는 동안은 멈춰 있음. 말로 안내하지 않음
+//  - 앱이 내는 종·안내·효과음이 나는 동안은 멈춰 있음. 말로 안내하지 않음
 //  - 저장: "sb.nap" { min 몇 분, give 온도계에 몇 점, who 자는 동물 }
 // ============================================================
 import { askConfirm } from "./confirm";
@@ -49,7 +49,7 @@ function tick() {
   const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now; if (!mic) return; // PC 가 잠들었다 깨어도 1초만
   if (mic.ctx.state !== "running") { lost("소리를 듣지 못하고 있어요. 한 번 더 눌러 주세요."); return; } // 듣지 못하면 늘 조용한 것으로 세게 됨
   mic.an.getByteFrequencyData(mic.data); let sum = 0; for (const v of mic.data) sum += v; level = Math.min(100, (sum / mic.data.length / (130 - sens() * 10)) * 100); meter();
-  if (phase !== "run" || held() || W.soundBusy?.()) return;
+  if (phase !== "run" || held() || W.appSound?.()) return;
   loud = Math.min(CALM, Math.max(0, loud + (level >= LOUD ? dt : -dt)));
   if (!awake && loud >= WAKE) { awake = true; woke++; scene(); } else if (awake && !loud) { awake = false; scene(); }
   if (awake) return; passed += dt; if (passed >= goal()) finish(); else scene();

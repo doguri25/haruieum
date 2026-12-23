@@ -69,6 +69,7 @@ async function flushed() { save(); await storage.flushAll(); return !storage.has
 /** 화면만 새로 읽어도 이어져야 하는 것: 집중 모드, 항상 위, 알림장 */
 function reload(more: object = {}) {
   try { sessionStorage.setItem(HELLO, JSON.stringify({ focus: document.body.classList.contains("sb-focus"), pin: document.body.classList.contains("sb-pinned"), notice: W.getBoardMode?.() === "notice", ...more })); } catch { /* 못 적어도 바뀜 */ }
+  W.signal?.off?.(); // 앞 반의 신호등에 새 반 이름이 붙지 않게 방을 닫음 (3.21.1)
   document.body.classList.add("cl-leaving"); window.setTimeout(() => location.reload(), 60);
 }
 const shut = () => W.closeModal?.("modal-classes");

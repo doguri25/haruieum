@@ -103,12 +103,13 @@ const SOON: Record<Game, [string, string, string, string]> = {
   ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],
   tug: ["곧 줄을 당겨요", "빠르게 눌러요. ‘영차!’ 때는 두 배로 세요", "친구들이 당기고 있어요", "다음 판에 함께 당겨요"],
   math: ["곧 연산 대결을 시작해요", "문제를 풀고 ‘확인’을 눌러요. 맞힌 만큼 칠판의 내 캐릭터가 올라가요", "친구들이 문제를 풀고 있어요", "다음 판에 함께 풀어요"],
-  signal: ["곧 신호등이 켜져요", "활동하는 동안 언제든 눌러 알려요", "곧 신호등이 켜져요", "활동하는 동안 언제든 눌러 알려요"],
+  signal: ["곧 신호등이 켜져요", "활동하는 동안 언제든 눌러 알려요", "칠판을 기다리고 있어요", "칠판이 다시 이어지면 저절로 돌아와요. 오래 걸리면 새 QR을 찍어요"],
   remote: ["", "", "", ""], // 리모컨은 remote.ts 가 그림
   poll: ["곧 투표를 시작해요", "질문은 칠판에서 읽고 여기서 골라요", "친구들이 고르고 있어요", "조금만 기다리면 함께 고를 수 있어요"],
 };
 function wait(game = gameOf(state?.seed)) {
-  if (!lock) awake(); const late = state?.p === "go" ? 2 : 0; document.documentElement.style.setProperty("--band", band());
+  if (!lock) awake(); const late = state?.p === "go" || (game === "signal" && state?.p === "end") ? 2 : 0; // 신호등의 end 는 칠판이 꺼지거나 끊긴 것 (3.21.1)
+  document.documentElement.style.setProperty("--band", band());
   page("wait", `<div class="me"><img src="${charURL(char, band(), "happy", 2)}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${SOON[game][late]}</h1><p>${SOON[game][late + 1]}</p></div></div>
     <div class="chars" role="group" aria-label="캐릭터 고르기">${CHARS.map((x) => `<button data-c="${x.id}" aria-label="${x.name}" aria-pressed="${x.id === char}"><img src="${charURL(x.id, band())}" alt="" draggable="false"></button>`).join("")}</div><button class="sub">번호 바꾸기</button>`);
   on("[data-c]", (b) => { char = b.dataset.c!; keepChar(); void net.setChar(code, char).catch(() => undefined); wait(); });

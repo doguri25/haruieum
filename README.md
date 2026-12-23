@@ -236,7 +236,11 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.21.0 (지금): 다 했어요 신호등, 조용히 지키기
+- v3.21.1 (지금): 다 했어요 신호등·조용히 지키기 버그 수정
+  - 마이크로 재는 곳(소음 측정기, 조용히 지키기)은 `soundBusy()` 대신 `appSound()` 를 봄: 종·안내에 더해 `playJingle` 효과음과 그 울림(0.6초)까지
+  - `GameRoom` 에 `keep` 을 더함(신호등만 씀): 칠판이 끊기면 서버가 `s/p` 를 "end" 로 바꾸고, 다시 이어지면 마지막 상태를 다시 적음. 학생 화면은 "end" 를 '칠판을 기다리고 있어요' 로 보임. 보안 규칙은 그대로
+  - `#floating-signal` 의 이름 칸은 화면에 들 만큼만 늘어나고 넘치면 밀어 봄. 반을 바꾸면 `signal.off()`
+- v3.21.0: 다 했어요 신호등, 조용히 지키기
   - 다 했어요 신호등 (`src/signal.ts`, `src/signal.css`, `student/signal.ts`): 준비와 QR 은 큰 창 `#signal`, 그 뒤로는 떠 있는 창 `#floating-signal`. 방을 열자마자 모든 번호가 누를 수 있게 켜 둠. 누르지 않은 학생은 '하는 중'(이해도는 '아직'). 저장 `sb.signal`, 방 번호는 다른 놀이와 따로 `sb.signalRoom`. 신호는 `SIGNAL`(-400 · -401 · 대기 -499), 보안 규칙은 그대로
   - 칠판에는 인원수만 나오고 이름은 '누구인지' 를 확인해야 20초. 인터넷으로는 번호와 고른 것만 오감. 모두 다 했을 때 소리는 반 절반 넘게 들어왔을 때 한 번
   - `GameRoom` 에 `key`(방 번호를 적어 둘 곳), `empty`, `offline`, `lost` 를 더함

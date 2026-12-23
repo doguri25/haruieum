@@ -44,13 +44,15 @@ export interface RoomOpts {
   key?: string;
   /** 칠판의 인터넷이 끊기거나 이어짐 */
   offline?(on: boolean): void;
+  /** 칠판이 꺼지거나 끊기면 학생 화면을 기다리는 화면으로 바꾸고, 다시 이어지면 하던 것을 이어 감 (신호등: 오래 켜 두므로) */
+  keep?: boolean;
   /** 방이 없어짐. 스스로 알렸으면 true */
   lost?(): boolean;
 }
 
 export class GameRoom {
   code = ""; data: Room | null = null; net: typeof import("./race-net") | null = null; ticket = 0;
-  private unwatch: (() => void) | null = null; private unline: (() => void) | null = null; private kicking = ""; private off = 0;
+  private unwatch: (() => void) | null = null; private unline: (() => void) | null = null; private kicking = ""; private off = 0; private sent: RoomState | null = null;
   private key: string;
   constructor(private ui: HTMLElement, private o: RoomOpts) { this.key = o.key ?? KEY; }
 
@@ -60,14 +62,14 @@ export class GameRoom {
       const net = (this.net = await import("./race-net")); await net.within(net.connect()); const old = storage.getItem(this.key); if (old) void net.closeRoom(old).catch(() => undefined);
       const k = await net.openRoom(this.o.kids().map((r) => r.n), this.o.wait); if (mine !== this.ticket) { void net.closeRoom(k); return; }
       this.code = k; storage.setItem(this.key, k);
-      this.unwatch = net.watchRoom(k, (r) => { this.data = r; const p = this.o.phase(); if (!r) this.lost(); else if (p === "lobby") this.render(); else if (p === "play") this.o.changed(); });
-      this.unline = net.online((ok) => { clearTimeout(this.off); if (ok) this.badge(false); else this.off = window.setTimeout(() => this.badge(true), 2000); });
+      this.unwatch = net.watchRoom(k, (r) => { this.data = r; if (this.o.keep && r?.s.p === "end" && this.sent) void net.setState(k, this.sent).catch(() => undefined); const p = this.o.phase(); if (!r) this.lost(); else if (p === "lobby") this.render(); else if (p === "play") this.o.changed(); });
+      this.unline = net.online((ok) => { clearTimeout(this.off); if (ok && this.o.keep) void net.endWhenGone(k).catch(() => undefined); if (ok) this.badge(false); else this.off = window.setTimeout(() => this.badge(true), 2000); });
     } catch (e) { console.warn("게임 방", e); if (mine === this.ticket) plain(this.ui, "연결하지 못했어요", "칠판 PC의 인터넷을 확인하고 다시 눌러요. 다른 사이트는 열리는데 계속 안 되면 학교 인터넷에서 Firebase 가 막혀 있을 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">다시 연결</button>`); }
   }
   private lost() { if (!this.o.phase()) return; this.drop(); if (this.o.lost?.()) return; this.o.lobby(); plain(this.ui, "방이 닫혔어요", "QR을 다시 띄우면 학생들이 새로 들어올 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">QR 다시 띄우기</button>`); }
   drop() {
     this.ticket++; this.unwatch?.(); this.unline?.(); this.unwatch = this.unline = null; clearTimeout(this.off); this.badge(false);
-    if (this.code) { void this.net?.closeRoom(this.code).catch(() => undefined); this.code = ""; storage.removeItem(this.key); } this.data = null;
+    if (this.code) { void this.net?.closeRoom(this.code).catch(() => undefined); this.code = ""; storage.removeItem(this.key); } this.data = this.sent = null;
   }
   /** 놀이 중에 칠판의 인터넷이 끊기면 알림 (저절로 다시 이어짐) */
   private badge(show: boolean) { this.o.offline?.(show); const at = this.ui.parentElement!, b = at.querySelector(".rc-offline"); if (show && !b) at.insertAdjacentHTML("beforeend", `<p class="rc-offline" role="status">칠판의 인터넷이 끊겼어요. 다시 잇고 있어요</p>`); else if (!show) b?.remove(); }
@@ -80,7 +82,7 @@ export class GameRoom {
   isOn(k: Kid) { return this.data?.on?.[k.uid!] === true; }
   /** 다음 판 번호 */
   next() { return ((this.data?.s.r || 0) + 1) % 1000; }
-  send(s: RoomState, rank: Record<string, number> | null = null) { return this.net!.setState(this.code, s, rank); }
+  send(s: RoomState, rank: Record<string, number> | null = null) { this.sent = s; return this.net!.setState(this.code, s, rank); }
   /** 출발 신호를 보내지 못했을 때 (3.16.0). 신호가 대기열에 남아 있다가 이어진 뒤 학생만 시작하지 않게, 기다리라는 신호를 바로 뒤에 붙임 */
   cancel(r: number) { if (this.code) void this.net!.setState(this.code, { r, p: "wait", ...(this.o.wait === undefined ? {} : { seed: this.o.wait }) }).catch(() => undefined); }
   /** 학생 화면을 기다리는 화면으로. 방은 그대로 */
