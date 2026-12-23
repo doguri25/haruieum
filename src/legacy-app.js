@@ -1731,7 +1731,8 @@ function checkAlarms(now) {
                 const o = startAlarmOffset;
                 pendingAlarm = o > 0
                     // 3.3.0: 미리 울리는 종은 '몇 분 전'이라고 알림 (예전엔 5분 전에 '1교시 종료! 쉬는 시간입니다'라고 했음). 직접 적은 안내 문구는 그대로 읽음
-                    ? { key: sK, lead: true, title: isLunch ? `점심시간 ${o}분 전` : `${slot.name} 시작 ${o}분 전`, msg: isLunch ? '곧 점심시간입니다.' : `곧 [${sub}] 시간입니다.`, tts: isLunch ? `점심시간 ${o}분 전입니다.` : (startAlarmMessage === "수업이 시작되었습니다." ? `수업 시작 ${o}분 전입니다.` : startAlarmMessage), skip: skip, priority: 2 }
+                    // 3.19.1: '수업 시작 1분 전입니다' 말도 뺌 (quiet, 끝나기 전과 같음)
+                    ? { key: sK, lead: true, quiet: !isLunch && startAlarmMessage === "수업이 시작되었습니다.", title: isLunch ? `점심시간 ${o}분 전` : `${slot.name} 시작 ${o}분 전`, msg: isLunch ? '곧 점심시간입니다.' : `곧 [${sub}] 시간입니다.`, tts: isLunch ? `점심시간 ${o}분 전입니다.` : (startAlarmMessage === "수업이 시작되었습니다." ? `수업 시작 ${o}분 전입니다.` : startAlarmMessage), skip: skip, priority: 2 }
                     : isLunch
                     ? { key: sK, title: '점심시간!', msg: '맛있게 먹고 오세요.', tts: '점심시간입니다. 맛있게 먹고 오세요.', skip: skip, priority: 2 }
                     : { key: sK, title: `${slot.name} 시작!`, msg: `이번 시간은 [${sub}] 입니다.`, tts: startAlarmMessage, skip: skip, priority: 2 };
@@ -1750,7 +1751,7 @@ function checkAlarms(now) {
             }
         }
         // 3.11.0: '시작 10분 전'이 앞 교시 끝과 같은 분이면 끝 종에 덧붙임 (예전엔 끝 종이 사라졌음). 바로 이어지는 교시는 시작 종만
-        if (pendingAlarm && pendingAlarm.lead && endAlarm) pendingAlarm = { key: pendingAlarm.key, lead: true, title: endAlarm.title, msg: `${endAlarm.msg}\n${pendingAlarm.title}이에요. ${pendingAlarm.msg}`, tts: `${endAlarm.quiet ? '' : endAlarm.tts || endAlarm.msg} ${pendingAlarm.tts}`.trim(), skip: endAlarm.skip && pendingAlarm.skip };
+        if (pendingAlarm && pendingAlarm.lead && endAlarm) pendingAlarm = { key: pendingAlarm.key, lead: true, title: endAlarm.title, msg: `${endAlarm.msg}\n${pendingAlarm.title}이에요. ${pendingAlarm.msg}`, quiet: endAlarm.quiet && pendingAlarm.quiet, tts: `${endAlarm.quiet ? '' : endAlarm.tts || endAlarm.msg} ${pendingAlarm.quiet ? '' : pendingAlarm.tts}`.trim(), skip: endAlarm.skip && pendingAlarm.skip };
         pendingAlarm = pendingAlarm || endAlarm;
     }
     const leaveManual = leaveWorkPopupEnabled && leaveWorkPopupDuration === 'manual';
