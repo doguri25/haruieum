@@ -1,5 +1,5 @@
 // 세로 길 하나 그리기 (3.6.0) — 칠판의 '직접 달리기' 와 학생 기기 화면이 함께 씀
-import { charOf, checker, CLAY, limeLine, putChar, putItem, star } from "./race-art";
+import { checker, CLAY, limeLine, putChar, putItem, star } from "./race-art";
 import { COURSE, type DashRace } from "./race-sim";
 
 export interface Lane { left: number; width: number; H: number; tw: number; ch: number }
@@ -20,7 +20,7 @@ export function drawLane(c: CanvasRenderingContext2D, d: DashRace, i: number, wh
   const x = X(p.y), moving = Math.abs(p.row - p.y) > 0.05 && !p.time;
   if (p.dash > 0 && !p.time) { c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = 5; c.lineCap = "round"; for (let k = 0; k < 4; k++) { const lx = x + (k - 1.5) * ch * 0.2, ly = py + 4 + ((d.t * 300 + k * 13) % 14); c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx, ly + ch * 0.3); c.stroke(); } }
   c.fillStyle = "rgba(80,50,30,.2)"; c.beginPath(); c.ellipse(x, py - 2, ch * 0.25, ch * 0.07, 0, 0, 7); c.fill();
-  putChar(c, charOf(who.char)?.id ?? "rabbit", who.band, p.time ? "happy" : p.stun > 0 ? "trip" : moving ? "hop" : live ? "run" : "stand", p.time || p.stun ? d.t * 1.4 : p.x * 2.6, x, py - (moving ? ch * 0.08 : 0), ch, dpr);
+  putChar(c, who.char, who.band, p.time ? "happy" : p.stun > 0 ? "trip" : moving ? "hop" : live ? "run" : "stand", p.time || p.stun ? d.t * 1.4 : p.x * 2.6, x, py - (moving ? ch * 0.08 : 0), ch, dpr);
   items(false);
   // 얼마나 왔는지: 길 왼쪽 막대
   const bx = Math.max(v.left + 10, mid - tw / 2 - 8), by = H * 0.2, bh = H * 0.66, done = bh * Math.min(1, p.x / COURSE), size = Math.max(34, ch * 0.24);

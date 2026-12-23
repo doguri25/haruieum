@@ -5,18 +5,28 @@
 // ============================================================
 import { esc, icons, nameOf, roster } from "./groups";
 import { qrSvg } from "./qr";
-import { BANDS, CHARS, charOf, charURL } from "./race-art";
+import { askOf, idOf, packLook } from "./game-proto";
+import { nextWear, slotsOf, wearOf } from "./grow";
+import { bare, BANDS, CHARS, charOf, charURL, lookOf } from "./race-art";
 import { joinPage } from "./race-config";
 import type { Room, RoomState } from "./race-net";
 import { personScore } from "./score";
 import { storage } from "./storage";
+import type { Slot } from "./wear";
 
+/** char: 꾸민 모습까지 담긴 글 (wear.ts) */
 export interface Kid { n: number; name: string; char: string; band: string; score: number; uid?: string }
 const KEY = "sb.room";
 /** 달리기에서 고른 캐릭터를 다른 게임에서도 */
 function chosen(): Record<string, string> { try { return JSON.parse(storage.getItem("sb.race") || "{}")?.c ?? {}; } catch { return {}; } }
 export const charFor = (n: number, c: Record<string, string>) => charOf(c[n])?.id ?? CHARS[(n - 1 + CHARS.length * 9) % CHARS.length].id;
-export const everyone = (c = chosen()): Kid[] => roster().map((k) => ({ n: k.n, name: nameOf(k, k.n), char: charFor(k.n, c), band: BANDS[(k.n - 1 + 90) % BANDS.length], score: personScore(k.n) }));
+export const everyone = (c = chosen()): Kid[] => roster().map((k) => ({ n: k.n, name: nameOf(k, k.n), char: lookOf(charFor(k.n, c), wearOf(k.n)), band: BANDS[(k.n - 1 + 90) % BANDS.length], score: personScore(k.n) }));
+
+/** 이 학생의 캐릭터를 정함 (캐릭터 키우기, 학생이 자기 기기에서 고른 것). 달리기의 준비 화면도 같은 것을 씀 → "sb:char" */
+export function setChar(n: number, id: string) {
+  let s: any = {}; try { s = JSON.parse(storage.getItem("sb.race") || "{}") || {}; } catch { /* 처음 */ } s.c = { ...s.c, [n]: id }; storage.setItem("sb.race", JSON.stringify(s));
+  document.dispatchEvent(new CustomEvent("sb:char", { detail: { n, id } }));
+}
 
 export const quitButton = (to = "setup", text = "그만하기") => `<button type="button" class="rc-quit" data-do="${to}"><i data-lucide="undo-2"></i>${text}</button>`;
 /** 가운데 안내 한 장 */
@@ -53,22 +63,43 @@ export interface RoomOpts {
 export class GameRoom {
   code = ""; data: Room | null = null; net: typeof import("./race-net") | null = null; ticket = 0;
   private unwatch: (() => void) | null = null; private unline: (() => void) | null = null; private kicking = ""; private off = 0; private sent: RoomState | null = null;
-  private key: string;
-  constructor(private ui: HTMLElement, private o: RoomOpts) { this.key = o.key ?? KEY; }
+  private key: string; private seen = new Map<string, string>(); private soon = 0;
+  constructor(private ui: HTMLElement, private o: RoomOpts) {
+    this.key = o.key ?? KEY;
+    // 대기실에 있는 동안 꾸민 모습이 바뀌면 학생 기기에도 (여럿이 한꺼번에 눌러도 한 번에 모아서)
+    const again = () => { if (!this.waiting()) return; if (this.o.phase() === "lobby") this.render(); this.soon ||= window.setTimeout(() => { this.soon = 0; if (this.waiting()) this.wait(); }, 150); };
+    document.addEventListener("sb:grow", again); document.addEventListener("sb:char", again);
+  }
+  private waiting() { return !!this.code && this.data?.s.p === "wait" && (this.sent?.p ?? "wait") === "wait"; }
+  /** 신호에 꾸민 모습을 얹음. 기다리는 동안은 꾸미개나 정해 둔 캐릭터가 있는 번호만, 놀이 중에는 함께하는 번호만 */
+  private dress(s: RoomState): RoomState {
+    if (s.p !== "wait") return s.b ? { ...s, b: Object.fromEntries(Object.entries(s.b).map(([n, v]) => [n, packLook(v, { wear: wearOf(Number(n)), slots: 0, char: 0 })])) } : s;
+    const c = chosen(), b: Record<string, number> = {}; for (const { n } of this.o.kids()) { const slots = slotsOf(n), char = CHARS.findIndex((x) => x.id === c[n]) + 1; if (slots || char) b[n] = packLook(1, { wear: wearOf(n), slots, char }); }
+    return Object.keys(b).length ? { ...s, b } : s;
+  }
+  private resting(r: number): RoomState { return this.dress({ r, p: "wait", ...(this.o.wait === undefined ? {} : { seed: this.o.wait }) }); }
+  /** 학생이 자기 기기에서 캐릭터를 바꾸거나, 꾸미개를 바꿔 달라고 했는지. 자기 번호 것만 바뀜 */
+  private asks() {
+    const r = this.data; if (!r) return;
+    for (const [n, uid] of Object.entries(r.seat ?? {})) {
+      const c = r.p?.[uid]?.c, key = `${n} ${uid}`, was = this.seen.get(key), num = Number(n); if (!c || c === was) continue; this.seen.set(key, c); const id = idOf(c), ask = askOf(c); if (!charOf(id)) continue;
+      if (was === undefined ? !chosen()[n] && id !== charFor(num, {}) : id !== idOf(was)) setChar(num, id); else if (was !== undefined && ask && r.s.p === "wait") nextWear(num, ask.slot as Slot);
+    }
+  }
 
   async open() {
     this.drop(); const mine = this.ticket; this.o.lobby(); this.kicking = ""; plain(this.ui, "방을 만들고 있어요", "잠깐만 기다려요.");
     try {
       const net = (this.net = await import("./race-net")); await net.within(net.connect()); const old = storage.getItem(this.key); if (old) void net.closeRoom(old).catch(() => undefined);
-      const k = await net.openRoom(this.o.kids().map((r) => r.n), this.o.wait); if (mine !== this.ticket) { void net.closeRoom(k); return; }
+      const k = await net.openRoom(this.o.kids().map((r) => r.n), this.o.wait, this.resting(0).b); if (mine !== this.ticket) { void net.closeRoom(k); return; }
       this.code = k; storage.setItem(this.key, k);
-      this.unwatch = net.watchRoom(k, (r) => { this.data = r; if (this.o.keep && r?.s.p === "end" && this.sent) void net.setState(k, this.sent).catch(() => undefined); const p = this.o.phase(); if (!r) this.lost(); else if (p === "lobby") this.render(); else if (p === "play") this.o.changed(); });
+      this.unwatch = net.watchRoom(k, (r) => { this.data = r; if (this.o.keep && r?.s.p === "end" && this.sent) void net.setState(k, this.sent).catch(() => undefined); this.asks(); const p = this.o.phase(); if (!r) this.lost(); else if (p === "lobby") this.render(); else if (p === "play") this.o.changed(); });
       this.unline = net.online((ok) => { clearTimeout(this.off); if (ok && this.o.keep) void net.endWhenGone(k).catch(() => undefined); if (ok) this.badge(false); else this.off = window.setTimeout(() => this.badge(true), 2000); });
     } catch (e) { console.warn("게임 방", e); if (mine === this.ticket) plain(this.ui, "연결하지 못했어요", "칠판 PC의 인터넷을 확인하고 다시 눌러요. 다른 사이트는 열리는데 계속 안 되면 학교 인터넷에서 Firebase 가 막혀 있을 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">다시 연결</button>`); }
   }
   private lost() { if (!this.o.phase()) return; this.drop(); if (this.o.lost?.()) return; this.o.lobby(); plain(this.ui, "방이 닫혔어요", "QR을 다시 띄우면 학생들이 새로 들어올 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">QR 다시 띄우기</button>`); }
   drop() {
-    this.ticket++; this.unwatch?.(); this.unline?.(); this.unwatch = this.unline = null; clearTimeout(this.off); this.badge(false);
+    this.ticket++; this.unwatch?.(); this.unline?.(); this.unwatch = this.unline = null; clearTimeout(this.off); clearTimeout(this.soon); this.soon = 0; this.seen.clear(); this.badge(false);
     if (this.code) { void this.net?.closeRoom(this.code).catch(() => undefined); this.code = ""; storage.removeItem(this.key); } this.data = this.sent = null;
   }
   /** 놀이 중에 칠판의 인터넷이 끊기면 알림 (저절로 다시 이어짐) */
@@ -77,16 +108,16 @@ export class GameRoom {
   /** 방에 들어온 학생들 (번호 차례) */
   joined(): Kid[] {
     const seat = this.data?.seat ?? {}, who = new Map(this.o.kids().map((r) => [r.n, r]));
-    return Object.keys(seat).flatMap((n) => { const uid = seat[n], p = this.data?.p?.[uid], r = who.get(Number(n)); return p && r ? [{ ...r, uid, char: charOf(p.c)?.id ?? r.char }] : []; }).sort((x, y) => x.n - y.n);
+    return Object.keys(seat).flatMap((n) => { const uid = seat[n], p = this.data?.p?.[uid], r = who.get(Number(n)); return p && r ? [{ ...r, uid, char: lookOf(charOf(idOf(p.c))?.id ?? bare(r.char), wearOf(r.n)) }] : []; }).sort((x, y) => x.n - y.n);
   }
   isOn(k: Kid) { return this.data?.on?.[k.uid!] === true; }
   /** 다음 판 번호 */
   next() { return ((this.data?.s.r || 0) + 1) % 1000; }
-  send(s: RoomState, rank: Record<string, number> | null = null) { this.sent = s; return this.net!.setState(this.code, s, rank); }
+  send(s: RoomState, rank: Record<string, number> | null = null) { this.sent = s = this.dress(s); return this.net!.setState(this.code, s, rank); }
   /** 출발 신호를 보내지 못했을 때 (3.16.0). 신호가 대기열에 남아 있다가 이어진 뒤 학생만 시작하지 않게, 기다리라는 신호를 바로 뒤에 붙임 */
-  cancel(r: number) { if (this.code) void this.net!.setState(this.code, { r, p: "wait", ...(this.o.wait === undefined ? {} : { seed: this.o.wait }) }).catch(() => undefined); }
+  cancel(r: number) { if (this.code) void this.net!.setState(this.code, (this.sent = this.resting(r))).catch(() => undefined); }
   /** 학생 화면을 기다리는 화면으로. 방은 그대로 */
-  wait() { if (this.code && this.data) void this.send({ r: this.data.s.r, p: "wait", ...(this.o.wait === undefined ? {} : { seed: this.o.wait }) }).catch(() => undefined); }
+  wait() { if (this.code && this.data) void this.send(this.resting(this.data.s.r)).catch(() => undefined); }
   /** 놀이를 마치고 대기실로. 방이 없어졌으면 새로 엶 */
   back() {
     if (!this.code || !this.data) { void this.open(); return; }

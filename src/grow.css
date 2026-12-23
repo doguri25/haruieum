@@ -1,0 +1,35 @@
+/* 캐릭터 키우기 (3.22.0). 창 틀과 단추는 race.css 의 rc-*. 오른쪽 옷장은 운동장 하늘 아래 */
+#grow { background: #cfe3c4; } .gr-sheet { gap: 0.7rem; } .gr-sheet > .rc-head { gap: 1.2rem; } .gr-sheet .rc-head p { flex: 1; margin: 0; font-size: calc(1.15rem * var(--sb-fs, 1)); color: var(--soft); word-break: keep-all; }
+.gr-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr); gap: 1.1rem; }
+.gr-kids { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(7.6rem * (0.4 + 0.6 * var(--sb-fs, 1))), 1fr)); align-content: start; gap: 0.55rem; padding: 0.3rem; }
+.gr-kid { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.35rem 0.4rem 0.45rem; border-radius: 1.1rem; background: #fff; box-shadow: 0 0 0 2px var(--line); }
+.gr-kid img { height: calc(5.6rem * (0.5 + 0.5 * var(--sb-fs, 1))); width: auto; } .gr-kid b { max-width: 100%; font-weight: 400; font-size: calc(1.35rem * var(--sb-fs, 1)); line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; } .gr-kid small { font-size: calc(1rem * var(--sb-fs, 1)); color: var(--soft); white-space: nowrap; }
+.gr-kid[aria-pressed="true"] { background: #e3ecff; box-shadow: inset 0 0 0 4px var(--blue); }
+.gr-bar { width: 86%; height: 0.55rem; margin: 0.15rem 0 0.1rem; border-radius: 1rem; background: #eadfca; overflow: hidden; } .gr-bar i { display: block; height: 100%; border-radius: inherit; background: #2f9e58; } .gr-bar.is-full i { background: #f0ab00; }
+
+/* 옷장 */
+.gr-room { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 0.7rem; }
+.gr-show { position: relative; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); align-items: center; gap: 0.8rem; padding: 0.6rem 1.2rem 0.6rem 0.6rem; border-radius: 1.4rem; overflow: hidden; background: radial-gradient(ellipse 90% 46% at 32% 104%, #86cc80 0 99%, transparent 100%), linear-gradient(#a8ddf4, #e6f6fb); }
+.gr-me { min-height: 0; height: 100%; display: grid; place-items: end center; } .gr-me img { max-width: 100%; height: 100%; max-height: 25rem; min-height: 0; object-fit: contain; object-position: bottom; }
+.gr-who { min-width: 0; } #grow h3 { margin: 0; font-family: inherit; font-weight: 400; letter-spacing: 0; font-size: calc(2.7rem * var(--sb-fs, 1)); line-height: 1.15; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; } .gr-who p { margin: 0.35rem 0 0; font-size: calc(1.3rem * var(--sb-fs, 1)); line-height: 1.35; word-break: keep-all; } .gr-who p b { font-weight: 400; }
+.gr-next { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.8rem !important; padding: 0.55rem 0.9rem; border-radius: 1.1rem; background: rgb(255 255 255 / 0.82); } .gr-next img { width: 4rem; height: 4rem; flex: none; } .gr-next b { color: var(--red); }
+.gr-items { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+.gr-items button { min-width: 0; min-height: 5.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.05rem; padding: 0.35rem 0.2rem 0.4rem; border-radius: 1.1rem; background: #fff; box-shadow: inset 0 0 0 2px var(--line); } .gr-items img { height: min(4.6rem, 8.4vh); width: auto; } .gr-items span { font-size: calc(1.05rem * var(--sb-fs, 1)); line-height: 1.2; white-space: nowrap; letter-spacing: -0.02em; }
+.gr-items [aria-pressed="true"] { background: #fff0c2; box-shadow: inset 0 0 0 4px #e0a400; }
+#grow .gr-items .is-shut { opacity: 1; background: #efe5d2; box-shadow: none; } .is-shut img { filter: brightness(0); opacity: 0.2; } .is-shut span { color: var(--soft); }
+.gr-chars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35rem; } .gr-chars button { min-width: 0; min-height: 3.6rem; display: grid; place-items: center; padding: 0.1rem 0; border-radius: 0.9rem; background: #f8ecd6; } .gr-chars img { width: 100%; max-width: 4.6rem; height: auto; } .gr-chars [aria-pressed="true"] { background: #cfe0ff; box-shadow: 0 0 0 3px var(--blue); }
+.gr-none { flex: 1; display: grid; place-items: center; font-size: calc(1.6rem * var(--sb-fs, 1)); color: var(--soft); }
+
+/* 설정 */
+.gr-foot { display: flex; align-items: center; gap: 0.6rem 1.4rem; padding-top: 0.7rem; border-top: 3px dashed var(--line); } .gr-per { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; font-size: calc(1.15rem * var(--sb-fs, 1)); }
+.gr-seg { display: inline-flex; align-items: center; padding: 0.2rem; border-radius: 1.6rem; background: #f3e4cb; } #grow .gr-seg button { min-width: 3.6rem; min-height: 2.75rem; padding: 0 0.8rem; border-radius: 1.4rem; font-size: calc(1.1rem * var(--sb-fs, 1)); } #grow .gr-seg [aria-pressed="true"], .gr-seg .is-on { background: var(--ink); color: #fff; }
+.gr-seg label { display: inline-flex; align-items: center; gap: 0.15rem; min-height: 2.75rem; padding: 0 0.9rem 0 0.4rem; border-radius: 1.4rem; } .gr-seg input { width: 3.2em; min-height: 2.3rem; border: 0; border-radius: 1.2rem; padding: 0; text-align: center; font: inherit; color: var(--ink); background: #fff; } .gr-seg input::placeholder { color: var(--soft); }
+.gr-foot .rc-opt { gap: 0.7rem; padding: 0 0.4rem; background: none; }
+
+/* 새로 얻었다는 알림. 누르면 그 아래가 눌림 */
+#grow-note { --ink: #3d2b20; position: fixed; left: 0; right: 0; bottom: 0.7rem; z-index: 125; width: max-content; max-width: calc(100vw - 1.5rem); margin: 0 auto; display: flex; align-items: center; gap: 0.6rem 1.4rem; padding: 0.3rem 1.8rem 0.3rem 1rem; border-radius: 1.6rem; background: #fffaf0; color: var(--ink); box-shadow: 0 0 0 3px var(--ink), 0 0.8rem 2rem rgb(60 35 10 / 0.4); font-family: Jua, "Nanum Gothic", sans-serif; pointer-events: none; animation: gr-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+#grow-note[hidden] { display: none; } #grow-note p { order: 1; flex: none; margin: 0; font-size: calc(1.7rem * var(--sb-fs, 1)); line-height: 1.25; } #grow-note.is-many { padding-left: 1.8rem; padding-right: 1rem; } #grow-note.is-many p { order: 0; max-width: 8em; font-size: calc(1.45rem * var(--sb-fs, 1)); word-break: keep-all; }
+#grow-note div { min-width: 0; display: flex; align-items: center; gap: 0.3rem 1rem; } #grow-note figure { min-width: 0; display: flex; align-items: center; gap: 0.1rem; margin: 0; } #grow-note img { height: 6.4rem; width: auto; } #grow-note:not(.is-many) figcaption { display: none; } #grow-note figcaption b { display: block; font-weight: 400; font-size: calc(1.3rem * var(--sb-fs, 1)); line-height: 1.2; white-space: nowrap; } #grow-note figcaption small { font-size: calc(1rem * var(--sb-fs, 1)); color: #6b5444; white-space: nowrap; } #grow-note div > span { font-size: calc(1.3rem * var(--sb-fs, 1)); white-space: nowrap; }
+@keyframes gr-in { from { transform: translateY(2.5rem) scale(0.9); opacity: 0; } }
+@media (max-width: 1100px) { .gr-main { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); } .gr-foot { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { #grow-note { animation: none; } }

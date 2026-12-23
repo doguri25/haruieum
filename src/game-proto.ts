@@ -9,7 +9,9 @@
 //   사진·글(3.17.0): 칠판이 확인한 휴대폰의 uid 를 up 에 적으면 그 휴대폰만 mail 에 올릴 수 있음 → 칠판이 받는 즉시 지움. 이것만 규칙을 새로 더함
 //   리모컨(3.15.0, 3.16.0): s.seed = -40000 이하이고 발표 끝나는 시각까지 담음 · s.go 타이머 끝나는 시각 · s.b 칸마다 작은 수 · run.x 누른 단추. 아래 packRemote · packCmd
 //   run     OX: w 0=O 1=X · 줄다리기: x = 당긴 힘 / 50 · 연산 대결: x = 맞힌 개수 / 20, k 2 = 다섯 문제 넘게 잇달아 맞히는 중 · 투표: x = 고른 보기들(비트) / 2 · 신호등: x = 1 초록 2 노랑 3 빨강
-//  문제·질문·보기 글과 이름은 보내지 않음 (칠판에서 읽음)
+//   꾸민 모습(3.22.0): s.b 의 소수 다섯째 자리 아래에 (packLook). 놀이가 쓰는 앞자리는 그대로라 예전 학생 화면도 문제없음 · 대기실에서는 s.b 에 이것만
+//           학생이 대기실에서 꾸미개를 바꾸면 p.c 뒤에 "x + 자리(a~d) + 누른 차례(a~z)" 를 붙여 부탁하고, 칠판이 바꿔 입혀서 다시 보냄 (packAsk)
+//  문제·질문·보기 글과 이름, 점수는 보내지 않음 (칠판에서 읽음)
 // ============================================================
 export type Game = "race" | "ox" | "tug" | "math" | "poll" | "signal" | "remote";
 export const OX = { LOBBY: -100, ASK: -101, SHUT: -102, O: -103, X: -104 } as const;
@@ -40,6 +42,19 @@ export const countOf = (b: number | undefined) => Math.round(((b ?? 1) - 1) * 10
 /** 줄다리기: 당긴 힘 ↔ run.x */
 export const packPull = (k: number) => Math.min(40, Math.round(k) / 50);
 export const pullOf = (x: number) => Math.round(x * 50);
+
+// ---------------------------------------------------------------- 꾸민 모습 (3.22.0)
+/** wear 입은 모습(wear.ts), slots 자리마다 얻은 것이 있는지(비트), char 칠판에 정해 둔 캐릭터의 차례+1 (0 은 정한 적 없음) */
+export interface Look { wear: number; slots: number; char: number }
+export const packLook = (b: number, k: Look) => (Math.round(b * 1e4) * 1e6 + k.wear + k.slots * 4096 + k.char * 65536) / 1e10;
+export function lookIn(b: number): Look { const k = Math.round(b * 1e10) % 1e6; return { wear: k % 4096, slots: (k >> 12) & 15, char: k >> 16 }; }
+/** 꾸민 모습을 뺀 값 (달리기의 빠르기) */
+export const baseOf = (b: number) => Math.floor(Math.round(b * 1e10) / 1e6) / 1e4;
+/** 대기실의 학생 기기: 이 자리의 꾸미개를 다음 것으로 바꿔 달라. tick 은 잇달아 눌러도 글이 달라지게 */
+export const packAsk = (id: string, slot: number, tick: number) => `${id}x${"abcd"[slot]}${String.fromCharCode(97 + (tick % 26))}`;
+export function askOf(c: string) { const m = /^([a-z]{2,7})x([a-d])([a-z])$/.exec(c); return m ? { id: m[1], slot: m[2].charCodeAt(0) - 97, tick: m[3].charCodeAt(0) - 97 } : null; }
+/** p.c 에서 캐릭터만 */
+export const idOf = (c: string) => askOf(c)?.id ?? c;
 
 // ---------------------------------------------------------------- 투표
 /** 학생 기기에도 글이 나오는 보기 묶음. 0번은 직접 적은 보기 → 학생 기기에는 번호만, 글은 칠판에서 읽음 */

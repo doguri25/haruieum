@@ -6,14 +6,18 @@
 // ============================================================
 import { copyText } from "./copy";
 import { dutiesOf, iso } from "./duty";
+import { everyone } from "./game-room";
 import { esc, icons, loadGroups, nameOf, roster } from "./groups";
 import { handinOf } from "./handin";
 import { MOODS, moodOf, moodSvg } from "./mood";
+import { charURL } from "./race-art";
 import { hits, loadLog, type Entry, signed, startOf } from "./score-log";
 
-const $ = (id: string) => document.getElementById(id);
+const $ = (id: string) => document.getElementById(id), W = window as any;
 type Term = "week" | "month" | "term" | "all"; const TERMS: Array<[Term, string]> = [["week", "이번 주"], ["month", "이번 달"], ["term", "이번 학기"], ["all", "전체"]];
 let who = 0, term: Term = "term", note = "";
+/** 이 학생의 캐릭터 (3.22.0) */
+const pal = (n: number) => { const k = everyone().find((x) => x.n === n)!; return charURL(k.char, k.band); };
 
 /** 기간의 첫날 "YYYY-MM-DD". 전체는 "" */
 export function since(t: Term, d = new Date()): string {
@@ -42,7 +46,7 @@ function sheet(c: Card) {
 function render() {
   const main = $("student-main"); if (!main) return; const kids = roster(), at = kids.findIndex((k) => k.n === who), k = kids[at], from = since(term), log = loadLog(), f = document.activeElement as HTMLElement | null, was = f && $("modal-student")!.contains(f) ? (["kid", "term", "act"] as const).map((x) => (f.dataset[x] ? `[data-${x}="${f.dataset[x]}"]` : "")).find(Boolean) : "", top = main.querySelector(".slog-who")?.scrollTop ?? 0;
   main.innerHTML = `<nav class="slog-who st-who" aria-label="학생 고르기">${kids.map((x) => `<button type="button" data-kid="${x.n}" aria-pressed="${x.n === who}"><span class="sb-num">${x.n}</span><b>${esc(x.name || `${x.n}번`)}</b></button>`).join("")}</nav>
-    <div class="st-page">${k ? `<div class="st-head"><h3><b class="sb-num">${k.n}</b>${esc(k.name || "번")}</h3><button type="button" class="sb-win-btn" data-act="prev" aria-label="앞 학생"${at ? "" : " disabled"}><i data-lucide="chevron-left"></i></button><button type="button" class="sb-win-btn" data-act="next" aria-label="다음 학생"${at < kids.length - 1 ? "" : " disabled"}><i data-lucide="chevron-right"></i></button></div>${sheet(gather(k.n, from, log))}`
+    <div class="st-page">${k ? `<div class="st-head"><button type="button" class="st-pal" data-act="pal" title="캐릭터 키우기" aria-label="${esc(nameOf(k, k.n))}의 캐릭터 키우기"><img src="${pal(k.n)}" alt="" draggable="false"></button><h3><b class="sb-num">${k.n}</b>${esc(k.name || "번")}</h3><button type="button" class="sb-win-btn" data-act="prev" aria-label="앞 학생"${at ? "" : " disabled"}><i data-lucide="chevron-left"></i></button><button type="button" class="sb-win-btn" data-act="next" aria-label="다음 학생"${at < kids.length - 1 ? "" : " disabled"}><i data-lucide="chevron-right"></i></button></div>${sheet(gather(k.n, from, log))}`
       : `<div class="st-empty"><i data-lucide="contact-round"></i><p><b>학생을 고르면 기록이 한 장에 모여요</b>점수와 사유, 낸 것과 안 낸 것, 출석과 기분이 칠판에 크게 보여요.<br>아이들이 보고 있지 않을 때 열어 주세요.</p></div>`}</div>`;
   $("student-foot")!.innerHTML = `<span class="sb-fs-seg" role="group" aria-label="기간">${TERMS.map(([t, l]) => `<button type="button" data-term="${t}" aria-pressed="${term === t}">${l}</button>`).join("")}</span><span class="hi-say" role="status">${esc(note || (from ? `${short(from)}부터` : ""))}</span><button type="button" class="sb-w-btn" data-act="text"${k ? "" : " disabled"}><i data-lucide="clipboard-copy"></i>글로 복사</button><button type="button" class="sb-w-btn" data-act="table"><i data-lucide="sheet"></i>반 전체 엑셀용으로 복사</button>`;
   icons(); main.querySelector(".slog-who")!.scrollTop = top; if (was) (document.querySelector<HTMLElement>(`#modal-student ${was}:not(:disabled)`) ?? main.querySelector<HTMLElement>('[aria-pressed="true"]'))?.focus({ preventScroll: true }); main.querySelector('.st-who [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
@@ -67,7 +71,7 @@ function step(by: number) { const kids = roster(), i = kids.findIndex((k) => k.n
 function click(e: Event) {
   const d = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset; if (!d) return; if (d.kid) who = Number(d.kid); else if (d.term) term = d.term as Term;
   else switch (d.act) {
-    case "prev": step(-1); return; case "next": step(1); return;
+    case "pal": { const n = who; W.closeModal("modal-student"); W.grow.open(n); return; } case "prev": step(-1); return; case "next": step(1); return;
     case "text": case "table": { const one = d.act === "text"; void copyText(one ? asText(who) : asTable()).then((ok) => { note = !ok ? "복사하지 못했어요" : one ? `${nameOf(roster().find((k) => k.n === who), who)} 기록을 복사했어요` : "복사했어요. 엑셀에 붙여 넣어요"; render(); }); return; } default: return;
   } note = ""; render();
 }

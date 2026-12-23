@@ -43,10 +43,10 @@ export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z2-9]/g, ""
 const room = (code: string): DatabaseReference => ref(db, `rooms/${code}`);
 
 // ---------------------------------------------------------------- 칠판
-export async function openRoom(nums: number[], seed?: number): Promise<string> {
+export async function openRoom(nums: number[], seed?: number, b?: Record<string, number>): Promise<string> {
   await within(connect());
   const code = Array.from(crypto.getRandomValues(new Uint32Array(6)), (v) => ABC[v % ABC.length]).join("");
-  const made = set(room(code), { host: uid, at: serverTimestamp(), nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait", ...(seed === undefined ? {} : { seed }) } });
+  const made = set(room(code), { host: uid, at: serverTimestamp(), nums: Object.fromEntries(nums.map((n) => [n, true])), s: { r: 0, p: "wait", ...(seed === undefined ? {} : { seed }), ...(b ? { b } : {}) } });
   try { await within(made); } catch (e) { void remove(room(code)).catch(() => undefined); throw e; } return code; // 3.16.1: 만든 때는 서버가 적음 (전에는 교실 컴퓨터의 시계가 2초만 빨라도 켜고 나서 첫 방이 규칙에 막혔음). 3.16.0: 끊긴 채 만든 방이 이어진 뒤에 주인 없이 남지 않게
 }
 export function watchRoom(code: string, cb: (r: Room | null) => void) { rooms++; let on = true; const off = onValue(room(code), (s) => cb(s.val()), () => cb(null)); return () => { if (on) { on = false; rooms--; } off(); }; }

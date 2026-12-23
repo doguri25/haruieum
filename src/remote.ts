@@ -126,6 +126,7 @@ function openPanel(k: Panel): number | boolean {
   const p = PANEL[k], now = under(); if (!p) return false; front(); if (p.on() && k !== "talk") return true;
   if (k !== "works" && (SCENES as readonly string[]).includes(k) && visible("works")) W.works.close();
   if (k !== "works" && (SCENES as readonly string[]).includes(k) && now && now !== k) { if (quitOf(now) || now === "council" || talkNow()) return WHY.BUSY; W[now].close(); } // 하던 놀이를 휴대폰에서 실수로 덮지 않게
+  if ((SCENES as readonly string[]).includes(k)) W.grow?.close(); // 캐릭터 키우기 화면 뒤에 가리지 않게 (3.22.0)
   p.set(true); return p.on();
 }
 const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v)}점`;

@@ -25,6 +25,7 @@ import { initFontScale } from "./font-scale";
 import { initGroups } from "./groups";
 import { initNumpad } from "./numpad";
 import { initScore } from "./score";
+import { initGrow } from "./grow-ui";
 import { initRace } from "./race";
 import { initGoal } from "./goal";
 import { initHandin } from "./handin";
@@ -88,6 +89,7 @@ import "./works.css"; // 3.17.0 작품 사진
 import "./students.css"; // 3.12.0 기분 출석 · 학생별 모아 보기
 import "./nap.css"; // 3.21.0 조용히 지키기
 import "./signal.css"; // 3.21.0 다 했어요 신호등
+import "./grow.css"; // 3.22.0 캐릭터 키우기
 import "./palette.css"; // 3.13.0 테마마다의 도구 색·과목 색·배경 그림 (scripts/palette.mjs)
 import "./themes.css"; // 3.3.0 모양까지 다른 테마 (맨 뒤)
 import "./themes-more.css"; // 3.9.0 노선도·픽셀 모험·급식판·한옥, 청포도·초코 체리
@@ -218,7 +220,7 @@ async function boot() {
   try { initShell(); } catch (e) { console.error("새 화면 준비 실패:", e); }
   try { initWidgets(); } catch (e) { console.error("첫 화면 위젯 준비 실패:", e); }
   // 3.4.0 모둠·자리, 점수판, 당번·D-day 위젯 · 3.5.0 달리기 · 3.8.0 OX 퀴즈, 줄다리기
-  for (const init of [initGroups, initNumpad, initScore, initDuty, initHandin, initGoal, initMood, initBirthday, initMorning, initRecess, initStudent, initRace, initOX, initTug, initMath, initPoll, initCho, initTalk, initCouncil, initNap, initSignal, initClasses, initWorks, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
+  for (const init of [initGroups, initNumpad, initScore, initDuty, initHandin, initGoal, initMood, initBirthday, initMorning, initRecess, initStudent, initGrow, initRace, initOX, initTug, initMath, initPoll, initCho, initTalk, initCouncil, initNap, initSignal, initClasses, initWorks, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
   try { initFloatingPanels(); } catch (e) { console.error("떠 있는 창 준비 실패:", e); }
   initFit();            // Dock 너비 맞춤
   initMotion();         // 열고 닫는 효과·클릭 효과

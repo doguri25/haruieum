@@ -8,10 +8,12 @@
 // ============================================================
 import "@fontsource/jua";
 import "./student.css";
-import { BANDS, bigText, CHARS, charOf, charURL, putChar } from "../src/race-art";
+import { BANDS, bigText, CHARS, charOf, charURL, lookOf, putChar } from "../src/race-art";
 import { DashRace, makeCourse, runSpeed, STEP } from "../src/race-sim";
 import * as net from "../src/race-net";
-import { countOf, gameOf, sideOf, type Game } from "../src/game-proto";
+import { askOf, baseOf, countOf, gameOf, idOf, lookIn, packAsk, sideOf, type Game } from "../src/game-proto";
+import { SLOTS, wearIn, WEARS } from "../src/wear";
+import { wearURL } from "../src/wear-art";
 import { showOX, stopOX } from "./ox";
 import { missed, showMath, stopMath } from "./math";
 import { showPoll, stopPoll } from "./poll";
@@ -28,6 +30,10 @@ let side: 0 | 1 = 0, race: DashRace | null = null, round = -1, sent = 0, sentAs 
 const band = () => BANDS[(Number(n) - 1 + 90) % BANDS.length];
 const saved = () => { try { return charOf(localStorage.getItem("hr.char") ?? "")?.id; } catch { return undefined; } };
 const keepChar = () => { try { localStorage.setItem("hr.char", char); } catch { /* 저장이 막힌 기기 */ } };
+/** 꾸민 모습 (3.22.0). 칠판이 신호에 얹어 보냄. 놀이 중에 끼지 못한 때는 기다리며 보던 모습 그대로 */
+let worn = 0, slots = 0, tick = 0, busy = 0;
+const look = () => lookOf(char, worn);
+function dress() { const b = state!.b?.[n], k = b === undefined ? null : lookIn(b), was = worn; if (k) worn = k.wear; else if (state!.p === "wait") worn = 0; slots = state!.p === "wait" ? k?.slots ?? 0 : 0; if (worn !== was) busy = 0; }
 const secs = (t: number) => `${t.toFixed(2)}초`;
 function page(name: string, html: string, cls = "") { view = name; app.innerHTML = `<div class="page ${cls}">${html}</div>`; }
 const on = (sel: string, fn: (b: HTMLElement) => void) => app.querySelectorAll<HTMLElement>(sel).forEach((b) => b.addEventListener("click", () => fn(b)));
@@ -44,7 +50,7 @@ async function enter(k: string) {
   leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
   try {
     await net.within(net.connect()); if (!(await net.roomExists(k))) { askCode("그런 방이 없어요. 칠판의 방 번호를 다시 봐요"); return; }
-    const mine = await net.myInfo(k); if (code !== k) return; if (mine) { n = mine.n; char = charOf(mine.c)?.id ?? CHARS[0].id; }
+    const mine = await net.myInfo(k); if (code !== k) return; if (mine) { n = mine.n; mark(mine.c); }
   } catch { if (code === k) trouble(); return; }
   stops.push(
     net.watch<number>(k, "at", (v) => { if (v === null) bye(); }),
@@ -56,22 +62,24 @@ async function enter(k: string) {
   );
   const beat = window.setInterval(() => { if (!document.hidden) { alive(); regain(); } }, 15000); stops.push(() => window.clearInterval(beat));
 }
+/** 이미 앉아 있던 자리의 캐릭터 */
+function mark(c: string) { char = charOf(idOf(c))?.id ?? CHARS[0].id; tick = (askOf(c)?.tick ?? 0) + 1; }
 let line = false;
 /** 이어져 있다고 다시 알림 (3.16.0). QR을 두 번 찍어 탭이 둘이면, 옛 탭을 닫을 때 서버가 '끊김' 으로 적어 놀이에서 빠졌음 */
 function alive() { if (n && line) void net.here(code).catch(() => undefined); }
 /** 번호를 누른 때 인터넷이 끊겼다가 나중에 자리에 앉은 경우: 그 번호로 이어서 (예전엔 새로 고칠 때까지 어떤 번호도 고를 수 없었음) */
 function regain() {
   if (n || !line || view === "sit" || gameOf(state?.seed) === "remote") return; const k = Object.keys(seats).find((x) => seats[x] === net.me()); if (!k) return;
-  void net.myInfo(code).then((m) => { if (n || view === "sit" || !m || m.n !== k) return; n = k; char = charOf(m.c)?.id ?? CHARS[0].id; note = ""; alive(); view = ""; route(); }).catch(() => undefined);
+  void net.myInfo(code).then((m) => { if (n || view === "sit" || !m || m.n !== k) return; n = k; mark(m.c); note = ""; alive(); view = ""; route(); }).catch(() => undefined);
 }
 function bye() { const far = isRemote(); leave(); page("bye", far ? `<h1>연결을 끊었어요</h1><p>다시 쓰려면 칠판의 ‘휴대폰 리모컨’에서 새 QR을 찍어요.</p>` : `<h1>다 끝났어요</h1><p>또 하려면 칠판의 새 QR을 찍어요.</p>`, "mid"); }
 
 /** 지금 상태에 맞는 화면으로 */
 function route() {
   if (!state) return; if (gameOf(state.seed) === "remote") { view = "remote"; showRemote(state, seated ? seats : null, { app, code }); return; }
-  if (!n) { stopOX(); stopTug(); stopMath(); stopPoll(); stopSignal(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n]; stay(game === "race" || game === "tug" || game === "math");
+  if (!n) { stopOX(); stopTug(); stopMath(); stopPoll(); stopSignal(); pickNumber(); return; } dress(); const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n]; stay(game === "race" || game === "tug" || game === "math");
   if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug(); if (!playing || game !== "math") stopMath(); if (!playing || game !== "poll") stopPoll(); if (!playing || game !== "signal") stopSignal();
-  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; if (game === "signal") { showSignal(state, { app, code, n, char, band: band(), change }); return; } (game === "ox" ? showOX : game === "poll" ? showPoll : game === "math" ? showMath : showTug)(state, { app, code, n, char, band: band() }); return; }
+  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; if (game === "signal") { showSignal(state, { app, code, n, char: look(), band: band(), change }); return; } (game === "ox" ? showOX : game === "poll" ? showPoll : game === "math" ? showMath : showTug)(state, { app, code, n, char: look(), band: band() }); return; }
   if (state.p === "end" && rank?.[n]) result(game); else wait(game);
 }
 
@@ -87,7 +95,7 @@ function pickNumber() {
 async function sit(k: string) {
   // 누른 김에 화면 가득 (안 되는 기기는 그냥 넘어감)
   fill(); page("sit", `<h1>${k}번으로 들어가는 중이에요</h1>`, "mid"); note = "";
-  const as = saved() ?? CHARS[(Number(k) - 1) % CHARS.length].id;
+  worn = slots = 0; const b = state?.b?.[k], as = (b && CHARS[lookIn(b).char - 1]?.id) || saved() || CHARS[(Number(k) - 1) % CHARS.length].id; // 칠판에 정해 둔 내 캐릭터가 먼저 (여럿이 돌려 쓰는 태블릿)
   try { await net.sit(code, k, as); if (view !== "sit") return; n = k; char = as; void net.here(code).catch(() => undefined); }
   catch (e) { if (view !== "sit") return; note = (e as Error).message === "timeout" ? "인터넷이 느려요. 다시 눌러 봐요" : "그 번호는 방금 다른 친구가 골랐어요"; }
   view = ""; route();
@@ -110,9 +118,11 @@ const SOON: Record<Game, [string, string, string, string]> = {
 function wait(game = gameOf(state?.seed)) {
   if (!lock) awake(); const late = state?.p === "go" || (game === "signal" && state?.p === "end") ? 2 : 0; // 신호등의 end 는 칠판이 꺼지거나 끊긴 것 (3.21.1)
   document.documentElement.style.setProperty("--band", band());
-  page("wait", `<div class="me"><img src="${charURL(char, band(), "happy", 2)}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${SOON[game][late]}</h1><p>${SOON[game][late + 1]}</p></div></div>
-    <div class="chars" role="group" aria-label="캐릭터 고르기">${CHARS.map((x) => `<button data-c="${x.id}" aria-label="${x.name}" aria-pressed="${x.id === char}"><img src="${charURL(x.id, band())}" alt="" draggable="false"></button>`).join("")}</div><button class="sub">번호 바꾸기</button>`);
+  page("wait", `<div class="me"><img src="${charURL(look(), band(), "happy", 2)}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${SOON[game][late]}</h1><p>${SOON[game][late + 1]}</p></div></div>
+    ${slots ? `<div class="wears" role="group" aria-label="꾸미개 바꾸기">${SLOTS.map((t, s) => { if (!(slots & (1 << s))) return ""; const no = wearIn(worn)[s], w = WEARS.find((x) => x.slot === s && x.no === no); return `<button data-w="${s}" aria-label="${t} 바꾸기. 지금은 ${w?.name ?? "없음"}">${w ? `<img src="${wearURL(w.slot, no, band())}" alt="" draggable="false">` : "<i></i>"}<b>${t}</b></button>`; }).join("")}</div>` : ""}<div class="chars" role="group" aria-label="캐릭터 고르기">${CHARS.map((x) => `<button data-c="${x.id}" aria-label="${x.name}" aria-pressed="${x.id === char}"><img src="${charURL(lookOf(x.id, worn), band())}" alt="" draggable="false"></button>`).join("")}</div><button class="sub">번호 바꾸기</button>`);
   on("[data-c]", (b) => { char = b.dataset.c!; keepChar(); void net.setChar(code, char).catch(() => undefined); wait(); });
+  // 바꿔 달라고 부탁하고, 칠판이 갈아입혀 답할 때까지(길어도 1초) 다시 누른 것은 넘김
+  on("[data-w]", (b) => { if (performance.now() < busy) return; busy = performance.now() + 1000; void net.setChar(code, packAsk(char, Number(b.dataset.w), tick++)).catch(() => undefined); });
   on(".sub", change);
 }
 /** 자리를 비우고 번호를 다시 고름 */
@@ -121,19 +131,19 @@ function result(game: Game) {
   if (game === "math") { mathResult(); return; }
   const k = rank![n], tug = game === "tug", won = tug ? k === 1 : k <= 3; document.documentElement.style.setProperty("--band", band());
   const [big, line, foot] = tug ? [["이겼어요!", "잘 버텼어요", "비겼어요"][k - 1] ?? "", pulled() ? `내가 당긴 힘 ${pulled()}` : "모두 애썼어요", "칠판을 봐요"] : [`${k}등`, game === "ox" ? `${state!.go}문제 중 ${countOf(state!.b?.[n])}문제를 맞혔어요` : time ? secs(time) : "끝까지 달리느라 애썼어요", "칠판에서 모두의 순위를 봐요"];
-  page("result", `<div class="me"><img src="${charURL(char, tug ? bandOf(side) : band(), won ? "happy" : "stand", 2)}" alt=""><div><p class="rank${tug ? " word" : ""}">${big}</p><h1>${line}</h1></div></div><p>${foot}</p>`);
+  page("result", `<div class="me"><img src="${charURL(look(), tug ? bandOf(side) : band(), won ? "happy" : "stand", 2)}" alt=""><div><p class="rank${tug ? " word" : ""}">${big}</p><h1>${line}</h1></div></div><p>${foot}</p>`);
 }
 
 /** 연산 대결: 등수보다 맞힌 개수를 크게. 3등까지만 등수를 알려 줌. 틀린 문제는 이 기기에만 남아 있다가 다시 보여 줌 */
 function mathResult() {
   const k = rank![n], got = countOf(state!.b?.[n]), again = missed().slice(0, 6); document.documentElement.style.setProperty("--band", band());
-  page("result", `<div class="me"><img src="${charURL(char, band(), got ? "happy" : "stand", 2)}" alt=""><div><p class="rank word">${got}문제</p><h1>${got && k <= 3 ? `${k}등이에요!` : got ? "끝까지 잘 풀었어요" : "다음 판에 더 풀어 봐요"}</h1></div></div>${again.length ? `<div class="again"><p>다시 볼 문제</p><ul>${again.map((q) => `<li>${q.text} = <b>${q.answer}</b></li>`).join("")}</ul></div>` : `<p>칠판에서 모두의 기록을 봐요</p>`}`);
+  page("result", `<div class="me"><img src="${charURL(look(), band(), got ? "happy" : "stand", 2)}" alt=""><div><p class="rank word">${got}문제</p><h1>${got && k <= 3 ? `${k}등이에요!` : got ? "끝까지 잘 풀었어요" : "다음 판에 더 풀어 봐요"}</h1></div></div>${again.length ? `<div class="again"><p>다시 볼 문제</p><ul>${again.map((q) => `<li>${q.text} = <b>${q.answer}</b></li>`).join("")}</ul></div>` : `<p>칠판에서 모두의 기록을 봐요</p>`}`);
 }
 
 // ---------------------------------------------------------------- 달리기
 const ARROW = (r: number) => `<svg viewBox="4 4 16 16" aria-hidden="true"><path stroke-linejoin="round" d="${r ? "M6 9h6V5l7 7-7 7v-4H6z" : "M18 15h-6v4l-7-7 7-7v4h6z"}"/></svg>`;
 async function startRun(s: net.RoomState) {
-  const k = n; round = s.r; time = 0; sent = 0; sentAs = ""; const d = new DashRace([s.b![n]], makeCourse(s.seed!), true); race = d; document.documentElement.style.setProperty("--band", band());
+  const k = n; round = s.r; time = 0; sent = 0; sentAs = ""; const d = new DashRace([baseOf(s.b![n])], makeCourse(s.seed!), true); race = d; document.documentElement.style.setProperty("--band", band());
   view = "run"; app.innerHTML = `<div class="run"><button class="dir" data-row="0" aria-label="왼쪽으로">${ARROW(0)}</button><button class="dash" aria-label="달리기. 빠르게 잇달아 눌러요"><i aria-hidden="true"></i><b>달려!</b></button><button class="dir" data-row="1" aria-label="오른쪽으로">${ARROW(1)}</button>${EDGE}</div>`; resize();
   const pad = app.querySelector<HTMLElement>(".run")!, fine = guard(pad, 3);
   // 정신없이 눌러도 되게 버튼 위쪽의 길도 세 칸으로 나눠 같은 일을 함. 손가락마다 따로 옴
@@ -173,7 +183,7 @@ function frame() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bg, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const u = perUnit(lane), l = lane.left + (lane.width - lane.tw) / 2 - 4, r = l + lane.tw + 8;
   for (let k = Math.floor(p.x - 2); k < p.x + 5; k++) { const y = feet(lane) - (k - p.x) * u; c.fillStyle = "#7cc476"; if (((k % 2) + 2) % 2) { c.fillRect(0, y - u, l, u); c.fillRect(r, y - u, w - r, u); } if (l > 60 && k % 2 === 0) for (const [x, s] of [[l / 2, 0], [w - l / 2, 5]]) { const z = (((k * 5 + s) % 12) + 12) % 12; putChar(c, CHARS[z].id, BANDS[z % 10], "happy", el * 1.3 + z * 0.17, x, y - u * 0.25, Math.min(90, l * 0.8), dpr); } }
-  drawLane(c, d, 0, { char, band: band() }, lane, el > 0, dpr);
+  drawLane(c, d, 0, { char: look(), band: band() }, lane, el > 0, dpr);
   const mid = w / 2, big = Math.min(w * 0.42, h * 0.32); if (el < 0) bigText(c, String(Math.min(3, Math.ceil(-el))), mid, lane.H * 0.42, big, "#ffd43b"); else if (el < 1) bigText(c, "출발!", mid, lane.H * 0.42, big * 0.62, "#ff6b5e");
 }
 

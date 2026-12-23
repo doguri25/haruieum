@@ -10,7 +10,8 @@
 import { hush, peel } from "./game-stage";
 import { everyone as kids, GameRoom, type Kid, plain, quitButton } from "./game-room";
 import { esc, icons } from "./groups";
-import { BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, putChar, putItem, star, tallLabel } from "./race-art";
+import { bare, BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, lookOf, putChar, putItem, star, tallLabel, topOf } from "./race-art";
+import { wornIn } from "./wear";
 import { netReady } from "./race-config";
 import { AutoRace, boosts, boostText, COURSE, DashRace, type Item, HURDLES, makeCourse, STEP } from "./race-sim";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "./race-track";
@@ -61,7 +62,7 @@ function setup() {
     </div>
     <div class="rc-kids" role="group" aria-label="달릴 학생">${all.map((r, i) => { const on = run.get(r.n); return `<button type="button" class="rc-kid${on ? "" : " is-rest"}" data-kid="${i}" aria-pressed="${i === sel}"><img src="${charURL(r.char, r.band)}" alt="" draggable="false"><span><b>${esc(r.name)}</b><small>${on ? `${r.score}점${boostText(on.boost)}` : "쉬어요"}</small></span></button>`; }).join("")}</div>
     <div class="rc-foot">
-      ${isP ? `<div class="rc-pick rc-tell"><p>학생이 QR로 들어와 번호와 캐릭터를 직접 골라요.</p><p>이름과 점수는 이 칠판에만 보이고, 인터넷으로 보내지 않아요.</p></div>` : `<div class="rc-pick"><p>${me ? `<b>${esc(me.name)}</b>의 캐릭터를 골라요` : "도구 설정의 학생 명렬표를 먼저 채워요"}</p><div class="rc-chars" role="group" aria-label="캐릭터">${CHARS.map((x) => `<button type="button" data-char="${x.id}" title="${x.name}" aria-label="${x.name}" aria-pressed="${me?.char === x.id}"><img src="${charURL(x.id, me?.band)}" alt="" draggable="false"></button>`).join("")}</div></div>`}
+      ${isP ? `<div class="rc-pick rc-tell"><p>학생이 QR로 들어와 번호와 캐릭터를 직접 골라요.</p><p>이름과 점수는 이 칠판에만 보이고, 인터넷으로 보내지 않아요.</p></div>` : `<div class="rc-pick"><p>${me ? `<b>${esc(me.name)}</b>의 캐릭터를 골라요` : "도구 설정의 학생 명렬표를 먼저 채워요"}</p><div class="rc-chars" role="group" aria-label="캐릭터">${CHARS.map((x) => `<button type="button" data-char="${x.id}" title="${x.name}" aria-label="${x.name}" aria-pressed="${!!me && bare(me.char) === x.id}"><img src="${charURL(me ? lookOf(x.id, wornIn(me.char)) : x.id, me?.band)}" alt="" draggable="false"></button>`).join("")}</div></div>`}
       <div class="rc-side"><button type="button" class="rc-btn" data-do="rest">${me && st.off.includes(me.n) ? "다시 달리기" : "이번엔 쉬기"}</button>${isP ? "" : `<button type="button" class="rc-btn" data-do="mix">캐릭터 섞기</button>`}</div>
       <button type="button" class="rc-go" data-do="go"${run.size < least ? " disabled" : ""}><b>${isP ? "QR 띄우기" : "시작"}</b><small>${run.size < least ? "달릴 사람이 모자라요" : isD ? `${run.size}명 · ${k}조` : `${run.size}명`}</small></button>
     </div></div>`;
@@ -224,7 +225,7 @@ function drawLanes(rs: Seen[], order: number[], t: number, items?: Item[]) {
     if (r.dash && !r.time) for (let k = -1; k < 2; k++) limeLine(c, X(i) + k * ch * 0.18, y + 3, X(i) + k * ch * 0.18, y + ch * 0.26, 4);
     c.fillStyle = "rgba(80,50,30,.2)"; c.beginPath(); c.ellipse(X(i), y - 2, ch * 0.24, ch * 0.07, 0, 0, 7); c.fill(); c.globalAlpha = r.gone ? 0.45 : 1;
     putChar(c, me.char, me.band, r.time ? "happy" : r.stun > 0 ? "trip" : hop ? "hop" : count > 0.2 || r.gone ? "stand" : "run", r.time || r.stun ? t * 1.4 : r.x * 46 + i * 0.13, X(i), y - hop, ch, dpr); c.globalAlpha = 1;
-    if (r.time) { const k = order.indexOf(i) + 1; label(c, String(k), X(i), y - ch * (me.char === "rabbit" ? 1.3 : 1.14), Math.min(34, lane * 0.44), "#fff", k <= 3 ? "#d6343f" : "#6b5444"); }
+    if (r.time) { const k = order.indexOf(i) + 1; label(c, String(k), X(i), y - ch * (topOf(me.char) + 0.12), Math.min(34, lane * 0.44), "#fff", k <= 3 ? "#d6343f" : "#6b5444"); }
   });
   rs.forEach((r, i) => { const me = runners[i], y = foot(i), name = r.time ? "#ffe27a" : r.gone ? "rgba(214,205,190,.93)" : "rgba(255,255,255,.93)"; if (tall) tallLabel(c, me.name, mid(i), y + 5, fs, "#3d2b20", name); else label(c, me.name, mid(i), y + fs, fs, "#3d2b20", name); });
   bunting(); if (t > 1 && !order.length) label(c, `지금 1등  ${runners[b].name}`, w / 2, h * 0.075, Math.max(20, h * 0.04), "#fff", "#d6343f");
@@ -258,7 +259,7 @@ function drawResult(dt: number) {
     const x = ranks[k]; if (!x) return; const t = Math.min(1, Math.max(0, (clock - [1.4, 0.8, 0.2][k]) * 2.6)), bh = h * hh * (1 - (1 - t) ** 3), bx = cx + side * (bw + 6), y = floor - bh;
     if (!t) return; c.fillStyle = color; c.strokeStyle = "#4a3529"; c.lineWidth = 3; c.beginPath(); c.roundRect(bx - bw / 2, y, bw, bh + 4, [10, 10, 0, 0]); c.fill(); c.stroke();
     if (bh > h * 0.07) { c.fillStyle = "#4a3529"; c.font = `${h * 0.066}px Jua, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(k + 1), bx, y + h * 0.054); }
-    putChar(c, x.r.char, x.r.band, "happy", clock * 1.1 + k * 0.3, bx, y + 2, ch * (k ? 0.88 : 1), dpr); label(c, x.r.name, bx, y - ch * (k ? 0.88 : 1) - h * (x.r.char === "rabbit" ? 0.055 : 0.03), h * 0.036, "#fff", k ? "#6b5444" : "#d6343f");
+    putChar(c, x.r.char, x.r.band, "happy", clock * 1.1 + k * 0.3, bx, y + 2, ch * (k ? 0.88 : 1), dpr); label(c, x.r.name, bx, y - ch * (k ? 0.88 : 1) * topOf(x.r.char) - h * 0.024, h * 0.036, "#fff", k ? "#6b5444" : "#d6343f");
   });
   c.fillStyle = "#c98f55"; c.fillRect(0, floor + 2, w * 0.51, 5);
   if (clock > 1.8 && !matchMedia("(prefers-reduced-motion: reduce)").matches) for (let i = 0; i < 70; i++) { const s = (i * 7919) % 100 / 100, t = clock - 1.8 - s * 1.4, y = h * 0.15 + t * h * (0.13 + s * 0.12); if (t < 0 || y > h) continue; c.save(); c.translate(cx + ((i * 137) % 100 - 50) / 50 * Math.min(1, t * 1.6) * pw * 0.46 + Math.sin(t * 3 + i) * 10, y); c.rotate(t * 3 + i); c.fillStyle = BANDS[i % 7]; c.fillRect(-5, -3, 10, 6); c.restore(); }
@@ -313,7 +314,7 @@ const tapDir = (b: HTMLElement) => tap(Number(b.closest<HTMLElement>(".rc-pad")!
 export function initRace() {
   el = document.createElement("div"); el.id = "race"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "달리기 시합");
   el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rc-ui"></div>`; document.body.append(el);
-  cv = el.querySelector("canvas")!; c = cv.getContext("2d")!; ui = el.querySelector(".rc-ui")!; st = load();
+  cv = el.querySelector("canvas")!; c = cv.getContext("2d")!; ui = el.querySelector(".rc-ui")!; st = load(); document.addEventListener("sb:char", (e) => { const { n, id } = (e as CustomEvent<{ n: number; id: string }>).detail; st.c[n] = id; });
   room = new GameRoom(ui, {
     kids: () => everyone().filter((r) => !st.off.includes(r.n)), phase: () => (phase === "lobby" ? "lobby" : phase === "net" ? "play" : ""), changed: absorb, lobby: () => { phase = "lobby"; el.dataset.phase = phase; bg = null; resize(); },
     small: (k) => { const b = joined().find((r) => r.n === k.n)?.boost ?? 1; return `${k.score}점${boostText(b)}`; },

@@ -66,7 +66,7 @@ function render() {
   const el = $("floating-score"), box = $("score-body"); if (!el || !box) return; const f = document.activeElement as HTMLElement | null, card = f && el.contains(f) ? f.closest<HTMLElement>("[data-id]")?.dataset.id : undefined, minus = f?.classList.contains("score-sub");
   const isG = st.tab === "g", grid = view === "grid", grouped = loadGroups().groups.length > 0, press = (sel: string, on: (b: HTMLElement) => boolean) => el.querySelectorAll<HTMLElement>(sel).forEach((b) => b.setAttribute("aria-pressed", String(on(b))));
   press(".sb-win-head [data-tab]", (b) => b.dataset.tab === st.tab); press("[data-step]", (b) => Number(b.dataset.step) === st.step); const lb = $("score-logbtn")!; lb.setAttribute("aria-pressed", String(!grid)); lb.querySelector("span")!.textContent = grid ? "기록" : "점수판으로";
-  ($("score-undo") as HTMLButtonElement).disabled = !past.length; $("score-race")!.hidden = isG; $("score-ask")!.setAttribute("aria-checked", String(st.ask)); $("score-steps")!.hidden = st.ask;
+  ($("score-undo") as HTMLButtonElement).disabled = !past.length; $("score-race")!.hidden = $("score-grow")!.hidden = isG; $("score-ask")!.setAttribute("aria-checked", String(st.ask)); $("score-steps")!.hidden = st.ask;
   const own = $("score-step-in") as HTMLInputElement; if (own !== f) own.value = STEPS.includes(st.step) ? "" : String(st.step);
   const sort = $("score-sort")!; sort.hidden = isG; sort.textContent = st.sort === "no" ? "점수순으로" : "번호순으로"; $("score-gn")!.hidden = !isG || grouped; $("score-gn-val")!.textContent = String(st.gn);
   const rows = rowsOf(st.tab), ids = new Set(rows.map((r) => r.id)); if (picked) picked = new Set([...picked].filter((x) => ids.has(x)));

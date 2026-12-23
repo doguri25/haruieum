@@ -45,6 +45,7 @@ export const TOOLS: Tool[] = [
   { key: "handin", group: "ours", label: "제출물 확인", short: "제출물", icon: "inbox", tone: "green", words: "제출물 확인 숙제 과제 검사 가정통신문 회신서 걷기 안 낸 학생 일기장 독서록", run: () => W.handin?.toggle?.(true), dock: () => W.handin?.toggle?.() },
   { key: "mood", group: "ours", label: "기분 출석", icon: "smile-plus", tone: "pink", words: "기분 출석 마음 날씨 감정 결석 등교 출석부 아침 상담 살피기", run: () => W.mood?.toggle?.(true), dock: () => W.mood?.toggle?.() },
   { key: "student", group: "ours", label: "학생별 모아 보기", short: "모아 보기", icon: "id-card", tone: "plum", words: "학생별 모아 보기 상담 통지표 기록 생활기록부 누적 개인 점수 사유 제출물 출석 학기 말", run: () => W.studentCard?.open?.() },
+  { key: "grow", group: "ours", label: "캐릭터 키우기", short: "캐릭터", icon: "shirt", tone: "pink", words: "캐릭터 키우기 꾸미기 꾸미개 모자 망토 옷장 아바타 개인 점수 모으기 보상 동물", run: () => W.grow?.open?.() },
   { key: "goal", group: "ours", label: "우리 반 목표", short: "목표", icon: "thermometer", tone: "red", words: "우리 반 목표 온도계 보상 학급 온도계 칭찬 모으기 점수", run: () => W.goal?.open?.() },
   { key: "groups", group: "ours", label: "모둠 짜기", short: "모둠·자리", icon: "users", tone: "aubergine", words: "모둠 짜기 조 편성 팀 나누기 섞기", run: () => W.classGroups?.open?.("group") },
   { key: "seats", group: "ours", label: "자리 바꾸기", icon: "armchair", tone: "aubergine", words: "자리 바꾸기 배치 좌석 짝 책상 섞기", run: () => W.classGroups?.open?.("seat") },

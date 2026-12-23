@@ -236,7 +236,14 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.21.1 (지금): 다 했어요 신호등·조용히 지키기 버그 수정
+- v3.22.0 (지금): 내 캐릭터 키우기
+  - 꾸미개 목록과 입은 모습을 적는 법은 `src/wear.ts`(자료만), 그림은 `src/wear-art.ts`, 모으고 입히는 것은 `src/grow.ts`, 화면 `#grow` 와 알림 `#grow-note` 는 `src/grow-ui.ts` · `src/grow.css`. 저장은 반마다 `sb.grow`
+  - 모은 점수는 `sb:score` 를 듣고 받은 점수만 더함(되돌리면 그만큼 뺌). 빼기·초기화는 세지 않음. 처음 켤 때 `sb.scores` 와 `sb.scoreLog` 에서 시작값과 '몇 점마다' 를 정함
+  - 캐릭터를 가리키는 글이 `"rabbit"` 또는 `"rabbit/67"`(꾸민 토끼). `Kid.char` 에 이 글이 들어가고 `race-art` 의 그림 함수가 모두 받으므로 놀이마다 고칠 것이 없음. 캐릭터 id 가 필요하면 `bare()`, 이름표 높이는 `topOf()`
+  - 학생 기기: 규칙을 바꾸지 않으려고 `s.b` 의 소수 다섯째 자리 아래에 꾸민 모습을 얹음(`packLook` · `lookIn` · `baseOf`). `GameRoom.send` 가 한곳에서 얹음. 학생이 대기실에서 바꿔 입으면 `p.c` 뒤에 `x + 자리 + 차례` 를 붙여 부탁(`packAsk`). 방에는 이름·점수·몇 개 얻었는지를 보내지 않음
+  - 새 꾸미개는 `WEARS` 맨 뒤에만 더하고 `CHARS` 의 차례는 바꾸지 않음(학생 기기가 그 번호로 읽음)
+  - 검사: `node tests/check.cjs grow`, `node tests/wear.cjs`(칠판 1대 + 휴대폰 2대, 에뮬레이터)
+- v3.21.1: 다 했어요 신호등·조용히 지키기 버그 수정
   - 마이크로 재는 곳(소음 측정기, 조용히 지키기)은 `soundBusy()` 대신 `appSound()` 를 봄: 종·안내에 더해 `playJingle` 효과음과 그 울림(0.6초)까지
   - `GameRoom` 에 `keep` 을 더함(신호등만 씀): 칠판이 끊기면 서버가 `s/p` 를 "end" 로 바꾸고, 다시 이어지면 마지막 상태를 다시 적음. 학생 화면은 "end" 를 '칠판을 기다리고 있어요' 로 보임. 보안 규칙은 그대로
   - `#floating-signal` 의 이름 칸은 화면에 들 만큼만 늘어나고 넘치면 밀어 봄. 반을 바꾸면 `signal.off()`
