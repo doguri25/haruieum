@@ -309,7 +309,7 @@
 .skin-card { min-width: 0; }
 .skin-card .sb-skin-thumb { margin-bottom: 0.35rem; box-shadow: 0 0 0 1px rgb(var(--sk-line-2)); }
 .sb-qs-shapes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.45rem; }
-.sb-qs-shapes button { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: calc(0.78rem * var(--sb-fs, 1)); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.sb-qs-shapes button { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: calc(0.78rem * var(--sb-fs, 1)); font-weight: 700; line-height: 1.2; word-break: keep-all; cursor: pointer; } /* 3.19.3: 칸보다 긴 이름은 두 줄로 (픽셀 글꼴에서 이름이 서로 붙었음) */
 .sb-qs-shapes .sb-skin-thumb { box-shadow: 0 0 0 1px var(--qs-line); }
 .sb-qs-shapes button[aria-pressed="true"] .sb-skin-thumb { box-shadow: 0 0 0 3px var(--brand-500); }
 .sb-qs-sub { margin-top: 0.3rem; opacity: 0.85; }

@@ -80,7 +80,7 @@ function pickNumber() {
   if (view !== "nums" || have.map((b) => b.dataset.n).join() !== nums.join()) {
     page("nums", `<h1>내 번호를 눌러요</h1>${note ? `<p class="warn" role="status">${note}</p>` : ""}<div class="nums">${nums.map((k) => `<button data-n="${k}"><b>${k}</b></button>`).join("")}</div>`); on("[data-n]", (b) => void sit(b.dataset.n!));
   }
-  app.querySelectorAll<HTMLButtonElement>(".nums [data-n]").forEach((b) => { const k = b.dataset.n!, taken = !!seats[k]; if (b.disabled !== taken) { b.disabled = taken; b.innerHTML = `<b>${k}</b>${taken ? "<br>들어왔어요" : ""}`; } });
+  app.querySelectorAll<HTMLButtonElement>(".nums [data-n]").forEach((b) => { const k = b.dataset.n!, taken = !!seats[k]; if (b.disabled !== taken) { b.disabled = taken; b.innerHTML = `<b>${k}</b>${taken ? "<small>들어왔어요</small>" : ""}`; } });
 }
 async function sit(k: string) {
   // 누른 김에 화면 가득 (안 되는 기기는 그냥 넘어감)

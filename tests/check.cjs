@@ -795,6 +795,35 @@ groups.align = async (b, ok) => { // 3.15.0 도구 모음과 판서 나란히
   ok('나란히 오류 없음', !p.errs.length, p.errs); await p.context().close();
 };
 
+groups.fit = async (b, ok) => { // 3.19.3 긴 이름이 잘리거나 겹치지 않음, 종 알림이 떴을 때 Esc
+  const SUB = ['창의적 체험활동', '바른생활과 우리', '안전한 생활', '통합교과 여름', '점심', '스포츠클럽 활동', '방과후학교'], KIDS = ['남궁민서준', '황보라온빛', '제갈하늘', 'Christopher', '김가', ...NAMES26.slice(5)], T = '2026-11-20';
+  const seed = { smartBoardStudentNames: KIDS, smartBoardVolume: '0', smartBoardStartOffset: '0', smartBoardEndOffset: '0', smartBoardSchedule: { 1: SUB }, 'sb.widgets': ['events', 'duty', 'dday'], smartBoardSchool: { officeCode: 'B10', code: '7010057', name: '하루초' }, smartBoardSavedData: [{ id: 1, title: '분수의 덧셈', date: '2026. 11. 20. 오후 2:10', content: '<p>1</p>' }],
+    'sb.handin': { list: [{ id: 'a', name: '수학 숙제', day: T, done: [1], off: [], gave: {}, end: false }], cur: 'a', less: false }, 'sb.duty': [{ id: 'a', name: '급식 도우미', count: 4, every: 'none', pos: 1, last: '' }], 'sb.dday': [{ id: 'x', name: '겨울 현장 체험 학습 가는 날', date: '2026-11-24' }] };
+  const init = () => { const f = window.fetch.bind(window); window.fetch = (u, o) => (/open\.neis\.go\.kr.*SchoolSchedule/.test(String(u?.url ?? u)) ? Promise.resolve(new Response(JSON.stringify({ SchoolSchedule: [{ head: [{ list_total_count: 1 }, { RESULT: { CODE: 'INFO-000' } }] }, { row: [{ AA_YMD: '20261127', EVENT_NM: '학부모 공개 수업 및 상담 주간', SBTR_DD_SC_NM: '해당없음' }] }] }))) : f(u, o)); };
+  const p = await open(b, { at: MON + '09:20:00', w: 1600, h: 900, seed, init }), bad = [];
+  // 글자가 칸보다 길거나, 한 낱말이 두 줄로 갈라졌는지
+  const look = (tag) => p.evaluate((tag) => {
+    const o = [], see = (e) => e.checkVisibility(), over = (n, l) => l.filter(see).forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 3) o.push(`${tag} ${n} ${(e.value || e.textContent).trim().slice(0, 14)} ${e.scrollWidth}/${e.clientWidth}`); }), all = (s) => [...document.querySelectorAll(s)];
+    all('.slot-subject, #settings-schedule-grid input').filter(see).forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) o.push(`${tag} 과목 ${e.value} ${e.scrollWidth}/${e.clientWidth}`); });
+    over('이름', all('.hi-kid span')); over('일정', all('.sb-ev-name'));
+    all('.sb-dday-main > b').filter(see).forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); if (new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size > 1) o.push(`${tag} D-day 숫자가 갈라짐`); });
+    all('.sb-qs-shapes button').filter(see).forEach((e) => { const r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); if (t.left < r.left - 1 || t.right > r.right + 1) o.push(`${tag} 테마 이름 ${e.textContent.trim()}`); });
+    all('.sb-ov-list b').filter(see).forEach((e) => { if (e.getBoundingClientRect().width < 40) o.push(`${tag} 기록 제목 ${e.textContent}`); }); return o;
+  }, tag);
+  for (const [skin, fs, w, h] of [['aurora', 'large', 1600, 900], ['pixel', 'xlarge', 1920, 1080], ['magnet', 'xlarge', 1280, 720]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate(([s, f]) => { window.skins.apply(s); window.fontScale.set(f); }, [skin, fs]); await p.clock.runFor(700); const tag = `${skin} ${w}`; bad.push(...await look(tag + ' 첫 화면'));
+    for (const [n, on, off] of [['기분 출석', 'mood.toggle(true)', 'mood.toggle(false)'], ['제출물', 'handin.toggle(true)', 'handin.toggle(false)'], ['설정', 'openSettingsModal()', "closeModal('modal-settings')"], ['빠른 설정', 'shell.toggleQuick(true)', 'shell.toggleQuick(false)'], ['모든 도구', 'shell.toggleOverview(true)', 'shell.toggleOverview(false)']]) {
+      await p.evaluate((x) => { (0, eval)(x); }, on); if (n === '설정') for (const t of await p.locator('#modal-settings [role="tab"]').all()) { await t.click(); await p.clock.runFor(300); bad.push(...await look(`${tag} ${n}`)); } await p.clock.runFor(500); bad.push(...await look(`${tag} ${n}`)); await p.evaluate((x) => { (0, eval)(x); }, off); await p.clock.runFor(500);
+    }
+  }
+  ok('긴 과목·이름·일정·테마 이름이 잘리거나 갈라지지 않음 (테마 3가지)', !bad.length, [...new Set(bad)].slice(0, 12));
+  await p.evaluate(() => shell.toggleOverview(true)); await p.clock.runFor(500); const ov = await p.evaluate(() => [...document.querySelectorAll('.sb-ov-list span')].map((e) => e.innerText.replace(/\s+/g, ' ')).find((t) => /분수/.test(t))); ok('모든 도구: 지난 기록에 제목과 짧은 날짜', /^분수의 덧셈 ?11\/20$/.test(ov || ''), ov);
+  // 종 알림은 맨 위에 뜨므로 Esc 도 알림부터
+  const st = () => p.evaluate(() => [document.getElementById('modal-alarm').classList.contains('active'), !document.getElementById('sb-overview').hidden, document.getElementById('modal-ask').classList.contains('active')].map(Number).join('')); const seen = [];
+  await p.evaluate(() => { window.__ask = askConfirm('지울까요?'); showAlarm('1교시 종료!', '쉬는 시간', false, '', true); }); await p.clock.runFor(400); await p.focus('#modal-ask [data-ask="1"]'); seen.push(await st()); await p.keyboard.press('Enter'); await p.clock.runFor(300); seen.push(await st());
+  for (let i = 0; i < 3; i++) { await p.keyboard.press('Escape'); await p.clock.runFor(400); seen.push(await st()); }
+  ok('종 알림이 떠 있으면 뒤에 가려진 단추는 눌리지 않고, Esc 는 알림 → 확인 창 → 모든 도구 순서로 닫음', seen.join() === '111,111,011,010,000' && (await p.evaluate(() => window.__ask)) === false, seen); ok('맞춤 묶음 오류 없음', !p.errs.length, p.errs);
+};
 groups.look = async (b, ok) => { // 3.13.0 색과 그리기 부담
   const p = await open(b, { at: MON + '10:55:00', seed: { smartBoardSchedule: { 1: ['국어', '사회', '수학', '과학', '점심', '체육', ''] } } });
   const kinds = '국어 수학 사회 과학 영어 체육 음악 미술 실과 도덕 창체 바생 슬생 즐생 점심'.split(' ');
@@ -842,7 +871,7 @@ groups.look = async (b, ok) => { // 3.13.0 색과 그리기 부담
 };
 (async () => {
   // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
-  const t0 = Date.now(), slow = ['look', 'say', 'dash', 'fix1', 'fix2', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
+  const t0 = Date.now(), slow = ['look', 'say', 'fit', 'dash', 'fix1', 'fix2', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
   const todo = Object.keys(groups).filter((k) => !only.length || only.includes(k)).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
     for (let k; (k = todo.shift());) {

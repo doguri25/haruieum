@@ -9,7 +9,7 @@ import { askConfirm } from "./confirm";
 import { copyText } from "./copy";
 import { iso } from "./duty";
 import { play } from "./game-stage";
-import { esc, icons, nameOf, roster, type Student } from "./groups";
+import { esc, icons, nameOf, roster, wide, type Student } from "./groups";
 import { storage } from "./storage";
 
 const $ = (id: string) => document.getElementById(id), W = window as any;
@@ -56,7 +56,7 @@ export function renderMood() {
 }
 function tiles(box: HTMLElement) {
   const d = now(), kids = roster(), off = mode === "off", key = `${off}/${day}/${kids.map((k) => `${k.n}${k.name}`).join()}`; box.className = `hi-grid md-grid${off ? " is-off" : ""}`;
-  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = kids.map((k) => `<button type="button" class="hi-kid" data-n="${k.n}"><b class="sb-num">${k.n}</b>${k.name ? `<span>${esc(k.name)}</span>` : ""}<i data-lucide="check"></i><small>결석</small></button>`).join(""); }
+  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = kids.map((k) => `<button type="button" class="hi-kid" data-n="${k.n}"><b class="sb-num">${k.n}</b>${k.name ? `<span style="--len:${wide(k.name)}">${esc(k.name)}</span>` : ""}<i data-lucide="check"></i><small>결석</small></button>`).join(""); }
   kids.forEach((k, i) => { const b = box.children[i] as HTMLButtonElement, s = k.n in d.m ? "done" : d.a.includes(k.n) ? "off" : ""; b.disabled = off && s === "done"; if (b.dataset.s === s) return; b.className = `hi-kid${s ? ` is-${s}` : ""}${b.dataset.s === undefined ? "" : " is-now"}`; b.dataset.s = s; b.setAttribute("aria-label", `${label(k)}, ${s === "off" ? "결석" : s === "done" ? "왔어요" : "아직 안 왔어요"}`); });
 }
 /** 선생님만 보는 표: 오늘을 맨 왼쪽에, 기록이 있는 날 여덟 번까지 */

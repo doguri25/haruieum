@@ -199,9 +199,11 @@ function renderWindows() {
   box.innerHTML =
     card("board", `판서${mode === "board" ? " · 지금 보는 화면" : ""}`, `<span class="sb-ov-bar"></span><span class="sb-ov-lines">${lines(htmlLines(boardHtml))}</span>`, mode === "board") +
     card("notice", `알림장${mode === "notice" ? " · 지금 보는 화면" : ""}`, `<span class="sb-ov-bar"></span><span class="sb-ov-lines">${lines(htmlLines(noticeHtml))}</span>`, mode === "notice") +
-    card("saved", `지난 기록 · ${saved.length}개`, `<span class="sb-ov-list">${saved.length ? saved.slice(0, 3).map((b) => `<span><b>${esc(b.title || "제목 없음")}</b><i>${esc(b.date || "")}</i></span>`).join("") : `<span class="sb-ov-blank">아직 보관한 기록이 없어요</span>`}</span>`, false);
+    card("saved", `지난 기록 · ${saved.length}개`, `<span class="sb-ov-list">${saved.length ? saved.slice(0, 3).map((b) => `<span><b>${esc(b.title || "제목 없음")}</b><i>${esc(shortDay(b.date))}</i></span>`).join("") : `<span class="sb-ov-blank">아직 보관한 기록이 없어요</span>`}</span>`, false);
 }
 
+/** 3.19.3: 작은 미리보기에는 월·일만. 날짜와 시각을 다 쓰면 정작 제목이 보이지 않았음 */
+const shortDay = (v?: string) => { const m = String(v ?? "").match(/\d{4}\D+(\d{1,2})\D+(\d{1,2})/); return m ? `${+m[1]}/${+m[2]}` : ""; };
 const tile = (t: Tool, on: boolean) => `<button type="button" class="sb-ov-tool" data-tool="${t.key}"${editing ? ` aria-pressed="${on}"` : ""}><span class="sb-tile sb-tone-${t.tone}"><i data-lucide="${t.icon}"></i>${editing ? `<span class="sb-ov-mark"><i data-lucide="${on ? "check" : "plus"}"></i></span>` : ""}</span><span class="sb-ov-tool-label">${esc(t.label)}</span></button>`;
 function renderGrid(q = "") {
   const grid = $("sb-ov-grid"); if (!grid) return;
@@ -336,7 +338,7 @@ export function settingsTab(id: string) {
   const inside = $(id)?.closest<HTMLElement>("[data-set-panel]")?.dataset.setPanel, tab = inside || id;
   m.querySelectorAll<HTMLElement>("[data-set-tab]").forEach((b) => { const on = b.dataset.setTab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
   m.querySelectorAll<HTMLElement>("[data-set-panel]").forEach((p) => { p.hidden = p.dataset.setPanel !== tab; });
-  m.querySelector(".sb-set-body")?.scrollTo(0, 0);
+  m.querySelector(".sb-set-body")?.scrollTo(0, 0); call("fitSubjects");
 }
 function initSettingsTabs() {
   const bar = document.querySelector<HTMLElement>("#modal-settings [role=tablist]"); if (!bar) return;

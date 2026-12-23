@@ -107,17 +107,17 @@
 .sb-duty li { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; min-height: 2.75rem; border-bottom: 1px solid rgb(var(--sk-line)); font-size: calc(1rem * var(--sb-fs, 1)); }
 .sb-duty li:last-child, .sb-dday li:last-child { border-bottom: 0; }
 .sb-duty span { font-size: 0.88em; font-weight: 700; color: rgb(var(--sk-text-3)); }
-.sb-duty b { text-align: right; font-weight: 800; line-height: 1.25; }
+.sb-duty b { text-align: right; font-weight: 800; line-height: 1.25; } .sb-duty :is(span, b) { word-break: keep-all; overflow-wrap: anywhere; } /* 3.19.3: 이름이 가운데에서 갈라지지 않게 */
 .sb-widget .sb-duty button { width: 2.2rem; }
 .sb-dday-main { display: flex; align-items: center; gap: 0.8rem; }
-.sb-dday-main > b { font-family: "Nunito", var(--sk-font); font-weight: 900; font-size: 2.7rem; line-height: 1; letter-spacing: -0.03em; }
+.sb-dday-main > b { flex: none; white-space: nowrap; font-family: "Nunito", var(--sk-font); font-weight: 900; font-size: 2.7rem; line-height: 1; letter-spacing: -0.03em; }
 .sb-dday-main span { min-width: 0; display: flex; flex-direction: column; font-size: calc(1.05rem * var(--sb-fs, 1)); line-height: 1.3; }
-.sb-dday-main strong { font-weight: 800; }
+.sb-dday-main strong { font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
 .sb-dday-main small { font-size: 0.82em; font-weight: 700; color: rgb(var(--sk-text-3)); }
 .sb-dday { margin-top: 0.5rem !important; border-top: 1px solid rgb(var(--sk-line)); }
-.sb-dday li { display: flex; gap: 0.7rem; padding: 0.4rem 0; border-bottom: 1px solid rgb(var(--sk-line)); font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 700; }
+.sb-dday li { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.4rem 0; border-bottom: 1px solid rgb(var(--sk-line)); font-size: calc(1rem * var(--sb-fs, 1)); font-weight: 700; }
 .sb-dday b { flex: none; width: 3.4em; font-weight: 900; }
-.sb-dday span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-dday span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
 :is(#modal-groups, #modal-duty, #modal-dday, #floating-score) :is(button, summary):focus-visible, .sb-duty button:focus-visible { outline: 3px solid var(--brand-400); outline-offset: 2px; }
 @media (max-width: 900px) { .duty-row { grid-template-columns: minmax(0, 1fr) auto auto auto; } .duty-who { grid-column: 1 / -2; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .is-pop :is(.cr-chip, .cr-seat), .is-bump .score-num { animation: none; } }

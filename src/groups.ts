@@ -9,6 +9,8 @@ import { storage } from "./storage";
 
 const W = window as any;
 const $ = (id: string) => document.getElementById(id);
+/** 이름이 차지하는 폭(글자 수). 칸보다 길 이름의 글자 크기를 정할 때 (3.19.3) */
+export const wide = (s: string) => [...s].reduce((n, c) => n + (c.codePointAt(0)! > 0x2e7f ? 1 : 0.64), 0).toFixed(1);
 export const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 export const icons = () => W.lucide?.createIcons();
 

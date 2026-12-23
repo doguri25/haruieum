@@ -9,7 +9,7 @@
 import { copyText } from "./copy";
 import { iso, showWidget, uid } from "./duty";
 import { play } from "./game-stage";
-import { esc, icons, nameOf, roster, type Student } from "./groups";
+import { esc, icons, nameOf, roster, wide, type Student } from "./groups";
 import { addPerson, type ScoreChange } from "./score";
 import { points } from "./score-log";
 import { storage } from "./storage";
@@ -63,7 +63,7 @@ export function renderHandin() {
 /** 번호 칸. 여럿이 함께 눌러도 누르던 칸이 사라지지 않게, 있는 칸은 표시만 고침 */
 function tiles(box: HTMLElement, x: Item, show: Student[], empty: string) {
   const pick = mode === "off", key = `${x.id}/${pick}/${show.map((k) => `${k.n}${k.name}`).join()}`; box.className = `hi-grid${pick ? " is-off" : ""}`;
-  if (box.dataset.key !== key) { box.dataset.key = key; box.scrollTop = 0; box.innerHTML = show.map((k) => `<button type="button" class="hi-kid" data-n="${k.n}"><b class="sb-num">${k.n}</b>${k.name ? `<span>${esc(k.name)}</span>` : ""}<i data-lucide="check"></i><small>제외</small></button>`).join("") || empty; }
+  if (box.dataset.key !== key) { box.dataset.key = key; box.scrollTop = 0; box.innerHTML = show.map((k) => `<button type="button" class="hi-kid" data-n="${k.n}"><b class="sb-num">${k.n}</b>${k.name ? `<span style="--len:${wide(k.name)}">${esc(k.name)}</span>` : ""}<i data-lucide="check"></i><small>제외</small></button>`).join("") || empty; }
   show.forEach((k, i) => {
     const b = box.children[i] as HTMLButtonElement, s = x.off.includes(k.n) ? "off" : x.done.includes(k.n) ? "done" : ""; b.disabled = s === "off" && !pick; b.setAttribute("aria-pressed", String(pick ? s === "off" : s === "done")); if (b.dataset.s === s) return;
     b.className = `hi-kid${s ? ` is-${s}` : ""}${b.dataset.s === undefined ? "" : " is-now"}`; b.dataset.s = s; b.setAttribute("aria-label", `${k.n}번${k.name ? ` ${k.name}` : ""}, ${s === "off" ? "제외" : s === "done" ? "냈어요" : "안 냈어요"}`);

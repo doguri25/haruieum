@@ -18,7 +18,14 @@ export function askConfirm(text: string, { title = "확인", ok = "확인", dang
   from = document.activeElement as HTMLElement; m.classList.remove("closing"); m.classList.add("active"); (danger ? q("[data-ask='0']") : yes).focus({ preventScroll: true });
   return new Promise((r) => { answer = r; });
 }
+/** 3.19.3: 종 알림은 늘 맨 위에 뜨므로 Esc 는 알림부터 닫음. 예전엔 뒤에 있는 '모든 도구'·확인 창·점수 창이 닫히고 종소리는 계속 났음. 뒤에 가려진 단추도 엔터로 눌리지 않게 */
+function alarmFirst(e: KeyboardEvent) {
+  const a = document.getElementById("modal-alarm"); if (!a?.classList.contains("active") || e.isComposing) return;
+  const b = (e.target as HTMLElement).closest?.("button"), esc = e.key === "Escape"; if (!esc && !((e.key === "Enter" || e.key === " ") && b && !a.contains(b))) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (esc) (window as any).closeModal("modal-alarm");
+}
 export function initConfirm() {
+  window.addEventListener("keydown", alarmFirst, true);
   const m = document.getElementById("modal-ask"); if (!m) return;
   m.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ask]"); if (b) done(b.dataset.ask === "1"); });
   m.addEventListener("mousedown", (e) => { if (e.target === m && e.detail < 2) done(false); });

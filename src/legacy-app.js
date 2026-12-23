@@ -560,7 +560,7 @@ export function startLegacyApp() {
             document.getElementById('toggle-close-outside').checked = closeOnOutsideClick; 
             if (window.appAutostart) window.appAutostart.refresh();
             window.shell?.settingsTab?.('time'); // 3.11.0: 늘 첫 탭부터
-            document.getElementById('modal-settings').classList.add('active'); 
+            document.getElementById('modal-settings').classList.add('active'); fitSubjects();
         }
         
         async function pickCustomMp3() {
@@ -992,9 +992,9 @@ export function startLegacyApp() {
         
         /** 과목 이름이 칸보다 길면 글자를 줄임 (3.16.0: '과학 5학년 1반' 처럼 길면 뒤가 잘렸음) */
         function fitSubjects(only) {
-            const all = only ? [only] : [...document.querySelectorAll('#timetable-container .slot-subject')]; all.forEach(e => { e.style.fontSize = ''; });
+            const all = only ? [only] : [...document.querySelectorAll('#timetable-container .slot-subject, #settings-schedule-grid input')]; all.forEach(e => { e.style.fontSize = ''; });
             const todo = all.filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map(e => [e, parseFloat(getComputedStyle(e).fontSize)]);
-            for (let r = 0.94; r > 0.5 && todo.length; r -= 0.06) { todo.forEach(([e, fs]) => { e.style.fontSize = (fs * r).toFixed(1) + 'px'; }); for (let i = todo.length - 1; i >= 0; i--) if (todo[i][0].scrollWidth <= todo[i][0].clientWidth + 1) todo.splice(i, 1); }
+            for (let r = 0.94; r > 0.36 && todo.length; r -= 0.06) { todo.forEach(([e, fs]) => { e.style.fontSize = (fs * r).toFixed(1) + 'px'; }); for (let i = todo.length - 1; i >= 0; i--) if (todo[i][0].scrollWidth <= todo[i][0].clientWidth + 1) todo.splice(i, 1); }
         }
         let fitWait = 0; const fitSoon = () => { clearTimeout(fitWait); fitWait = setTimeout(() => fitSubjects(), 120); }; document.fonts?.addEventListener?.('loadingdone', fitSoon); window.addEventListener('resize', fitSoon); // 창 크기·테마·글자 크기를 바꾸거나 테마 글꼴이 늦게 도착하면 (3.19.2)
         document.fonts?.ready?.then(() => fitSubjects());
@@ -1263,7 +1263,7 @@ export function startLegacyApp() {
         }
 
         function renderSettingsInputs() { 
-            const g = document.getElementById('settings-schedule-grid'); 
+            const g = document.getElementById('settings-schedule-grid'); g.oninput = (e) => fitSubjects(e.target); // 3.19.3: 기본 시간표의 긴 과목 이름도 칸에 맞춤
             g.innerHTML = '<div class="font-bold text-center text-slate-500 pb-2 border-b">교시</div>'; 
             ['월','화','수','목','금'].forEach(d => g.innerHTML += `<div class="font-bold text-center text-slate-500 pb-2 border-b">${d}</div>`); 
             timeSlots.forEach((slot, ri) => { 
@@ -1988,6 +1988,7 @@ Object.assign(window, {
     setNoticeAutoArchive,
     applyToolVisibility,
     updateSubjectFast,
+    fitSubjects,
     toggleMutePeriod,
     ringBellsToday,
     getSubjectColorClasses,
