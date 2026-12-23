@@ -11,6 +11,7 @@ import { iso, isSchoolDay } from "./duty";
 import { esc, icons } from "./groups";
 import { openItems, toggleHandin } from "./handin";
 import { hereToday, toggleMood } from "./mood";
+import { letGo, quiet } from "./quiet";
 import { storage } from "./storage";
 
 const $ = (id: string) => document.getElementById(id);
@@ -25,7 +26,7 @@ function load(): Morning {
   let s: Partial<Morning> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
   const l = (s.list ?? {}) as Record<string, unknown>; return { on: s.on === true, from: isTime(s.from) ? s.from : "08:40", to: isTime(s.to) ? s.to : "", hi: typeof s.hi === "string" ? s.hi : "좋은 아침이에요", each: s.each === true, mood: s.mood === true, list: Object.fromEntries(["d", "1", "2", "3", "4", "5"].map((k) => [k, k === "d" && !s.list ? ["책 읽기", "우유 마시기", "숙제 내기"] : tidy(l[k])])), skip: String(s.skip ?? "") };
 }
-let st: Morning, showing = false, byHand = false, tab = "d", began = 0, from: HTMLElement | null = null; const save = () => storage.setItem(KEY, JSON.stringify(st));
+let st: Morning, showing = false, byHand = false, tab = "d", began = 0; const save = () => storage.setItem(KEY, JSON.stringify(st));
 
 /** 1교시 시작 시각 (분). 과목을 적은 첫 칸, 없으면 첫 칸 */
 function first(): { at: number; name: string } {
@@ -48,7 +49,7 @@ function draw(now = new Date()) {
 function show(hand: boolean) {
   const el = $("morning"); if (!el) return; showing = true; byHand = hand; began = clock(new Date()); const a = st.on || hand ? todo() : [], n = Math.max(1, a.length); el.classList.toggle("is-bare", !a.length);
   el.querySelector(".mo-hi")!.textContent = st.hi; el.querySelector(".mo-list")!.innerHTML = a.map((x) => `<li><span><i data-lucide="${pict(x)}"></i></span><b>${esc(x)}</b></li>`).join(""); el.style.setProperty("--n", String(n)); el.style.setProperty("--len", String(Math.max(6, ...a.map((x) => x.length))));
-  from = document.activeElement as HTMLElement; if (from?.closest("#main-layout-container, .sb-board")) from.blur(); el.hidden = false; el.classList.remove("is-out"); draw(); icons();
+  letGo(); el.hidden = false; el.classList.remove("is-out"); draw(); icons();
 }
 /** 닫기. 손으로 닫으면 오늘은 다시 뜨지 않음 */
 export function hideMorning(hand = true) {
@@ -58,7 +59,7 @@ export function hideMorning(hand = true) {
 }
 export function tickMorning(now = new Date()) {
   if (!st) return; const t = clock(now), end = ending().at, due = t >= mins(st.from) && t < end && ((st.on && todo(now).length > 0) || partyKids(now).length > 0) && isSchoolDay(now);
-  if (showing) { if (byHand ? !due && began < end && t >= end : !due) hideMorning(false); else { if (due && byHand) byHand = false; draw(now); } } else if (due && st.skip !== iso(now)) show(false);
+  if (showing) { if (byHand ? !due && began < end && t >= end : !due) hideMorning(false); else { if (due && byHand) byHand = false; draw(now); } } else if (due && st.skip !== iso(now) && quiet()) show(false);
 }
 
 // ---------------------------------------------------------------- 정하는 창

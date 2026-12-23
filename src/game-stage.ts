@@ -3,6 +3,7 @@
 //  (달리기 시합은 3.5.0 부터 race.ts 안에 같은 틀을 따로 가지고 있음)
 // ============================================================
 import type { Kid } from "./game-room";
+import { letGo } from "./quiet";
 import { BANDS, CLAY, drawGourd, drawSky, label, putChar } from "./race-art";
 
 const W = window as any;
@@ -53,7 +54,7 @@ export class Stage {
     if (!on.plain) new ResizeObserver(() => { if (this.isOpen) this.resize(); }).observe(el);
   }
   set phase(p: string) { this.el.dataset.phase = p; this.bg = null; }
-  open() { if (this.isOpen) return; this.isOpen = true; this.from = document.activeElement as HTMLElement; this.el.hidden = false; this.on.open(); if (this.on.plain) return; this.resize(); this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); }
+  open() { if (this.isOpen) return; this.isOpen = true; this.from = document.activeElement as HTMLElement; letGo(); this.el.hidden = false; this.on.open(); if (this.on.plain) return; this.resize(); this.last = performance.now(); this.raf = requestAnimationFrame(this.loop); }
   close() { if (!this.isOpen) return; this.isOpen = false; cancelAnimationFrame(this.raf); this.on.close(); this.el.hidden = true; this.ui.innerHTML = ""; this.bg = null; this.from?.focus?.(); }
   resize() {
     const b = this.el.getBoundingClientRect(); if (!b.width) return;

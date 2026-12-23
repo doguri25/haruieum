@@ -14,6 +14,7 @@ import { BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garl
 import { netReady } from "./race-config";
 import { AutoRace, boosts, boostText, COURSE, DashRace, type Item, HURDLES, makeCourse, STEP } from "./race-sim";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "./race-track";
+import { letGo } from "./quiet";
 import { storage } from "./storage";
 
 const W = window as any, KEY = "sb.race";
@@ -278,7 +279,7 @@ function loop(now: number) {
 
 // ---------------------------------------------------------------- 여닫기
 export function openRace() {
-  if (isOpen) return; isOpen = true; st = load(); sel = 0; back = document.activeElement as HTMLElement;
+  if (isOpen) return; isOpen = true; st = load(); sel = 0; back = document.activeElement as HTMLElement; letGo();
   el.hidden = false; setup(); resize(); last = performance.now(); raf = requestAnimationFrame(loop);
   const text = CHARS.map((x) => x.name).join("") + everyone().map((r) => r.name).join("") + "출발!지금1234567890등초축하해번"; void document.fonts?.load('40px Jua', text).catch(() => undefined);
   ui.querySelector<HTMLElement>('[data-do="go"]')?.focus();

@@ -34,7 +34,8 @@ run.ox = async (w) => {
   ok('ox: 끝까지 살아남은 차례, 같으면 맞힌 개수', JSON.stringify(k.places) === '[[2,1],[1,2],[3,3],[4,4]]', [k.places, k.men]); ok('ox: 학생 화면에 등수와 맞힌 개수', await until(async () => /2등.*4문제 중 2문제/.test(await text(P))), await text(P));
   await B.click('[data-do="gift-all"]'); ok('ox: 맞힌 개수만큼 개인 점수에', await B.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('sb.scores')).p)) === '{"1":2,"2":3,"3":2}', await B.evaluate(() => localStorage.getItem('sb.scores')));
   ok('ox: 문제와 풀이는 인터넷으로 보내지 않음', !w.sent.some((x) => /문제|풀이|검사/.test(x))); await B.click('[data-do="again"]'); ok('ox: 한 번 더 하면 학생은 그대로 대기실에', (await until(async () => /곧 퀴즈를/.test(await text(P)))) && (await peek()).phase === 'lobby');
-  await B.keyboard.press('Escape'); ok('ox: 대기실을 닫으면 학생 화면도 끝', await until(async () => /다 끝났어요/.test(await text(P))), await text(P));
+  await B.keyboard.press('Escape'); await wait(300); const go = (await B.innerText('#ox .rc-go')).replace(/\s+/g, ' '); await B.click('#ox [data-sec="-1"]'); await B.click('#ox [data-do="netgo"]'); ok('ox: 준비 화면에서 문제를 바꿔도 학생은 QR을 다시 찍지 않음', /퀴즈 시작! \d+문제, 학생 \d명/.test(go) && (await P.waitForSelector('.ox').then(() => true)) && (await peek()).phase === 'ask', [go, await peek()]);
+  await B.click('#ox .rc-quit'); await until(async () => (await peek()).phase === 'lobby'); await B.keyboard.press('Escape'); await wait(400); await B.keyboard.press('Escape'); ok('ox: 준비 화면까지 닫으면 학생 화면도 끝', await until(async () => /다 끝났어요/.test(await text(P))), await text(P));
 };
 
 run.tug = async (w) => {
@@ -76,6 +77,7 @@ run.math = async (w) => { // 3.20.0 연산 대결. 1분짜리 한 판을 끝까�
   ok('math: 학생 화면에 맞힌 개수와 등수, 틀린 문제 다시 보기', (await until(async () => /3등이에요/.test(await text(Q)))) && (await text(Q)).includes('다시 볼 문제') && (await text(Q)).includes(`${bad[0]} = ${bad[1]}`) && /1등이에요/.test(await text(R)), [await text(Q), await text(R)]); await wait(900); await Promise.all([shot(B, 'result'), shot(Q, 'end')]);
   ok('math: 자기 기록을 깬 친구', /자기 기록을 깬 친구 다학생/.test((await B.innerText('.mt-result')).replace(/\s+/g, ' ')) && k.men.map((x) => x.record).join() === 'false,false,true', await B.innerText('.mt-result')); await B.click('[data-do="gift-new"]'); const sc = await B.evaluate(() => [JSON.parse(localStorage.getItem('sb.scores')).p, JSON.parse(localStorage.getItem('sb.math'))]); ok('math: 기록 깬 친구에게 점수, 최고 기록과 지난 기록 저장', JSON.stringify(sc[0]) === '{"3":8}' && sc[1].best[3]['13-60'] === k.men[2].right && sc[1].best[1]['10-60'] === 150 && sc[1].last[2].join() === '0,60,2', sc);
   ok('math: 문제와 답은 인터넷으로 보내지 않음', !w.sent.some((x) => /[×÷−]|문제|\d \+ \d/.test(x))); await B.click('[data-do="rematch"]'); ok('math: 한 번 더 하면 늦게 온 학생도 함께', (await S.waitForSelector('.math').then(() => true)) && (await until(async () => (await peek()).men.length === 4)) && (await peek()).men.every((x) => x.right === 0), await peek()); await B.click('[data-do="quit"]'); ok('math: 그만하면 학생도 대기실로', await until(async () => /곧 연산 대결을/.test(await text(P))), await text(P));
+  await B.click('#math .rc-x'); await wait(300); const go = (await B.innerText('#math .rc-go')).replace(/\s+/g, ' '); await B.click('#math [data-level="0"]'); await B.click('#math [data-do="netgo"]'); ok('math: 준비 화면에서 난이도를 바꿔도 학생은 QR을 다시 찍지 않음', /시작! 4명이 들어와/.test(go) && (await S.waitForSelector('.math').then(() => true)) && (await until(async () => (await peek()).men.length === 4)) && (await peek()).men.find((x) => x.n === 1).level === 0, [go, await peek()]); await B.click('#math [data-do="quit"]'); await wait(300);
 };
 
 run.poll = async (w) => {

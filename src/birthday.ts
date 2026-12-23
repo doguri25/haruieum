@@ -35,8 +35,9 @@ function alike(a: string, b: string) { const x = a.replace(/\s/g, ""), y = b.rep
 function days(): Map<number, string> {
   const kids = roster(), out = new Map<number, string>(); if (!st?.list.length) return out;
   const here = new Set(kids.map((k) => k.name).filter(Boolean));
+  const own = new Set(st.list.filter((x) => x.name && kids.some((k) => k.n === x.n && k.name === x.name))); // 제 번호에 있는 것은 이름이 같은 다른 학생에게 주지 않음 (3.20.1)
   for (const k of kids) {
-    const same = k.name ? st.list.filter((x) => x.name === k.name) : [], hit = same.find((x) => x.n === k.n) ?? same[0] ?? st.list.find((x) => x.n === k.n && (!x.name || (!here.has(x.name) && alike(x.name, k.name))));
+    const same = k.name ? st.list.filter((x) => x.name === k.name && (x.n === k.n || !own.has(x))) : [], hit = same.find((x) => x.n === k.n) ?? same[0] ?? st.list.find((x) => x.n === k.n && (!x.name || (!here.has(x.name) && alike(x.name, k.name))));
     if (hit) out.set(k.n, hit.d);
   }
   return out;
@@ -122,9 +123,9 @@ export function renderBirthday(now = new Date()) {
 // ---------------------------------------------------------------- 적는 창
 let pasting = false, note = "";
 const shown = (d: string | undefined) => (d ? md(d) : "");
-/** 붙여넣은 한 줄에서 날짜를 떼어 냄. 연-월-일, 월/일, 3월 15일, 20140315, 140315(-뒤는 버림), 0315 */
+/** 붙여넣은 한 줄에서 날짜를 떼어 냄. 연-월-일, 월/일, 3월 15일, 20140315, 140315(-뒤는 버림), 0315. 월/일은 반 이름(5-2)과 헷갈려서 맨 나중에 찾음 */
 export function readLine(line: string): { d: string; rest: string } | null {
-  for (const r of [/(?:19|20)\d{2}\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*[일.]?/, /(\d{1,2})\s*월\s*(\d{1,2})\s*일?/, /(?<!\d)\d{2}\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?!\d)\.?/, /(?<!\d)(\d{1,2})\s*[-/.]\s*(\d{1,2})(?!\d)\.?/, /(?<!\d)(?:19|20)\d{2}(\d{2})(\d{2})(?!\d)/, /(?<!\d)\d{2}(\d{2})(\d{2})(?:\s*-\s*[\d*]+)?(?!\d)/, /(?<!\d)(\d{2})(\d{2})(?!\d)/]) {
+  for (const r of [/(?:19|20)\d{2}\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*[일.]?/, /(\d{1,2})\s*월\s*(\d{1,2})\s*일?/, /(?<!\d)\d{2}\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})(?!\d)\.?/, /(?<!\d)(?:19|20)\d{2}(\d{2})(\d{2})(?!\d)/, /(?<!\d)\d{2}(\d{2})(\d{2})(?:\s*-\s*[\d*]+)?(?!\d)/, /(?<!\d|\d-)(\d{2})(\d{2})(?!\d|-\d)/, /(?<!\d|\d[-/.])(\d{1,2})\s*[/.]\s*(\d{1,2})(?!\d|[-/.]\d)\.?/, /(?<!\d)(\d{1,2})\s*[-/.]\s*(\d{1,2})(?!\d)\.?/]) {
     const m = line.match(r); if (!m) continue; const d = monthDay(m[1].padStart(2, "0") + m[2].padStart(2, "0")); if (d) return { d, rest: `${line.slice(0, m.index)} ${line.slice(m.index! + m[0].length)}` };
   }
   return null;

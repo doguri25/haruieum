@@ -1,17 +1,18 @@
 // ============================================================
 // 쉬는 시간 화면 (3.20.0) — 수업이 끝나면 남은 시간과 다음 교시 과목·준비물이 화면 가득 떴다가, 다음 수업이 시작하면 저절로 닫힘
 //  - 시간표(오늘 바꾼 과목 포함)로 앎. 수업일에만, 뒤에 수업이 남아 있을 때만. 점심시간은 고른 때만
-//  - 수업이 조금 길어져 칠판을 쓰는 중이거나 방금 앱을 켰으면 손을 멈추고 QUIET 초가 지난 뒤에 뜸. 손으로 닫으면 그 쉬는 시간에는 다시 뜨지 않음
+//  - 수업이 조금 길어져 칠판을 쓰는 중이거나 방금 앱을 켰으면 손을 멈추고 15초 뒤에, 펴 둔 창이 있으면 닫은 뒤에 뜸(quiet.ts). 손으로 닫으면 그 쉬는 시간에는 다시 뜨지 않음
 //  - 소리와 말은 내지 않음 (수업 종은 '교시 알람 상세 설정' 에서 정한 대로)
 //  - 떠 있는 창·알람·게임보다 아래에 있음 (아침 활동 화면과 같은 자리)
 //  - 정하는 창: #modal-recess.  저장: "sb.recess" { on, lunch, say, kit:{ 과목:["준비물"] }, skip:"닫은 쉬는 시간" }
 // ============================================================
 import { iso, isSchoolDay } from "./duty";
 import { esc, icons } from "./groups";
+import { letGo, quiet, touch } from "./quiet";
 import { storage } from "./storage";
 
 const W = window as any, $ = (id: string) => document.getElementById(id);
-const KEY = "sb.recess", QUIET = 15000, MAX = 6, SAY = "화장실에 다녀오고 물도 마셔요", SIT = "자리에 앉아 준비해요";
+const KEY = "sb.recess", MAX = 6, SAY = "화장실에 다녀오고 물도 마셔요", SIT = "자리에 앉아 준비해요";
 /** 처음에 들어 있는 준비물. 과목 이름에 이 말이 들어 있으면 씀 (예: '수학(5-1)') */
 const KIT: Record<string, string[]> = { 국어: ["국어책", "필통"], 수학: ["수학책", "수학 익힘책", "자"], 사회: ["사회책", "필통"], 과학: ["과학책", "실험 관찰"], 영어: ["영어책", "필통"], 도덕: ["도덕책", "필통"], 실과: ["실과책", "필통"], 음악: ["음악책", "리코더"], 미술: ["미술책", "스케치북", "색연필"], 체육: ["운동화", "물통"], 점심: ["손 씻기"] };
 /** 책 표지 색 (흰 글씨가 잘 보이는 색) */
@@ -29,20 +30,21 @@ function load(): Recess {
   let s: Partial<Recess> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
   return { on: s.on !== false, lunch: s.lunch === true, say: typeof s.say === "string" ? s.say.slice(0, 30) : SAY, kit: s.kit && typeof s.kit === "object" ? Object.fromEntries(Object.entries(s.kit).map(([k, v]) => [k, tidy(v)])) : {}, skip: String(s.skip ?? "") };
 }
-let st: Recess, cur: Next | null = null, byHand = false, touched = 0; const save = () => storage.setItem(KEY, JSON.stringify(st));
+let st: Recess, cur: Next | null = null, byHand = false, began = 0; const save = () => storage.setItem(KEY, JSON.stringify(st));
 
 const mins = (s: string) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; }, clock = (d: Date) => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
-/** 오늘 수업과 점심, 시간 차례로 */
-function lessons(): Lesson[] {
+/** 오늘의 모든 교시와 점심, 시간 차례로. 과목이 빈 교시도 넣음 */
+function slots(): Lesson[] {
   const t: { slots: Array<{ name: string; start: string; end: string }>; today: string[] } = W.getTimetable();
-  return t.slots.map((s, i) => ({ i, name: s.name, sub: String(t.today[i] ?? "").trim(), at: mins(s.start), end: mins(s.end), lunch: s.name === "점심" })).filter((x) => (x.sub || x.lunch) && x.end > x.at).sort((a, b) => a.at - b.at);
+  return t.slots.map((s, i) => ({ i, name: s.name, sub: String(t.today[i] ?? "").trim(), at: mins(s.start), end: mins(s.end), lunch: s.name === "점심" })).filter((x) => x.end > x.at).sort((a, b) => a.at - b.at);
 }
+const full = (x?: Lesson) => !!x && (!!x.sub || x.lunch), lessons = () => slots().filter(full);
 const nextOf = (x: Lesson, start: number, now: Date): Next => ({ ...x, key: `${iso(now)}#${x.i}`, from: start });
-/** 지금이 쉬는 시간이면 다음 수업, 아니면 null */
+/** 지금이 쉬는 시간이면 다음 수업, 아니면 null. 과목이 빈 교시는 쉬는 시간이 아니고, 그 앞의 쉬는 시간에도 뜨지 않음 (3.20.1: 한 시간 가까이 떠 있었음) */
 function breakNow(now = new Date()): Next | null {
-  if (!isSchoolDay(now)) return null; const a = lessons(), t = clock(now), live = a.find((x) => t >= x.at && t < x.end);
-  if (live) { const after = live.lunch && st.lunch ? a.find((x) => x.at >= live.end && !x.lunch) : undefined; return after ? nextOf(after, live.at, now) : null; }
-  const was = [...a].reverse().find((x) => x.end <= t), to = a.find((x) => x.at > t); return was && to && a.some((x) => !x.lunch && x.at > t) ? nextOf(to, was.lunch && st.lunch ? was.at : was.end, now) : null;
+  if (!isSchoolDay(now)) return null; const a = slots(), t = clock(now), live = a.find((x) => t >= x.at && t < x.end);
+  if (live) { const after = live.lunch && st.lunch ? a.find((x) => x.at >= live.end && !x.lunch) : undefined; return after && full(after) ? nextOf(after, live.at, now) : null; }
+  const was = [...a].reverse().find((x) => x.end <= t), to = a.find((x) => x.at > t); return was && to && full(to) && a.some((x) => !x.lunch && x.sub && x.at > t) ? nextOf(to, was.lunch && st.lunch ? was.at : was.end, now) : null;
 }
 /** 손으로 띄울 때: 다음 수업까지. 남은 수업이 없으면 보기로 */
 function aim(now = new Date()): Next {
@@ -65,7 +67,7 @@ function show(next: Next, hand: boolean) {
   el.querySelector(".rs-kit")!.innerHTML = kit.map((x) => `<li><i data-lucide="${pict(x)}"></i><b>${esc(x)}</b></li>`).join(""); el.classList.toggle("is-bare", !kit.length);
   // 과목 글자 크기: 띄어쓰기가 있으면 두 줄까지
   const words = sub.split(/\s+/), long = Math.max(...words.map((x) => x.length)); el.style.setProperty("--len", String(Math.max(2, words.length > 1 ? Math.max(long, Math.ceil(sub.length / 2)) : long))); el.style.setProperty("--n", String(Math.max(3, kit.length))); el.style.setProperty("--kl", String(Math.max(4, ...kit.map((x) => x.length)))); el.style.setProperty("--cover", cover(sub));
-  const f = document.activeElement as HTMLElement; if (f?.closest("#main-layout-container, .sb-board")) f.blur(); el.hidden = false; el.classList.remove("is-out"); draw(); icons();
+  letGo(); el.hidden = false; el.classList.remove("is-out"); draw(); icons();
 }
 /** 닫기. 손으로 닫으면 이 쉬는 시간에는 다시 뜨지 않음 */
 export function hideRecess(hand = true) {
@@ -76,7 +78,7 @@ export function tickRecess(now = new Date()) {
   if (!st) return; const b = breakNow(now);
   if (cur) {
     if (clock(now) >= cur.at || (!cur.demo && cur.key.slice(0, 10) !== iso(now)) || (!byHand && (!st.on || b?.key !== cur.key))) hideRecess(false); else draw(now);
-  } else if (b && st.on && st.skip !== b.key && Date.now() - touched > QUIET && !W.morning?.on?.()) show(b, false);
+  } else if (b && st.on && st.skip !== b.key && quiet(began) && !W.morning?.on?.()) show(b, false);
 }
 
 // ---------------------------------------------------------------- 정하는 창
@@ -97,11 +99,9 @@ function renderEditor() {
 export function openRecess() { const m = $("modal-recess"); if (!m) return; m.classList.remove("closing"); m.classList.add("active"); renderEditor(); }
 
 export function initRecess() {
-  const el = $("recess"), m = $("modal-recess"); if (!el || !m) return; st = load(); touched = Date.now(); // 켜자마자, 전담 모드에서 반을 바꾸자마자 덮지 않게
+  const el = $("recess"), m = $("modal-recess"); if (!el || !m) return; st = load(); began = Date.now(); // 켜자마자, 전담 모드에서 반을 바꾸자마자 덮지 않게
   el.addEventListener("click", (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset.act; if (a === "edit") openRecess(); else if (a === "close") hideRecess(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cur && !document.querySelector(".modal.active") && !(e.target as HTMLElement).closest?.(".sb-floating") && !e.defaultPrevented) { e.preventDefault(); hideRecess(); } });
-  // 칠판을 쓰는 중인지. 종 알림을 닫는 것은 뺌
-  for (const k of ["pointerdown", "keydown", "wheel"]) document.addEventListener(k, (e) => { if (!(e.target as HTMLElement)?.closest?.("#modal-alarm, #recess")) touched = Date.now(); }, { capture: true, passive: true });
   m.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset.act; if (a === "on") { st.on = !st.on; if (st.on) st.skip = ""; } else if (a === "lunch") st.lunch = !st.lunch; else if (a === "now") { W.closeModal?.("modal-recess"); show(aim(), true); return; } else return;
     save(); renderEditor(); tickRecess();
@@ -110,4 +110,4 @@ export function initRecess() {
   window.setInterval(() => tickRecess(), 1000); window.setTimeout(() => tickRecess(), 1200);
 }
 declare global { interface Window { recess: { open: typeof openRecess; hide: typeof hideRecess; show: () => void; on: () => boolean; touch: () => void } } }
-window.recess = { open: openRecess, hide: hideRecess, show: () => show(aim(), true), on: () => !!cur, touch: () => { touched = Date.now(); } };
+window.recess = { open: openRecess, hide: hideRecess, show: () => show(aim(), true), on: () => !!cur, touch };

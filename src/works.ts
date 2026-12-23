@@ -7,6 +7,7 @@
 // ============================================================
 import { hush, held, peel } from "./game-stage";
 import { esc, icons } from "./groups";
+import { letGo } from "./quiet";
 import { openPhoto } from "./board-editor";
 
 const W = window as any, MAX = 12, LONG = 1800, ZOOM = 2.4;
@@ -76,7 +77,7 @@ async function toBoard() {
 }
 
 // ---------------------------------------------------------------- 열고 닫기
-export function show() { if (open) return; open = true; from = document.activeElement as HTMLElement; el.hidden = false; many = many && pics.length > 1; draw(); el.focus({ preventScroll: true }); }
+export function show() { if (open) return; open = true; from = document.activeElement as HTMLElement; letGo(); el.hidden = false; many = many && pics.length > 1; draw(); el.focus({ preventScroll: true }); }
 export function hide() { if (!open) return; open = false; window.clearTimeout(told); window.clearTimeout(sure); sure = 0; el.hidden = true; wall.innerHTML = bar.innerHTML = ""; if (from?.isConnected) from.focus({ preventScroll: true }); from = null; }
 const go = (d: number) => { if (pics.length < 2) return; cur = (cur + d + pics.length) % pics.length; draw(); };
 function act(b: HTMLElement) {

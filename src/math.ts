@@ -34,11 +34,11 @@ const mine = (n: number) => st.lv[n] ?? st.level, odd = () => kids.filter((k) =>
 // ---------------------------------------------------------------- 준비 · 학생마다 난이도
 const chips = (act: string, on: number) => `<div class="mt-levels">${GROUPS.map((name, i) => `<p>${name}</p><div role="group" aria-label="${name}">${ORDER.filter((k) => LEVELS[k].group === i).map((k) => `<button type="button" data-${act}="${k}" aria-pressed="${k === on}">${LEVELS[k].name}</button>`).join("")}</div>`).join("")}</div>`;
 function setup() {
-  kids = everyone(); go("setup"); const n = odd();
+  kids = everyone(); go("setup"); const n = odd(), here = room.code ? room.joined().length : 0; // 들어온 학생은 준비 화면으로 와도 그대로 (3.20.1)
   ui.innerHTML = `<div class="tg-setup mt-setup"><div class="rc-head"><h2>연산 대결</h2><button type="button" class="rc-x" data-do="close" title="닫기" aria-label="연산 대결 닫기"><i data-lucide="x"></i></button></div>
     ${chips("level", st.level)}
     <div class="tg-foot"><div class="tg-opts"><div class="rc-opt"><span>푸는 시간</span><span class="mt-time" role="group" aria-label="푸는 시간">${LIMITS.map((s) => `<button type="button" data-limit="${s}" aria-pressed="${s === st.limit}">${s / 60}분</button>`).join("")}</span></div>
-      <button type="button" class="rc-btn mt-each" data-do="levels"><i data-lucide="sliders-horizontal"></i>학생마다 다르게${n ? ` (${n}명)` : ""}</button></div><button type="button" class="rc-go" data-do="go"><b>QR 띄우기</b></button></div>
+      <button type="button" class="rc-btn mt-each" data-do="levels"><i data-lucide="sliders-horizontal"></i>학생마다 다르게${n ? ` (${n}명)` : ""}</button></div><div class="mt-start">${here ? `<button type="button" class="rc-btn" data-do="quit"><i data-lucide="qr-code"></i>QR 다시 보기</button>` : ""}<button type="button" class="rc-go" data-do="${here ? "netgo" : "go"}"><b>${here ? "시작!" : "QR 띄우기"}</b>${here ? `<small>${here}명이 들어와 있어요</small>` : ""}</button></div></div>
     <p class="tg-tip">학생이 자기 기기에서 풀고, 맞힌 만큼 칠판에서 위로 올라가요. 맞힌 개수가 같으면 개인 점수가 높은 학생이 앞서요.</p></div>`; icons();
 }
 function levels() {
@@ -136,10 +136,12 @@ function step(t: number) {
 }
 
 // ---------------------------------------------------------------- 단추 · 여닫기
+/** 준비 화면으로. 들어온 학생이 있으면 방을 그대로 두어, 난이도를 바꾼 뒤 QR 을 다시 찍지 않아도 됨 */
+function toSetup() { if (phase === "result") room.wait(); if (phase === "lobby" && !room.joined().length) room.drop(); brush = -1; setup(); }
 const focus = (q: string) => ui.querySelector<HTMLElement>(q)?.focus({ preventScroll: true });
 function act(b: HTMLElement) {
   const d = b.dataset; switch (d.do) {
-    case "close": g.close(); return; case "setup": if (phase !== "levels") room.drop(); brush = -1; setup(); return; case "go": void room.open(); return; case "netgo": case "again": case "rematch": void start(); return; case "quit": room.back(); return;
+    case "close": g.close(); return; case "setup": toSetup(); return; case "go": void room.open(); return; case "netgo": case "again": case "rematch": void start(); return; case "quit": room.back(); return;
     case "levels": brush = -1; levels(); return; case "plain": st.lv = {}; save(); levels(); return; case "whole": whole = !whole; result(); return; case "gift": case "gift-new": case "gift-all": gift(d.do); return;
   }
   if (d.kick) room.tapKid(d.kick);
@@ -152,7 +154,7 @@ export function openMath() { g.open(); }
 export function initMath() {
   g = new Stage("math", "연산 대결", {
     draw, act, still: () => phase === "lobby" || phase === "levels" || phase === "setup", open: () => { st = load(); setup(); void document.fonts?.load("40px Jua", "시작그만!0123456789" + everyone().map((k) => k.name).join("")).catch(() => undefined); }, close: () => { room.drop(); men = []; phase = "setup"; },
-    esc: () => { if (phase === "setup" || phase === "result") g.close(); else if (phase === "levels") setup(); else if (phase === "lobby") { room.drop(); setup(); } else room.back(); },
+    esc: () => { if (phase === "setup" || phase === "result") g.close(); else if (phase === "levels") setup(); else if (phase === "lobby") toSetup(); else room.back(); },
   }); ui = g.ui; st = load();
   room = new GameRoom(ui, { kids: () => everyone(), wait: MATH.LOBBY, go: "시작!", phase: () => (phase === "lobby" ? "lobby" : phase === "play" || phase === "result" ? "play" : ""), lobby: () => { men = []; go("lobby"); }, changed: absorb, small: (k) => `${k.score}점` });
 }

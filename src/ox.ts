@@ -67,7 +67,7 @@ function mixer() {
     <p>할 때마다 새로 뽑아요. 한 번 나온 문제는 그 분야의 다른 문제가 다 나온 뒤에 다시 나와요.</p><button type="button" class="rc-btn" data-do="take"${piles().length ? "" : " disabled"}><i data-lucide="list-plus"></i>뽑아서 내 묶음으로</button></div></section>`;
 }
 function setup() {
-  phase = "setup"; g.phase = phase; const s = set(), t = tally(), keep = ui.querySelector(".ox-list, .ox-mix-in")?.scrollTop ?? 0, k = SECS.indexOf(st.sec);
+  phase = "setup"; g.phase = phase; const here = room.code && !wall() ? room.joined().length : 0, s = set(), t = tally(), keep = ui.querySelector(".ox-list, .ox-mix-in")?.scrollTop ?? 0, k = SECS.indexOf(st.sec);
   ui.innerHTML = `<div class="rc-sheet">
     <div class="rc-head"><h2>OX 퀴즈</h2><button type="button" class="rc-x" data-do="close" title="닫기" aria-label="OX 퀴즈 닫기"><i data-lucide="x"></i></button></div>
     <div class="rc-modes" role="group" aria-label="하는 방법">${netReady() ? `
@@ -87,12 +87,12 @@ function setup() {
         <button type="button" class="rc-btn ox-add" data-do="addq"><i data-lucide="plus"></i>문제 추가</button>
       </section>`}
     </div>
-    <div class="rc-foot"><div class="rc-pick rc-tell"><p>${wall() ? "교실을 O 쪽과 X 쪽으로 나누고, 마감하면 정답을 보여 줘요." : st.out ? "틀린 학생은 응원석에서 계속 풀고, 패자부활전에서 돌아올 수 있어요." : "끝까지 모두 풀고, 맞힌 개수로 순위를 정해요."}</p><p class="ox-note" role="status">${t.note || (wall() ? "" : "문제와 이름은 이 칠판에만 보이고, 인터넷으로 보내지 않아요.")}</p></div><span></span>
-      <button type="button" class="rc-go" data-do="go"${t.n ? "" : " disabled"}><b>${wall() ? "시작" : "QR 띄우기"}</b><small>${t.n}문제</small></button></div></div>`;
+    <div class="rc-foot"><div class="rc-pick rc-tell"><p>${wall() ? "교실을 O 쪽과 X 쪽으로 나누고, 마감하면 정답을 보여 줘요." : st.out ? "틀린 학생은 응원석에서 계속 풀고, 패자부활전에서 돌아올 수 있어요." : "끝까지 모두 풀고, 맞힌 개수로 순위를 정해요."}</p><p class="ox-note" role="status">${t.note || (wall() ? "" : "문제와 이름은 이 칠판에만 보이고, 인터넷으로 보내지 않아요.")}</p></div>${here ? `<button type="button" class="rc-btn" data-do="lobby"><i data-lucide="qr-code"></i>QR 다시 보기</button>` : "<span></span>"}
+      <button type="button" class="rc-go" data-do="${here ? "netgo" : "go"}"${t.n ? "" : " disabled"}><b>${wall() ? "시작" : here ? "퀴즈 시작!" : "QR 띄우기"}</b><small>${t.n}문제${here ? `, 학생 ${here}명` : ""}</small></button></div></div>`;
   ui.querySelector(".ox-list, .ox-mix-in")!.scrollTop = keep; icons(); ui.querySelector('.ox-sets [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
 }
 /** 글을 고칠 때는 다시 그리지 않고 숫자만 고침 (쓰던 자리를 잃지 않게) */
-function retally() { const t = tally(), b = ui.querySelector<HTMLButtonElement>(".rc-go"); if (!b) return; b.disabled = !t.n; b.querySelector("small")!.textContent = `${t.n}문제`; ui.querySelector(".ox-note")!.textContent = t.note; const c = ui.querySelector('.ox-sets [aria-pressed="true"]'); if (c) { c.querySelector("b")!.textContent = set().name || "이름 없는 묶음"; c.querySelector("small")!.textContent = `${t.n}문제`; } }
+function retally() { const t = tally(), b = ui.querySelector<HTMLButtonElement>(".rc-go"); if (!b) return; b.disabled = !t.n; b.querySelector("small")!.textContent = `${t.n}문제${b.dataset.do === "netgo" ? `, 학생 ${room.joined().length}명` : ""}`; ui.querySelector(".ox-note")!.textContent = t.note; const c = ui.querySelector('.ox-sets [aria-pressed="true"]'); if (c) { c.querySelector("b")!.textContent = set().name || "이름 없는 묶음"; c.querySelector("small")!.textContent = `${t.n}문제`; } }
 function edit(e: Event) {
   const f = e.target as HTMLInputElement, s = set(); if (f.dataset.q) { const q = s.q[Number(f.dataset.q)]; q.t = f.value.replace(/\n/g, " "); f.closest("li")!.classList.toggle("is-open", !!q.t.trim() && q.a === null); } else if (f.dataset.w) s.q[Number(f.dataset.w)].w = f.value; else if (f.classList.contains("ox-name")) s.name = f.value; else return; save(); retally();
 }
@@ -214,10 +214,12 @@ function tick(dt: number) {
 
 // ---------------------------------------------------------------- 단추 · 여닫기
 const quit = () => { if (!wall() && stats.some(Boolean)) result(); else if (wall()) { setup(); } else room.back(); };
+/** 준비 화면으로. 들어온 학생이 있으면 방을 그대로 두어, 다른 문제로 바꾼 뒤 QR 을 다시 찍지 않아도 됨 (3.20.1) */
+function toSetup() { if (phase === "result") room.wait(); if (phase === "lobby" && !room.joined().length) room.drop(); setup(); }
 function act(b: HTMLElement) {
   const d = b.dataset, s = set(), was = sure; sure = "";
   switch (d.do) {
-    case "close": g.close(); return; case "setup": room.drop(); setup(); return; case "go": case "again": if (wall()) begin(); else if (d.do === "again") room.back(); else void room.open(); return;
+    case "close": g.close(); return; case "setup": toSetup(); return; case "go": case "again": if (wall()) { room.drop(); begin(); } else if (d.do === "again") room.back(); else void room.open(); return;
     case "netgo": begin(); return; case "lobby": room.back(); return; case "quit": quit(); return; case "shut": shut(); return; case "show": show(); return; case "next": ask(at + 1); return; case "revive": ask(at + 1, true); return; case "result": result(); return;
     case "gift-all": gift(false); return; case "gift-top": gift(true); return; case "board": toBoard(); return;
     case "paste": pasteBox(); return; case "unpaste": ui.querySelector(".ox-veil")?.remove(); return; case "putin": putIn(); return; case "askai": void copyAsk(); return; case "addq": addQ(); return;
@@ -245,7 +247,7 @@ export function openOX() { g.open(); }
 export function initOX() {
   g = new Stage("ox", "OX 퀴즈", {
     draw, act, key, still: () => phase === "setup" || phase === "lobby", close: () => { room.drop(); men = []; phase = "setup"; }, open: () => { st = load(); setup(); void document.fonts?.load("40px Jua", "OX마감!명1234567890" + everyone().map((k) => k.name).join("")).catch(() => undefined); },
-    esc: () => { if (ui.querySelector(".ox-veil")) ui.querySelector(".ox-veil")!.remove(); else if (phase === "setup" || phase === "result") g.close(); else if (phase === "lobby") { room.drop(); setup(); } else quit(); },
+    esc: () => { if (ui.querySelector(".ox-veil")) ui.querySelector(".ox-veil")!.remove(); else if (phase === "setup" || phase === "result") g.close(); else if (phase === "lobby") toSetup(); else quit(); },
   }); ui = g.ui; st = load(); ui.addEventListener("input", edit);
   room = new GameRoom(ui, { kids: () => everyone(), wait: OX.LOBBY, go: "퀴즈 시작!", phase: () => (phase === "lobby" ? "lobby" : ["ask", "shut", "show"].includes(phase) ? "play" : ""), lobby: () => go("lobby"), changed: absorb, small: (k) => `${k.n}번` });
   new ResizeObserver(() => { if (g.isOpen) fit(); }).observe(g.el);
