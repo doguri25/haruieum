@@ -92,9 +92,13 @@ export class GameRoom {
     }
     ui.querySelector(".rc-inhead")!.innerHTML = a.length ? `<b>${a.length}명</b> 들어왔어요` : "번호를 고른 학생이 여기에 보여요";
     const box = ui.querySelector(".rc-kids")!, kick = (r: Kid) => this.kicking === String(r.n), card = (r: Kid) => `<button type="button" class="rc-kid${this.isOn(r) ? "" : " is-rest"}${kick(r) ? " is-kick" : ""}" data-kick="${r.n}"><img src="${charURL(r.char, r.band)}" alt="" draggable="false"><span><b>${esc(r.name)}</b><small>${kick(r) ? "한 번 더 누르면 내보내요" : !this.isOn(r) ? "연결이 끊겼어요" : this.o.small(r)}</small></span></button>`;
-    // 누르던 손가락을 놓치지 않게 바뀐 학생만 새로 그림
-    a.forEach((r, i) => { const html = card(r), was = box.children[i] as HTMLElement | undefined; if (was?.dataset.html === html) return; const t = document.createElement("template"); t.innerHTML = html; const b = t.content.firstElementChild as HTMLElement; b.dataset.html = html; if (was && was.dataset.kick === String(r.n)) was.replaceWith(b); else box.insertBefore(b, was ?? null); });
-    const nums = new Set(a.map((r) => String(r.n))); [...box.children].forEach((b) => { if (!nums.has((b as HTMLElement).dataset.kick!)) b.remove(); });
+    // 누르던 손가락을 놓치지 않게 바뀐 학생만 새로 그림. 카드는 자리가 아니라 번호로 짝지음
+    // (3.18.1: 자리로 짝지어서, 앞 번호가 빠지면 뒤 학생이 모두 두 장씩 나왔음). 나간 학생의 카드를 먼저 치워야 남은 카드가 제자리에 있음
+    const nums = new Set(a.map((r) => String(r.n))), had = new Map<string, HTMLElement>(); ([...box.children] as HTMLElement[]).forEach((b) => { const n = b.dataset.kick!; if (nums.has(n)) had.set(n, b); else b.remove(); });
+    a.forEach((r, i) => {
+      const html = card(r), was = had.get(String(r.n)); if (was?.dataset.html === html) return;
+      const t = document.createElement("template"); t.innerHTML = html; const b = t.content.firstElementChild as HTMLElement; b.dataset.html = html; if (was) was.replaceWith(b); else box.insertBefore(b, box.children[i] ?? null);
+    });
     const on = a.filter((r) => this.isOn(r)), why = on.length ? this.o.stuck?.(on) ?? "" : "기다리는 중", go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]')!; go.disabled = !!why; go.querySelector("small")!.textContent = why || `${on.length}명`; if (focus === "netgo" && !go.disabled) go.focus();
   }
 }
