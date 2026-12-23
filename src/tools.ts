@@ -49,12 +49,15 @@ export const TOOLS: Tool[] = [
   { key: "duty", group: "ours", label: "당번·1인 1역", short: "당번", icon: "clipboard-list", tone: "teal", words: "당번 1인 1역 일인일역 역할 급식 칠판 우유", run: () => W.duty?.open?.() },
   { key: "dday", group: "ours", label: "D-day", icon: "calendar-heart", tone: "plum", words: "d-day 디데이 남은 날 방학 현장학습 시험", run: () => W.dday?.open?.() },
   { key: "morning", group: "ours", label: "아침 활동", icon: "sunrise", tone: "amber", words: "아침 활동 할 일 자습 책 읽기 우유 등교 1교시 전", run: () => W.morning?.open?.() },
+  { key: "birthday", group: "ours", label: "생일", icon: "cake", tone: "rose", words: "생일 생년월일 축하 케이크 이번 달 생일 파티 노래", run: () => W.birthday?.open?.() },
+  { key: "recess", group: "ours", label: "쉬는 시간 화면", short: "쉬는 시간", icon: "hourglass", tone: "orange", words: "쉬는 시간 화면 준비물 다음 교시 다음 시간 과목 교과서 남은 시간 점심시간", run: () => W.recess?.open?.() },
   { key: "classes", group: "ours", label: "전담 모드", short: "반 바꾸기", icon: "door-open", tone: "teal", words: "전담 교사 모드 반 바꾸기 여러 반 전담교사 교과 교환 수업 진도 5-1 5-2 다른 반 명단", run: () => W.classes?.open?.() },
   { key: "roster", group: "ours", label: "학생 명렬표", short: "명렬표", icon: "contact-round", tone: "rose", words: "학생 명렬표 이름 명단 번호 전학 반 아이들 엑셀 붙여넣기", run: () => openToolsAt("roster") },
   // 놀이
   { key: "race", group: "play", label: "달리기 시합", short: "달리기", icon: "flag", tone: "orange", words: "달리기 시합 게임 순위 정하기 장애물 캐릭터 운동회 경주 개인 점수", run: () => W.race?.open?.() },
   { key: "ox", group: "play", label: "OX 퀴즈", icon: "circle-question-mark", tone: "sky", words: "ox 오엑스 퀴즈 게임 문제 골든벨 정리 살아남기 패자부활", run: () => W.ox?.open?.() },
   { key: "tug", group: "play", label: "줄다리기", icon: "hand-grab", tone: "teal", words: "줄다리기 게임 청군 백군 운동회 모둠 대항 편", run: () => W.tug?.open?.() },
+  { key: "math", group: "play", label: "연산 대결", icon: "calculator", tone: "green", words: "연산 대결 구구단 덧셈 뺄셈 곱셈 나눗셈 더하기 빼기 곱하기 나누기 수학 계산 게임 암산 받아올림", run: () => W.math?.open?.() },
   { key: "cho", group: "play", label: "초성·낱말 퀴즈", short: "초성 퀴즈", icon: "spell-check", tone: "gold", words: "초성 낱말 퀴즈 게임 단어 맞히기 글자 섞기 빈칸 속담 어휘 국어 정리", run: () => W.cho?.open?.() },
   // 보기와 기록
   { key: "lunch", group: "info", label: "급식", icon: "utensils", tone: "green", words: "급식 점심 식단 메뉴 알레르기 칼로리 학교", run: () => call("openLunchModal") },

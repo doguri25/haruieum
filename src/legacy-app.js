@@ -655,7 +655,7 @@ export function startLegacyApp() {
             if(document.getElementById('reset-all').checked && allChecked) { 
                 storage.removeItem('smartBoardSchool'); 
                 storage.removeItem('smartBoardStudentNames'); 
-                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.council', 'sb.remote', 'sb.mood', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
+                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.recess', 'sb.birthday', 'sb.math', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.council', 'sb.remote', 'sb.mood', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
                 window.remote?.forget?.(); // 연결된 휴대폰에도 끊겼다고 알림
                 storage.removeItem('smartBoardTimerVisible');
                 storage.dropAllClasses(); // 3.15.0: 전담 모드의 모든 반 (명렬표가 다른 반에 남지 않게)

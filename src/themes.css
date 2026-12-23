@@ -82,6 +82,7 @@
 [data-shape="magnet"] .sb-widget[data-widget="handin"]::before { background: radial-gradient(circle at 35% 30%, #67b57c, #2f7a49 62%); }
 [data-shape="magnet"] .sb-widget[data-widget="goal"]::before { background: radial-gradient(circle at 35% 30%, #e8695a, #c43525 62%); }
 [data-shape="magnet"] .sb-widget[data-widget="mood"]::before { background: radial-gradient(circle at 35% 30%, #f29ab8, #c2487a 62%); }
+[data-shape="magnet"] .sb-widget[data-widget="birthday"]::before { background: radial-gradient(circle at 35% 30%, #f2c14e, #b57a12 62%); }
 [data-shape="magnet"] .sb-w-icon { display: none; }
 [data-shape="magnet"] .sb-widgets-edit { border-style: solid; border-radius: 0.5rem; color: rgb(var(--sk-text-2)); }
 
@@ -162,6 +163,7 @@
 [data-shape="sheet"] .sb-widget[data-widget="handin"] { --cp: 190 232 160; --sk-line: 146 200 112; }
 [data-shape="sheet"] .sb-widget[data-widget="goal"] { --cp: 255 206 158; --sk-line: 232 168 108; }
 [data-shape="sheet"] .sb-widget[data-widget="mood"] { --cp: 255 196 214; --sk-line: 232 150 178; }
+[data-shape="sheet"] .sb-widget[data-widget="birthday"] { --cp: 255 224 150; --sk-line: 230 190 96; }
 [data-shape="sheet"] .sb-w-icon { background: var(--cp-ink); border-radius: 0.3rem; }
 [data-shape="sheet"] .sb-widget :is(.sb-w-btn, .sb-wt-add button, .sb-memo-text, .sb-w-cta) { border: 0; border-radius: 0.3rem; }
 [data-shape="sheet"] .sb-widget .sb-memo-text { background: rgba(255, 255, 255, 0.6); }

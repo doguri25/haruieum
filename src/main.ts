@@ -28,7 +28,9 @@ import { initScore } from "./score";
 import { initRace } from "./race";
 import { initGoal } from "./goal";
 import { initHandin } from "./handin";
+import { initBirthday } from "./birthday";
 import { initMorning } from "./morning";
+import { initRecess } from "./recess";
 import { initOX } from "./ox";
 import { initPoll } from "./poll";
 import { initCho } from "./cho";
@@ -40,6 +42,7 @@ import { initWorks } from "./works";
 import { initMood } from "./mood";
 import { initStudent } from "./student-card";
 import { initTug } from "./tug";
+import { initMath } from "./math";
 import { initDuty } from "./duty";
 import { initUpdater } from "./updater";
 import { renderVersionModal } from "./version";
@@ -74,6 +77,7 @@ import "./games.css";   // 3.8.0 OX 퀴즈 · 줄다리기
 import "./classroom.css"; // 3.4.0 모둠·자리·점수판·당번·D-day
 import "./score.css"; // 3.9.0 점수판의 사유·기록
 import "./handin.css"; // 3.10.0 제출물 확인 · 우리 반 목표 · 아침 활동
+import "./recess.css"; // 3.20.0 쉬는 시간 화면
 import "./talk.css"; // 3.14.0 발표 순서·시간
 import "./council.css";
 import "./classes.css"; // 3.15.0 전담 모드
@@ -210,7 +214,7 @@ async function boot() {
   try { initShell(); } catch (e) { console.error("새 화면 준비 실패:", e); }
   try { initWidgets(); } catch (e) { console.error("첫 화면 위젯 준비 실패:", e); }
   // 3.4.0 모둠·자리, 점수판, 당번·D-day 위젯 · 3.5.0 달리기 · 3.8.0 OX 퀴즈, 줄다리기
-  for (const init of [initGroups, initNumpad, initScore, initDuty, initHandin, initGoal, initMood, initMorning, initStudent, initRace, initOX, initTug, initPoll, initCho, initTalk, initCouncil, initClasses, initWorks, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
+  for (const init of [initGroups, initNumpad, initScore, initDuty, initHandin, initGoal, initMood, initBirthday, initMorning, initRecess, initStudent, initRace, initOX, initTug, initMath, initPoll, initCho, initTalk, initCouncil, initClasses, initWorks, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
   try { initFloatingPanels(); } catch (e) { console.error("떠 있는 창 준비 실패:", e); }
   initFit();            // Dock 너비 맞춤
   initMotion();         // 열고 닫는 효과·클릭 효과

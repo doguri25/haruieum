@@ -91,9 +91,10 @@ const float = (id: string, set: (on: boolean) => void) => ({ id, on: () => visib
 const modal = (id: string, open: () => void) => ({ id, on: () => visible(id), set: (on: boolean) => { if (on) { open(); raise(id); } else W.closeModal(id); } });
 const stage = (id: string) => ({ id, on: () => visible(id), set: (on: boolean) => (on ? W[id].open() : W[id].close()) });
 const PANEL: Record<Panel, { id: string; on: () => boolean; set: (on: boolean) => void }> = {
-  talk: stage("talk"), council: stage("council"), ox: stage("ox"), cho: stage("cho"), poll: stage("poll"), race: stage("race"), tug: stage("tug"), works: stage("works"),
+  talk: stage("talk"), council: stage("council"), ox: stage("ox"), cho: stage("cho"), poll: stage("poll"), race: stage("race"), tug: stage("tug"), math: stage("math"), works: stage("works"),
   score: float("floating-score", (on) => W.score.toggle(on)), handin: float("floating-handin", (on) => W.handin.toggle(on)), mood: float("floating-mood", (on) => W.mood.toggle(on)), note: float("floating-popup-note", (on) => { if (on !== visible("floating-popup-note")) W.togglePopupNote(); }),
-  morning: { id: "morning", on: () => W.morning.on(), set: (on) => (on ? W.morning.show() : W.morning.hide()) },
+  morning: { id: "morning", on: () => W.morning.on(), set: (on) => { if (on) { W.recess.hide(); W.morning.show(); } else W.morning.hide(); } },
+  recess: { id: "recess", on: () => W.recess.on(), set: (on) => { if (on) { if (W.morning.on()) W.morning.hide(); W.recess.show(); } else W.recess.hide(); } },
   lunch: modal("modal-lunch", () => W.openLunchModal()), calendar: modal("modal-calendar", () => W.openCalendar()), weather: modal("modal-weather", () => W.openWeather()),
 };
 /** 하던 놀이·발표 (작품 사진은 그 위에 잠깐 뜨는 것이라 뺌) */
@@ -130,6 +131,7 @@ type Done = number | boolean | Promise<number | boolean>;
 /** 되면 true, 안 되면 false 나 까닭(WHY) */
 function run(cmd: number, arg: number): Done {
   W.classes?.touch?.(); // 휴대폰으로 무언가 하는 중에는 전담 모드가 저절로 반을 바꾸지 않게
+  W.recess?.touch?.(); if (cmd === CMD.MODE || cmd === CMD.FOCUS) W.recess?.hide?.(); // 칠판을 쓰는 중이면 쉬는 시간 화면이 덮지 않게 (3.20.0)
   const t = () => W.getTimerState(), minus = arg % 2 === 1, id = Math.floor(arg / 2);
   switch (cmd) {
     case CMD.BELL: W.playAttentionBell(); note("주목!", "megaphone"); return true;
@@ -183,7 +185,7 @@ async function receive(id: number): Promise<number | boolean> {
 /** 판서나 알림장 맨 아래에 붙임. 다른 쪽을 보고 있었으면 바꾼 뒤에 */
 async function write(text: string, notice: boolean): Promise<boolean> {
   const want = notice ? "notice" : "board", ready = () => W.isBoardSettled() && W.getBoardMode() === want, lines = text.replace(/\r/g, "").trim().split("\n"); if (!lines[0]) return false;
-  W.shell.setBoardMode(want); for (let i = 0; !ready() && i < 40; i++) await nap(60); if (!ready()) return false;
+  W.recess?.hide?.(); W.shell.setBoardMode(want); for (let i = 0; !ready() && i < 40; i++) await nap(60); if (!ready()) return false;
   const had = document.activeElement as HTMLElement | null; W.boardEditor.appendHTML(lines.map((l) => `<p>${esc(l)}</p>`).join("")); if (big()) had?.focus?.({ preventScroll: true }); front(); note(`${notice ? "알림장" : "판서"}에 글을 넣었어요`, "square-pen"); return true;
 }
 

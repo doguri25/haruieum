@@ -34,7 +34,7 @@ const KEY_TO_BUCKET: Record<string, Bucket> = {
 };
 const bucketOf = (key: string): Bucket => KEY_TO_BUCKET[key.split("@")[0]] ?? "settings";
 /** 3.15.0 반마다 따로 두는 항목 */
-const PER_CLASS = new Set(["smartBoardStudentNames", "smartBoardPicked", "smartBoardMaxPicker", "sb.groups", "sb.seats", "sb.scores", "sb.scoreLog", "sb.duty", "sb.handin", "sb.goal", "sb.mood", "sb.talk", "sb.race", "sb.council"]);
+const PER_CLASS = new Set(["smartBoardStudentNames", "smartBoardPicked", "smartBoardMaxPicker", "sb.groups", "sb.seats", "sb.scores", "sb.scoreLog", "sb.duty", "sb.handin", "sb.goal", "sb.mood", "sb.talk", "sb.race", "sb.council", "sb.birthday", "sb.math"]);
 /** 판서·알림장은 '모든 반이 함께' 를 고를 수 있어 따로 */
 const PER_BOARD = new Set(["smartBoardCurrentNotepad", "smartBoardCurrentNotice", "smartBoardNoticeDay", "smartBoardNoticeArchivedHash"]);
 const CLASSES = "sb.classes", TOGETHER = "all";

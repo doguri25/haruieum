@@ -3,8 +3,10 @@
 //  - 켜 둔 때만, 수업일에만 (주말·휴업일·방학은 건너뜀). 손으로 닫으면 그날은 다시 뜨지 않음. 앱을 늦게 켜도 그 시간 안이면 뜸
 //  - 해가 떠오르는 자리가 1교시까지 남은 시간
 //  - 떠 있는 창·알람보다 아래에 있어서, 제출물 확인이나 타이머를 그 위에 띄울 수 있음. 오늘 걷는 제출물도 함께 보임
+//  - 3.20.0: 생일인 학생이 있는 아침에는 축하 칸이 함께 보임. 아침 화면을 꺼 두었으면 축하 칸만 (birthday.ts 에서 끌 수 있음)
 //  - 정하는 창: #modal-morning.  저장: "sb.morning" { on, from:"08:40", to:""(1교시) | "HH:MM", hi, each, mood 기분 출석 단추, list:{ d:[매일], 1..5:[월~금] }, skip:"닫은 날" }
 // ============================================================
+import { cakeHTML, openParty, partyKids } from "./birthday";
 import { iso, isSchoolDay } from "./duty";
 import { esc, icons } from "./groups";
 import { openItems, toggleHandin } from "./handin";
@@ -39,11 +41,12 @@ function draw(now = new Date()) {
   const el = $("morning"); if (!el || !showing) return; const end = ending(), t = clock(now), left = Math.ceil(end.at - t), start = Math.min(began, mins(st.from)), p = left > 0 ? Math.min(1, Math.max(0, (t - start) / Math.max(1, end.at - start))) : 1;
   const q = (s: string) => el.querySelector<HTMLElement>(s)!, put = (s: string, v: string) => { const e = q(s); if (e.textContent !== v) e.textContent = v; };
   el.style.setProperty("--p", p.toFixed(4)); const h24 = storage.getItem("smartBoardUse24HourClock") === "true", h = now.getHours(); put(".mo-time", `${h24 ? h : h % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`); put(".mo-date", now.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" }));
+  const cake = cakeHTML(now), cb = q(".mo-cake"); if (cb.dataset.html !== cake) { cb.dataset.html = cake; cb.innerHTML = cake; el.classList.toggle("has-cake", !!cake); icons(); }
   const l = q(".mo-left"), msg = left > 0 ? `<b>${left}</b>분 뒤 ${esc(end.name)}` : ""; if (l.innerHTML !== msg) l.innerHTML = msg;
   const here = st.mood ? hereToday() : null, items = openItems().slice(here ? -3 : -4), html = (here ? `<button type="button" data-hand="mood"><i data-lucide="smile-plus"></i><b>기분 출석</b><span>${here.all && !here.left.length ? "모두 왔어요" : `${here.all}명 중 ${here.here}명`}</span></button>` : "") + items.map((x) => `<button type="button" data-hand="${x.id}"><i data-lucide="inbox"></i><b>${esc(x.name)}</b><span>${x.done >= x.all && x.all ? "모두 냈어요" : `${x.all}명 중 ${x.done}명`}</span></button>`).join(""), box = q(".mo-hand"); if (box.dataset.html !== html) { const f = (document.activeElement as HTMLElement)?.dataset?.hand; box.dataset.html = html; box.innerHTML = html ? `<h3>${here ? "내 번호를 눌러요" : "번호를 누르고 내요"}</h3>${html}` : ""; icons(); if (f) box.querySelector<HTMLElement>(`[data-hand="${f}"]`)?.focus(); }
 }
 function show(hand: boolean) {
-  const el = $("morning"); if (!el) return; showing = true; byHand = hand; began = clock(new Date()); const a = todo(), n = Math.max(1, a.length);
+  const el = $("morning"); if (!el) return; showing = true; byHand = hand; began = clock(new Date()); const a = st.on || hand ? todo() : [], n = Math.max(1, a.length); el.classList.toggle("is-bare", !a.length);
   el.querySelector(".mo-hi")!.textContent = st.hi; el.querySelector(".mo-list")!.innerHTML = a.map((x) => `<li><span><i data-lucide="${pict(x)}"></i></span><b>${esc(x)}</b></li>`).join(""); el.style.setProperty("--n", String(n)); el.style.setProperty("--len", String(Math.max(6, ...a.map((x) => x.length))));
   from = document.activeElement as HTMLElement; if (from?.closest("#main-layout-container, .sb-board")) from.blur(); el.hidden = false; el.classList.remove("is-out"); draw(); icons();
 }
@@ -54,7 +57,7 @@ export function hideMorning(hand = true) {
   el.classList.add("is-out"); window.setTimeout(() => { if (!showing) { el.hidden = true; el.classList.remove("is-out"); } }, 400);
 }
 export function tickMorning(now = new Date()) {
-  if (!st) return; const t = clock(now), end = ending().at, due = st.on && todo(now).length > 0 && t >= mins(st.from) && t < end && isSchoolDay(now);
+  if (!st) return; const t = clock(now), end = ending().at, due = t >= mins(st.from) && t < end && ((st.on && todo(now).length > 0) || partyKids(now).length > 0) && isSchoolDay(now);
   if (showing) { if (byHand ? !due && began < end && t >= end : !due) hideMorning(false); else { if (due && byHand) byHand = false; draw(now); } } else if (due && st.skip !== iso(now)) show(false);
 }
 
@@ -81,7 +84,8 @@ function changed(again = true) { save(); if (again) renderEditor(); if (showing)
 
 export function initMorning() {
   const el = $("morning"); if (!el) return; st = load();
-  el.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; if (b.dataset.hand === "mood") toggleMood(true); else if (b.dataset.hand) toggleHandin(true, b.dataset.hand); else if (b.dataset.act === "edit") openMorning(); else hideMorning(); });
+  el.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; if (b.dataset.hand === "mood") toggleMood(true); else if (b.dataset.hand) toggleHandin(true, b.dataset.hand); else if (b.dataset.act === "edit") openMorning(); else if (b.dataset.act === "party") openParty(partyKids().map((x) => x.n)); else hideMorning(); });
+  document.addEventListener("sb:birthday", () => { if (showing) tickMorning(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && showing && !document.querySelector(".modal.active") && !(e.target as HTMLElement).closest?.(".sb-floating") && !e.defaultPrevented) { e.preventDefault(); hideMorning(); } });
   const m = $("modal-morning"); m?.addEventListener("click", (e) => {
     const d = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset; if (!d) return; const key = st.each ? tab : "d";
