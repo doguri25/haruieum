@@ -14,7 +14,7 @@ import { esc, icons } from "./groups";
 import { ASK_AI, newId, parse, practice, type Q, type QSet, ready } from "./ox-bank";
 import { BANDS, bigText, CHARS, charURL, CLAY, garland, label, putChar, star } from "./race-art";
 import { netReady } from "./race-config";
-import { addPerson } from "./score";
+import { addPerson, giftBar, giftPoint } from "./score";
 import { storage } from "./storage";
 
 const W = window as any, KEY = "sb.ox", SECS = [10, 15, 20, 30, 0];
@@ -133,12 +133,12 @@ function result() {
   ui.innerHTML = wall() ? `<div class="rc-card"><h2>퀴즈 끝!</h2><p>${asked}문제를 함께 풀었어요.</p><div class="rc-row">${foot}</div></div>`
     : `<div class="rc-result"><h2 class="sr-only">결과</h2><ol class="rc-list">${places.map((x) => `<li class="${x.rank === 1 ? "is-top" : ""}"><i>${x.rank}</i><img src="${charURL(x.m.char, x.m.band)}" alt=""><b>${esc(x.m.name)}</b><small>${x.m.right}문제 맞힘</small></li>`).join("")}</ol>
       ${hard.length ? `<div class="ox-hard"><h3>다시 볼 문제</h3>${hard.map(({ s, i }) => `<p>${mark(list[i].a!)}<span>${esc(list[i].t)}</span><small>${pct(s)}% 맞힘</small></p>`).join("")}</div>` : ""}
-      <div class="ox-gift"><span>개인 점수에 더하기</span><button type="button" class="rc-btn" data-do="gift-all">맞힌 개수만큼</button><button type="button" class="rc-btn" data-do="gift-top">1등만 1점</button></div><div class="rc-row">${foot}</div></div>`;
+      ${giftBar("개인", [["gift-all", "맞힌 문제마다 #점"], ["gift-top", "1등만 #점"]])}<div class="rc-row">${foot}</div></div>`;
   icons(); ui.querySelector<HTMLElement>(".is-main")?.focus();
 }
 function gift(top: boolean) {
-  if (scored) return; scored = true; addPerson(Object.fromEntries(places.filter((x) => (top ? x.rank === 1 && x.m.right : x.m.right)).map((x) => [x.m.n, top ? 1 : x.m.right])), "OX 퀴즈", "circle-question-mark");
-  ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? "1등에게 1점씩" : "맞힌 개수만큼"} 더했어요. 점수판에서 되돌릴 수 있어요</span>`;
+  if (scored) return; scored = true; const v = giftPoint(); addPerson(Object.fromEntries(places.filter((x) => (top ? x.rank === 1 && x.m.right : x.m.right)).map((x) => [x.m.n, top ? v : v * x.m.right])), "OX 퀴즈", "circle-question-mark");
+  ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? `1등에게 ${v}점씩` : `맞힌 문제마다 ${v}점씩`} 더했어요. 점수판에서 되돌릴 수 있어요</span>`;
 }
 function toBoard() {
   const p = (t: string) => `<p>${t}</p>`, rows = stats.flatMap((s, i) => (s ? [`<tr><td>${p(String(i + 1))}</td><td>${p(esc(list[i].t))}</td><td>${p(`<strong>${MARK[list[i].a!]}</strong>`)}</td><td>${p(esc(list[i].w))}</td></tr>`] : [])).join("");

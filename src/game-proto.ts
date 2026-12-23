@@ -47,9 +47,13 @@ export const CMD = {
   SUB: 17, SEL: 18, GIVE: 19, GROUP: 20, OPEN: 21, SHUT: 22, MODE: 23, FOCUS: 24, RULE: 25, BELLS: 26, HUSH: 27, DECK: 28, TAP: 29, EXIT: 30, HAND: 31, HANDAT: 32, VIDEO: 33,
   /** 3.17.0: 사진·글을 받을 칸 열어 달라 · 다 올렸으니 가져가라 (arg = mail 의 id). PICK 의 arg 는 몇 명 */
   MAIL: 34, SHOW: 35,
+  /** 3.18.0: 다음 GIVE 에서 줄 점수 (arg = 점수 + 1000). GIVE 의 점수 칸은 HUGE */
+  POINT: 36,
 } as const;
-/** 칠판이 아는 명령 (s.b 30). 없으면 3.15.0, 2 는 3.16.0, 3 은 3.17.0(여러 명 뽑기 · 사진과 글 받기) */
-export const REMOTE_VER = 3;
+/** 칠판이 아는 명령 (s.b 30). 없으면 3.15.0, 2 는 3.16.0, 3 은 3.17.0(여러 명 뽑기 · 사진과 글 받기), 4 는 3.18.0(원하는 만큼 점수) */
+export const REMOTE_VER = 4;
+/** 한 번에 주거나 뺄 수 있는 가장 큰 점수 */
+export const POINT_MAX = 999;
 /** 휴대폰이 올리는 것 (mail.k). 여럿을 한꺼번에 보낸 사진이면 나란히. 사진은 base64 를 PART 글자씩 나눠 16조각까지 */
 export const MAIL = { PHOTO: 1, BOARD: 2, NOTICE: 3, PHOTOS: 4 } as const, PART = 60000, PARTS = 16, TEXT_MAX = 1000;
 /** 한 번에 뽑을 수 있는 사람 수 */
@@ -66,10 +70,11 @@ export const DECK = ["next", "prev", "start", "black", "end", "up", "down", "mut
 /** 큰 화면 도구에 나와 있는 단추 가운데 휴대폰에서도 누를 수 있는 것 (TAP 의 arg = 차례). 글은 오가지 않고 차례만. 뒤에만 더함 */
 export const LABELS = ["시작", "QR 띄우기", "출발!", "다음 문제", "마감하기", "정답 보기", "결과 보기", "마치기", "힌트 보기", "한 글자 열기", "패자부활전", "계속하기", "한 번 더", "판서에 넣기", "더 받기", "다시 투표", "다음 질문", "결과를 가지고 회의로", "여기까지 순위 보기", "다음 조 준비", "이 조 다시", "순위 발표", "다시 달리기",
   "순서 뽑기", "번호 순서대로", "한꺼번에 열기", "발표 시작", "이어서 하기", "다시 뽑기", "하던 순서 이어서", "편 나누기", "시작!", "편 다시 나누기", "다음 판", "퀴즈 시작!", "투표 시작!", "대기실로", "준비 화면으로", "QR 다시 띄우기", "QR 다시 보기", "다시 연결", "다시 시작", "이긴 편 모두 1점", "맞힌 개수만큼 점수", "1등만 1점", "발표한 모둠 모두 1점", "발표한 학생 모두 1점", "골고루 섞기",
-  "앞 사진", "다음 사진", "나란히 보기", "한 장씩 보기", "돌리기", "이 사진 지우기", "정말 지우기", "알림장에 넣기"] as const;
+  "앞 사진", "다음 사진", "나란히 보기", "한 장씩 보기", "돌리기", "이 사진 지우기", "정말 지우기", "알림장에 넣기",
+  "이긴 편 모두 점수 주기", "1등만 점수 주기", "발표한 모둠 모두 점수 주기", "발표한 학생 모두 점수 주기", "맞힌 문제마다 점수 주기"] as const;
 /** 단추 글 → LABELS 의 차례 (없으면 -1). 숫자나 앞말이 바뀌는 것은 하나로 봄 */
 export function labelOf(text: string): number {
-  const t = text.replace(/\s+/g, " ").trim(), k = /판서에 넣기$/.test(t) ? "판서에 넣기" : /^\d+조 준비$/.test(t) ? "다음 조 준비" : /^\d+조 다시$/.test(t) ? "이 조 다시" : t === "맞힌 개수만큼" ? "맞힌 개수만큼 점수" : t; return (LABELS as readonly string[]).indexOf(k);
+  const t = text.replace(/\s+/g, " ").trim(), p = /^(.+) (\d+)점$/.exec(t), k = p ? (p[1] === "맞힌 문제마다" && p[2] === "1" ? "맞힌 개수만큼 점수" : p[2] === "1" ? t : `${p[1]} 점수 주기`) : /판서에 넣기$/.test(t) ? "판서에 넣기" : /^\d+조 준비$/.test(t) ? "다음 조 준비" : /^\d+조 다시$/.test(t) ? "이 조 다시" : t; return (LABELS as readonly string[]).indexOf(k);
 }
 export interface RemoteSign {
   /** 마지막으로 들어준 명령의 차례와, 그 일이 되었는지 (why: 안 된 까닭) */
@@ -137,8 +142,9 @@ export function remoteOf(s: { seed?: number; go?: number; b?: Record<string, num
 /** 여럿에게 한꺼번에: 고른 번호(모둠은 0부터)를 아홉씩 나눠 SEL 로 보내고 마지막에 GIVE. 첫 묶음이 앞서 고른 것을 비움. 89번까지 */
 export const packSel = (list: number[]) => Array.from({ length: Math.floor(Math.max(0, ...list) / 9) + 1 }, (_, c) => c * 1000 + list.reduce((a, n) => (Math.floor(n / 9) === c ? a | (1 << n % 9) : a), 0));
 export const selOf = (arg: number) => { const c = Math.floor(arg / 1000), m = arg % 1000; return { first: c === 0, list: [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => m & (1 << i)).map((i) => c * 9 + i) }; };
-/** who 0 모둠 1 학생 · v 점수(-5~5) · n 고른 수 (칠판이 받은 수와 다르면 하지 않음) */
+/** who 0 모둠 1 학생 · v 점수(-5~5, 그보다 크면 HUGE 를 넣고 POINT 로 먼저 보냄) · n 고른 수 (칠판이 받은 수와 다르면 하지 않음) */
 export const packGive = (who: 0 | 1, v: number, n: number) => who * 5000 + (v + 5) * 100 + (n % 100);
+export const HUGE = 44, packPoint = (v: number) => v + 1000, pointOf = (arg: number) => { const v = arg - 1000; return v && Math.abs(v) <= POINT_MAX ? v : 0; };
 export const giveOf = (arg: number) => ({ who: (arg >= 5000 ? 1 : 0) as 0 | 1, v: Math.floor((arg % 5000) / 100) - 5, n: arg % 100 });
 /** 누른 단추 ↔ run.x. 누른 때(초)도 담아, 인터넷이 끊겼다 이어지며 뒤늦게 온 명령은 하지 않음 */
 export const packCmd = (seq: number, cmd: number, arg: number, at: number) => ((Math.floor(at / 1000) % 10000) * 1e9 + (seq % 1000) * 1e6 + cmd * 1e4 + Math.min(9999, Math.max(0, Math.round(arg)))) / 1e12;

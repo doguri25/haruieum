@@ -14,7 +14,7 @@ import { esc, icons } from "./groups";
 import { onTick } from "./host";
 import { hereToday } from "./mood";
 import { charURL } from "./race-art";
-import { addGroup, addPerson, setTeamCount, teamCount, teamList } from "./score";
+import { addGroup, addPerson, giftBar, giftPoint, setTeamCount, teamCount, teamList } from "./score";
 import { lessonNow } from "./shell";
 import { storage } from "./storage";
 
@@ -174,12 +174,12 @@ function toLive() { stopFlip(); hold(false); live(); }
 function result() {
   if (mini) unmini(); go("result"); given = false; const r = run!, did = r.ids.filter((id) => r.used[id]), kids = did.flatMap((id) => all.get(id)?.kids ?? []); curtain(0.13); play([[523, 0, 0.18], [659, 0.16, 0.18], [784, 0.32, 0.18], [1047, 0.48, 0.5]]);
   cast(kids, "happy"); ui.innerHTML = `<div class="rc-result tk-end"><h2>${did.length ? "모두 발표했어요" : "발표를 마쳤어요"}</h2><ol class="rc-list tk-list${did.length <= 8 ? " is-few" : ""}">${did.map((id, i) => `<li><i>${i + 1}</i><b>${esc(all.get(id)?.name ?? "")}</b><small>${long(r.used[id])}</small></li>`).join("")}</ol>
-    ${did.length ? `<div class="ox-gift"><span>${r.who === "g" ? "모둠" : "개인"} 점수에 더하기</span><button type="button" class="rc-btn" data-do="gift">발표한 ${word(r.who)} 모두 1점</button></div>` : ""}<div class="rc-row"><button type="button" class="rc-btn" data-do="setup">준비 화면으로</button><button type="button" class="rc-btn is-main" data-do="close">닫기</button></div></div>`;
+    ${did.length ? giftBar(r.who === "g" ? "모둠" : "개인", [["gift", `발표한 ${word(r.who)} 모두 #점`]]) : ""}<div class="rc-row"><button type="button" class="rc-btn" data-do="setup">준비 화면으로</button><button type="button" class="rc-btn is-main" data-do="close">닫기</button></div></div>`;
   icons(); focusMain();
 }
 function gift() {
-  if (given || !run) return; given = true; const d = Object.fromEntries(run.ids.filter((id) => run!.used[id]).map((id) => [id, 1])); let both = false; if (run.who === "g") both = addGroup(d, "발표", ICON); else addPerson(d, "발표", ICON);
-  ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">1점씩 더했어요${both ? ". 모둠원 개인 점수도 함께요" : ""}. 점수판에서 되돌릴 수 있어요</span>`;
+  if (given || !run) return; given = true; const v = giftPoint(), d = Object.fromEntries(run.ids.filter((id) => run!.used[id]).map((id) => [id, v])); let both = false; if (run.who === "g") both = addGroup(d, "발표", ICON); else addPerson(d, "발표", ICON);
+  ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${v}점씩 더했어요${both ? ". 모둠원 개인 점수도 함께요" : ""}. 점수판에서 되돌릴 수 있어요</span>`;
 }
 function toBoard() {
   if (!run) return; const p = (x: string) => `<p>${x}</p>`, who = run.who === "g" && run.ids.some((id) => all.get(id)?.kids.length);

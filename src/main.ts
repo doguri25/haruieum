@@ -23,6 +23,7 @@ import { initTapGuard } from "./tap-guard";
 import { initWidgets } from "./widgets";
 import { initFontScale } from "./font-scale";
 import { initGroups } from "./groups";
+import { initNumpad } from "./numpad";
 import { initScore } from "./score";
 import { initRace } from "./race";
 import { initGoal } from "./goal";
@@ -209,7 +210,7 @@ async function boot() {
   try { initShell(); } catch (e) { console.error("새 화면 준비 실패:", e); }
   try { initWidgets(); } catch (e) { console.error("첫 화면 위젯 준비 실패:", e); }
   // 3.4.0 모둠·자리, 점수판, 당번·D-day 위젯 · 3.5.0 달리기 · 3.8.0 OX 퀴즈, 줄다리기
-  for (const init of [initGroups, initScore, initDuty, initHandin, initGoal, initMood, initMorning, initStudent, initRace, initOX, initTug, initPoll, initCho, initTalk, initCouncil, initClasses, initWorks, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
+  for (const init of [initGroups, initNumpad, initScore, initDuty, initHandin, initGoal, initMood, initMorning, initStudent, initRace, initOX, initTug, initPoll, initCho, initTalk, initCouncil, initClasses, initWorks, initRemote]) { try { init(); } catch (e) { console.error("학급 도구 준비 실패:", e); } }
   try { initFloatingPanels(); } catch (e) { console.error("떠 있는 창 준비 실패:", e); }
   initFit();            // Dock 너비 맞춤
   initMotion();         // 열고 닫는 효과·클릭 효과

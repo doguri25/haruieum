@@ -57,7 +57,7 @@
 .score-num { font-family: "Nunito", var(--sk-font); font-weight: 900; line-height: 1; font-size: 4rem; }
 .is-person .score-add { flex-direction: row; justify-content: flex-start; flex-wrap: wrap; align-content: center; padding: 0.4rem 0.6rem; gap: 0.3rem; }
 .is-person .score-name { flex: 0 1 auto; } .is-person .score-add small { flex: none; }
-.is-person .score-num { flex-basis: 100%; text-align: left; font-size: calc(1.8rem * var(--sb-fs, 1)); }
+.is-person .score-num { flex-basis: 100%; text-align: left; font-size: calc(1.8rem * var(--sb-fs, 1)); } .score-num.is-long { font-size: 3rem; letter-spacing: -0.02em; } .is-person .score-num.is-long { font-size: calc(1.25rem * var(--sb-fs, 1)); line-height: 1.44; }
 .is-person .score-name { font-size: calc(1.05rem * var(--sb-fs, 1)); }
 .score-sub { position: absolute; right: 0.45rem; bottom: 0.45rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(var(--sk-surface-4)); color: rgb(var(--sk-text-1)); cursor: pointer; }
 .score-sub:hover { background: rgb(var(--sk-surface-5)); }

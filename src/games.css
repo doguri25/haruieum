@@ -25,6 +25,7 @@
 #ox[data-phase="shut"] .ox-acts:has(:disabled), #ox[data-phase="shut"] .ox-sec { visibility: hidden; }
 .ox-hard { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 3px dashed var(--line); font-size: calc(1.15rem * var(--sb-fs, 1)); } .ox-hard h3 { font-size: 1.1em; } .ox-hard p { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; } .ox-hard span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ox-hard small { font-size: 0.9em; color: var(--soft); }
 .ox-gift { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem; min-height: 2.9rem; margin-top: 0.7rem; font-size: calc(1.1rem * var(--sb-fs, 1)); } .rc-result .rc-row { margin-top: 0.7rem; }
+.sc-gift { display: inline-flex; align-items: center; gap: 0.35rem; } .sc-gift .rc-btn { width: 2.9rem; padding: 0; } .sc-gift input { width: 3.2em; height: 2.9rem; box-sizing: border-box; padding: 0 0.2rem; border-radius: 0.9rem; background: #fff; box-shadow: inset 0 0 0 2px var(--line); font-size: calc(1.2rem * var(--sb-fs, 1)); text-align: center; font-variant-numeric: tabular-nums; }
 
 /* 줄다리기 */
 #tug[data-phase="pull"] { touch-action: none; }

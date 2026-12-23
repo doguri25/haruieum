@@ -11,6 +11,7 @@ import { iso, showWidget, uid } from "./duty";
 import { play } from "./game-stage";
 import { esc, icons, nameOf, roster, type Student } from "./groups";
 import { addPerson, type ScoreChange } from "./score";
+import { points } from "./score-log";
 import { storage } from "./storage";
 
 const $ = (id: string) => document.getElementById(id);
@@ -71,7 +72,7 @@ function tiles(box: HTMLElement, x: Item, show: Student[], empty: string) {
 function render() {
   const el = $("floating-handin"), box = $("handin-body"); if (!el || !box || !shown()) return;
   const f = document.activeElement as HTMLElement | null, was = f && el.contains(f) ? ["n", "act", "item", "give"].map((k) => (f.dataset[k] !== undefined ? `[data-${k}="${CSS.escape(f.dataset[k]!)}"]` : "")).find(Boolean) : undefined;
-  const typed = $("handin-name") as HTMLInputElement | null, keep = typed && el.contains(typed) ? { v: typed.value, on: typed === f, a: typed.selectionStart, b: typed.selectionEnd, of: drawn } : null;
+  const typed = ($("handin-name") ?? $("handin-pt")) as HTMLInputElement | null, keep = typed && el.contains(typed) ? { v: typed.value, on: typed === f, a: typed.selectionStart, b: typed.selectionEnd, of: drawn } : null;
   const list = open(); if (!list.some((x) => x.id === st.cur)) st.cur = list[list.length - 1]?.id ?? "";
   const x = list.find((y) => y.id === st.cur); if (!x && mode !== "old") mode = "new"; const past = st.list.filter((y) => y.end);
   $("handin-old")!.setAttribute("aria-pressed", String(mode === "old")); $("handin-old")!.hidden = !past.length; if (mode === "old" && !past.length) mode = x ? "tap" : "new";
@@ -89,14 +90,14 @@ function render() {
     tiles(box, x!, show, `<p class="hi-all"><i data-lucide="party-popper"></i><b>모두 냈어요!</b>${esc(x!.name)}, ${c.all}명 모두 확인했어요.</p>`);
     const fresh = c.done.filter((k) => !x!.gave[k.n]).length, sw = (act: string, on: boolean, t: string) => `<button type="button" class="score-sw" data-act="${act}" role="switch" aria-checked="${on}"><i aria-hidden="true"></i>${t}</button>`;
     foot.innerHTML = mode === "off" ? `<span class="hi-say" role="status">결석했거나 낼 필요가 없는 학생을 눌러요</span><button type="button" class="sb-w-btn sb-w-btn-primary" data-act="tap">다 골랐어요</button>`
-      : mode === "give" ? `<span class="hi-say">낸 학생 ${fresh}명에게 몇 점씩 줄까요?</span>${[1, 2, 3, 5].map((v) => `<button type="button" class="sb-w-btn hi-pt" data-give="${v}">+${v}</button>`).join("")}<button type="button" class="sb-w-btn" data-act="tap">그만두기</button>`
+      : mode === "give" ? `<span class="hi-say">낸 학생 ${fresh}명에게 몇 점씩 줄까요?</span>${[1, 2, 3, 5, 10].map((v) => `<button type="button" class="sb-w-btn hi-pt" data-give="${v}">+${v}</button>`).join("")}<form class="hi-own" data-form="give"><label><input id="handin-pt" inputmode="none" data-numpad maxlength="3" autocomplete="off" placeholder="직접" aria-label="줄 점수를 직접 적기">점</label><button type="submit" class="sb-w-btn">주기</button></form><button type="button" class="sb-w-btn" data-act="tap">그만두기</button>`
       : mode === "del" ? `<span class="hi-say">'${esc(x!.name)}' 확인 내용을 지울까요?</span><button type="button" class="sb-w-btn is-danger" data-act="drop">지우기</button><button type="button" class="sb-w-btn" data-act="tap">그만두기</button>`
       : mode === "name" ? `<form class="hi-form" data-form="name"><input id="handin-name" maxlength="20" value="${esc(x!.name)}" aria-label="새 이름" autocomplete="off"><button type="submit" class="sb-w-btn sb-w-btn-primary">바꾸기</button></form><button type="button" class="sb-w-btn hi-end" data-act="ask-del">지우기</button><button type="button" class="sb-w-btn" data-act="tap">그만두기</button>`
       : `${sw("less", st.less, "안 낸 학생만")}<span class="hi-say" role="status">${esc(note)}</span>${last && last.id === x!.id ? `<button type="button" class="sb-w-btn" data-act="undo">되돌리기</button>` : ""}
         <span class="hi-acts"><button type="button" class="sb-w-btn hi-ico" data-act="name" title="이름 바꾸기 · 지우기" aria-label="이름 바꾸기, 지우기"><i data-lucide="pencil"></i></button><button type="button" class="sb-w-btn" data-act="off">결석·제외</button><button type="button" class="sb-w-btn" data-act="copy"${c.left.length ? "" : " disabled"}><i data-lucide="clipboard-copy"></i>안 낸 학생 복사</button><button type="button" class="sb-w-btn" data-act="give"${fresh ? "" : " disabled"}><i data-lucide="star"></i>${c.done.length && !fresh ? "점수 줌" : "점수 주기"}</button><button type="button" class="sb-w-btn${full ? " sb-w-btn-primary" : ""}" data-act="end" data-of="${x!.id}"><i data-lucide="check-check"></i>다 걷었어요</button></span>`;
   }
   // 적는 중에 다시 그려도 적던 글과 커서는 그대로
-  drawn = `${mode}/${mode === "name" ? st.cur : ""}`; const now = $("handin-name") as HTMLInputElement | null; if (keep && now && keep.of === drawn && now !== typed) { now.value = keep.v; if (keep.on) { now.focus({ preventScroll: true }); now.setSelectionRange(keep.a, keep.b); } }
+  drawn = `${mode}/${mode === "name" ? st.cur : ""}`; const now = ($("handin-name") ?? $("handin-pt")) as HTMLInputElement | null; if (keep && now && keep.of === drawn && now !== typed) { now.value = keep.v; if (keep.on) { now.focus({ preventScroll: true }); now.setSelectionRange(keep.a, keep.b); } }
   icons(); if (was) (el.querySelector<HTMLElement>(was) ?? (mode === "tap" ? box.querySelector<HTMLElement>("[data-n]") : null))?.focus({ preventScroll: true });
 }
 
@@ -117,12 +118,14 @@ const tabs = (rows: string[][]) => rows.map((r) => r.map((c) => c.replace(/[\t\r
 /** 지난 제출물까지 학생마다 한 줄: 낸 것 O, 안 낸 것 X, 제외 - */
 const table = () => { const L = st.list, kids = roster(); return tabs([["번호", "이름", ...L.map((x) => `${x.name} (${day(x.day)})`), "안 낸 횟수"], ...kids.map((k) => { const c = L.map((x) => (x.off.includes(k.n) || (x.kids && !x.kids.includes(k.n)) ? "-" : x.done.includes(k.n) ? "O" : "X")); return [String(k.n), k.name, ...c, String(c.filter((v) => v === "X").length)]; })]); };
 
+/** 낸 학생 가운데 아직 받지 않은 학생에게 v점씩 */
+function pay(x: Item, v: number) { const to = count(x).done.filter((k) => !x.gave[k.n]); giving = x.id; addPerson(Object.fromEntries(to.map((k) => [k.n, v])), reason(x), ICON); giving = ""; mode = "tap"; last = null; note = `${to.length}명에게 ${v}점씩 주었어요`; }
 function click(e: Event) {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; const d = b.dataset, x = open().find((y) => y.id === st.cur), keep = note; if (d.n && (e as MouseEvent).detail) return; note = ""; if (!d.n) { stay.clear(); window.clearTimeout(sweep); } // 번호 칸은 손을 뗄 때 (아래 press)
   if (d.item !== undefined) { st.cur = d.item; mode = "tap"; last = null; }
   else if (d.make) { make(d.make); return; }
   else if (d.n && x) tap(x, Number(d.n));
-  else if (d.give && x) { const to = count(x).done.filter((k) => !x.gave[k.n]), v = Number(d.give); giving = x.id; addPerson(Object.fromEntries(to.map((k) => [k.n, v])), reason(x), ICON); giving = ""; mode = "tap"; last = null; note = `${to.length}명에게 ${v}점씩 주었어요`; }
+  else if (d.give && x) pay(x, Number(d.give));
   else if (d.again) { const y = st.list.find((z) => z.id === d.again); if (y) { y.end = false; st.cur = y.id; mode = "tap"; } }
   else if (d.drop) { if (b.classList.contains("is-sure")) st.list = st.list.filter((y) => y.id !== d.drop); else { b.classList.add("is-sure"); b.textContent = "정말 지우기"; return; } }
   else switch (d.act) {
@@ -164,7 +167,9 @@ export function handTap(n: number): boolean { const x = shown() ? open().find((y
 export function handTurn(by: number): boolean { const l = open(), at = l.findIndex((x) => x.id === st.cur); if (!shown() || l.length < 2) return false; st.cur = l[(at + by + l.length) % l.length].id; mode = "tap"; last = null; note = ""; save(); render(); return true; }
 export function initHandin() {
   const el = $("floating-handin"); if (!el) return; st = load(); el.addEventListener("click", click); press($("handin-body")!);
-  el.addEventListener("submit", (e) => { e.preventDefault(); const v = ($("handin-name") as HTMLInputElement).value.trim(), x = open().find((y) => y.id === st.cur); if ((e.target as HTMLElement).dataset.form === "new") make(v); else if (v && x) { x.name = v.slice(0, 20); mode = "tap"; save(); render(); } });
+  el.addEventListener("submit", (e) => { e.preventDefault(); const x = open().find((y) => y.id === st.cur), pt = $("handin-pt") as HTMLInputElement | null; if ((e.target as HTMLElement).dataset.form === "give") { if (!Number(pt!.value) || !x) { pt!.focus(); return; } pay(x, points(pt!.value)); save(); render(); return; }
+    const v = ($("handin-name") as HTMLInputElement).value.trim(); if ((e.target as HTMLElement).dataset.form === "new") make(v); else if (v && x) { x.name = v.slice(0, 20); mode = "tap"; save(); render(); } });
+  el.addEventListener("input", (e) => { const f = e.target as HTMLInputElement; if (f.id === "handin-pt") { const v = f.value.replace(/\D/g, "").replace(/^0+/, ""); if (f.value !== v) f.value = v; } });
   el.addEventListener("keydown", (e) => { if (e.key === "Escape" && mode !== "tap" && open().length) { e.preventDefault(); e.stopPropagation(); mode = "tap"; render(); } });
   $("sb-handin-widget")?.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-item]"); if (b) toggleHandin(true, b.dataset.item); });
   document.addEventListener("sb:roster", () => { renderHandin(); render(); });

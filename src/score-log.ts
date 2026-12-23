@@ -1,9 +1,10 @@
 // ============================================================
 // 점수 사유와 기록 (3.9.0) — 점수판(score.ts)이 씀. 여기는 자료와 '기록' 화면 글만 만들고, 점수를 바꾸는 일은 score.ts 가 함
-//  - 저장: "sb.scoreWhy" { plus:[{ r 사유, i 아이콘, v 점수 1~10 }], minus:[…] }
+//  - 저장: "sb.scoreWhy" { plus:[{ r 사유, i 아이콘, v 점수 1~999 }], minus:[…] }
 //          "sb.scoreLog" [{ t 시각, k, ids, n?, m?, r 사유, i 아이콘, v 점수(± 붙음) }]  → 길어지므로 따로 score-log.json 에
 //            k "p" 학생에게(ids=번호) · "g" 모둠에(ids=모둠 순서, n=그때 모둠 이름, m=함께 받은 모둠원 번호) · "x" 초기화(ids=["g"|"p"])
 // ============================================================
+import { POINT_MAX } from "./game-proto";
 import { esc, nameOf, roster } from "./groups";
 import { storage } from "./storage";
 
@@ -16,6 +17,8 @@ export type Span = "day" | "week" | "month" | "all";
 
 const LOG = "sb.scoreLog", WHY = "sb.scoreWhy", KEEP = 20000;
 export const MAX_WHY = 12;
+/** 한 번에 주거나 뺄 점수: 1~999 (3.18.0) */
+export const points = (v: unknown) => Math.min(POINT_MAX, Math.max(1, Math.round(Number(v)) || 1));
 export const ICONS = "hand heart-handshake ear book-open-check brush-cleaning users shield-check sprout star trophy smile thumbs-up medal lightbulb pencil-line book-open notebook-pen mic music palette dumbbell utensils armchair leaf flag clock backpack book-x volume-2 footprints message-circle-warning clock-alert trash circle-alert frown megaphone-off".split(" ");
 export const baseWhys = (): Whys => ({
   plus: [["발표", "hand"], ["친구 돕기", "heart-handshake"], ["바르게 듣기", "ear"], ["과제 완성", "book-open-check"], ["정리 정돈", "brush-cleaning"], ["협동", "users"], ["규칙 지키기", "shield-check"], ["끝까지 노력", "sprout"]].map(([r, i]) => ({ r, i, v: 1 })),
@@ -25,7 +28,7 @@ const read = (k: string): unknown => { try { return JSON.parse(storage.getItem(k
 
 export function loadWhys(): Whys {
   const s = read(WHY) as Partial<Whys> | null, base = baseWhys();
-  const list = (k: SideKey) => (Array.isArray(s?.[k]) ? s![k]!.slice(0, MAX_WHY).map((w) => ({ r: String(w?.r ?? ""), i: ICONS.includes(w?.i) ? w.i : "star", v: Math.min(10, Math.max(1, Math.round(Number(w?.v)) || 1)) })) : base[k]);
+  const list = (k: SideKey) => (Array.isArray(s?.[k]) ? s![k]!.slice(0, MAX_WHY).map((w) => ({ r: String(w?.r ?? ""), i: ICONS.includes(w?.i) ? w.i : "star", v: points(w?.v) })) : base[k]);
   return { plus: list("plus"), minus: list("minus") };
 }
 export const saveWhys = (w: Whys) => storage.setItem(WHY, JSON.stringify(w));

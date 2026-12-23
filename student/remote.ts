@@ -3,7 +3,7 @@
 //  - 누른 일은 하나씩 보내고, 칠판이 들어준 것을 본 뒤 다음 것을 보냄. 5초 동안 답이 없으면 버림 (뒤늦게 종이 울리지 않게)
 //  - 이름과 점수는 오지 않음. 번호와 남은 시간, 지금 어느 차례인지만
 //  - 이 화면은 늘 최신이고 칠판은 예전 버전일 수 있음: sign.more 가 없으면(3.15.0) 그때 있던 단추만 보여 줌
-import { CMD, DECK, LABELS, packCmd, packGive, packPin, packSel, type Panel, PANELS, PICK_MAX, pinOf, REMOTE_SEAT, remoteOf, type RemoteMore, type RemoteSign, SCENES, WHY } from "../src/game-proto";
+import { CMD, DECK, HUGE, LABELS, packCmd, packGive, packPin, packPoint, packSel, type Panel, PANELS, PICK_MAX, pinOf, POINT_MAX, REMOTE_SEAT, remoteOf, type RemoteMore, type RemoteSign, SCENES, WHY } from "../src/game-proto";
 import * as net from "../src/race-net";
 import { closeSend, endSend, type Link, openSend } from "./send";
 
@@ -28,7 +28,7 @@ const IC: Record<string, string> = {
 const ic = (k: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 interface Job { cmd: number; arg: number; said: string; undo?: boolean; more?: boolean; back?: (r: { ok: boolean; why?: number }) => void }
 let app: HTMLElement, code = "", mine = "", asked = false, line = true, sign: RemoteSign | null = null, stage = "", page = "", stops: Array<() => void> = [], beat = 0, r = 0;
-let tab: Tab = "timer", who: Who = "team", amount = 1, heads = 1, many = false, minutes = 7, seq = 0, busy = 0, wait = 0, hide = 0, sure = 0, q: Job[] = [];
+let tab: Tab = "timer", who: Who = "team", amount = 1, own = false, less = false, size = 5, heads = 1, many = false, minutes = 7, seq = 0, busy = 0, wait = 0, hide = 0, sure = 0, q: Job[] = [];
 const picked = new Set<number>();
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* 진동 없음 */ } };
@@ -73,8 +73,10 @@ function send(cmd: number, arg = 0, said = "", undo = false) { if (!live() || q.
 /** 한 일의 결과를 기다림 (사진·글 보내기) */
 const order = (cmd: number, arg: number) => new Promise<{ ok: boolean; why?: number }>((back) => { if (!live() || q.length > 7) { back({ ok: false }); return; } q.push({ cmd, arg, said: "", back }); pump(); });
 const LINK: Link = { get code() { return code; }, live: () => live(), ver: () => sign?.more?.ver ?? 1, order, tell: (t) => tell(t) };
+/** 줄 점수. '직접' 을 골랐으면 적은 수 (비워 두었으면 0) */
+const point = () => (own ? (less ? -size : size) : amount);
 /** 고른 여럿에게 한꺼번에: 번호를 나눠 보내고 마지막에 점수. 중간에 막히면 남은 것도 보내지 않음 */
-function give(ids: number[], text: string, to = who, v = amount) { if (!live() || !ids.length || q.length) return; buzz(18); q.push(...packSel(ids).map((arg) => ({ cmd: CMD.SEL as number, arg, said: "", more: true })), { cmd: CMD.GIVE, arg: packGive(to === "team" ? 0 : 1, v, ids.length), said: `${text} ${signed(v)}점`, undo: true }); picked.clear(); pump(); }
+function give(ids: number[], text: string, to = who, v = point()) { if (!live() || !ids.length || q.length) return; if (!v) { tell("몇 점인지 먼저 적어요", false, true); app.querySelector<HTMLElement>(".rm-own input")?.focus(); return; } buzz(18); q.push(...packSel(ids).map((arg) => ({ cmd: CMD.SEL as number, arg, said: "", more: true })), ...(Math.abs(v) > 5 ? [{ cmd: CMD.POINT as number, arg: packPoint(v), said: "", more: true }] : []), { cmd: CMD.GIVE, arg: packGive(to === "team" ? 0 : 1, Math.abs(v) > 5 ? HUGE : v, ids.length), said: `${text} ${signed(v)}점`, undo: true }); picked.clear(); pump(); }
 function pump() {
   if (busy || !q.length) return; busy = seq = (seq % 999) + 1; team()?.classList.add("is-busy"); const c = q[0]; void net.sendRun(code, { r, x: packCmd(seq, c.cmd, c.arg, net.now()), w: 0, k: 0, t: 0 }).catch(() => lost());
   clearTimeout(wait); wait = window.setTimeout(lost, c.back ? 9000 : 5000);
@@ -108,11 +110,15 @@ function draw() {
     page = "live"; app.innerHTML = `<div class="rm"><div class="rm-top"><p class="rm-when" role="status"></p><span class="rm-line" role="status"></span></div><section class="rm-now" aria-label="지금 칠판에서 하는 일"></section>
       <section class="rm-main" role="tabpanel"></section><p class="rm-told" role="status"></p><div class="rm-foot"><button type="button" class="rm-bell" data-k="${CMD.BELL}/0">${ic("bell")}<span>주목!</span></button><button type="button" class="rm-send" data-set="send" data-k="send">${ic("camera")}<span>보내기</span></button></div><nav class="rm-tabs" role="tablist" aria-label="할 일"></nav></div>`;
     team().addEventListener("click", press);
+    // 적는 동안에는 다시 그리지 않음 (자판이 닫히지 않게)
+    team().addEventListener("input", (e) => { const f = e.target as HTMLInputElement; if (f.dataset.k !== "size") return; const v = f.value.replace(/\D/g, "").replace(/^0+/, ""); if (f.value !== v) f.value = v; size = Math.min(POINT_MAX, Number(v)); });
+    team().addEventListener("focusin", (e) => { const f = e.target as HTMLInputElement; if (f.dataset.k === "size") f.select(); });
+    team().addEventListener("keydown", (e) => { const f = e.target as HTMLInputElement; if (f.dataset.k === "size" && e.key === "Enter") f.blur(); });
   }
   const s = sign, m = s.more, box = team(), l = box.querySelector<HTMLElement>(".rm-line")!, say = !line ? "인터넷이 끊겼어요" : stage === "end" ? "칠판을 기다리는 중" : "연결됨", tabs = tabsOf(m), at = tabs.some(([k]) => k === tab) ? tab : "timer"; if (l.textContent !== say) l.textContent = say; box.classList.toggle("is-off", !live());
-  if (who === "hand" && !m) who = "team"; if (!m && Math.abs(amount) > 1) amount = 1; const all = who === "team" ? s.teams : 0; picked.forEach((v) => { if (who === "team" ? v >= all : !s.kids.includes(v)) picked.delete(v); }); // 그새 없어진 모둠·번호는 고른 것에서 뺌
+  if (who === "hand" && !m) who = "team"; if (!m && Math.abs(amount) > 1) amount = 1; if ((m?.ver ?? 0) < 4) own = false; const all = who === "team" ? s.teams : 0; picked.forEach((v) => { if (who === "team" ? v >= all : !s.kids.includes(v)) picked.delete(v); }); // 그새 없어진 모둠·번호는 고른 것에서 뺌
   part(".rm-tabs", tabs.map(([k, t, i]) => `<button type="button" role="tab" data-tab="${k}" data-k="tab-${k}" aria-selected="${k === at}">${ic(i)}<span>${t}</span></button>`).join("")); const moved = box.dataset.tab !== at; box.dataset.tab = at;
-  part(".rm-now", now(s)); part(".rm-main", at === "deck" ? slides(m!) : at === "timer" ? timer(s) : at === "pick" ? pick(s) : at === "score" ? score(s) : board(s)); if (moved) { const roll = box.querySelector(".rm-roll, .rm-grid"); if (roll) roll.scrollTop = 0; }
+  part(".rm-now", now(s)); part(".rm-main", at === "deck" ? slides(m!) : at === "timer" ? timer(s) : at === "pick" ? pick(s) : at === "score" ? score(s) : board(s)); const pt = box.querySelector<HTMLInputElement>(".rm-own input"); if (pt && !pt.dataset.on) { pt.dataset.on = "1"; pt.value = size ? String(size) : ""; } if (moved) { const roll = box.querySelector(".rm-roll, .rm-grid"); if (roll) roll.scrollTop = 0; }
   box.querySelectorAll<HTMLButtonElement>(".rm-now button, .rm-main button, .rm-foot button").forEach((b) => { if (!b.dataset.set || b.dataset.set === "send") b.setAttribute("aria-disabled", String(!live())); }); tick();
 }
 
@@ -152,16 +158,16 @@ function timer(s: RemoteSign) {
 }
 function pick(s: RemoteSign) {
   const m = s.more, g = m?.team ?? 0, all = s.pick ? [s.pick, ...(m?.also ?? [])] : [], n = all.length, on = n || g, max = Math.min(PICK_MAX, s.kids.length); if (heads > max) heads = Math.max(1, max);
-  const ball = n > 1 ? all.map((v) => `<b>${v}</b>`).join("") : n ? `<b>${s.pick}</b>번` : g ? `<b>${g}</b>모둠` : "누르면 칠판에서 뽑아요", plus = n > 1 ? set("reward", `${ic("star")}<span>${n}명 모두 +1점</span>`) : btn(n ? CMD.KID : CMD.TEAM, n ? s.pick * 2 : (g - 1) * 2, `${n ? `${s.pick}번` : `${g}모둠`} +1점`, "star");
+  const ball = n > 1 ? all.map((v) => `<b>${v}</b>`).join("") : n ? `<b>${s.pick}</b>번` : g ? `<b>${g}</b>모둠` : "누르면 칠판에서 뽑아요", v = m ? Math.max(1, point()) : 1, plus = n > 1 || v > 1 ? set("reward", `${ic("star")}<span>${n > 1 ? `${n}명 모두` : n ? `${s.pick}번` : `${g}모둠`} +${v}점</span>`) : btn(n ? CMD.KID : CMD.TEAM, n ? s.pick * 2 : (g - 1) * 2, `${n ? `${s.pick}번` : `${g}모둠`} +1점`, "star");
   return `${(m?.ver ?? 0) >= 3 && max > 1 ? seg("몇 명", ...Array.from({ length: max }, (_, i) => set(`heads-${i + 1}`, `${i + 1}명`, heads === i + 1))) : ""}<div class="rm-ball${on ? "" : " is-none"}${n > 1 ? ` is-many${n === 4 ? " is-4" : ""}` : ""}" role="status">${ball}</div>${on ? row(btn(CMD.PICKED, 0, "칠판에서 닫기"), plus) : ""}${row(m ? btn(CMD.GROUP, 0, "모둠 뽑기", "people", g ? "is-main" : "") : "", btn(CMD.PICK, (m?.ver ?? 0) >= 3 ? heads : 0, heads > 1 ? `${heads}명 뽑기` : n ? "계속 뽑기" : "한 명 뽑기", "dice", g ? "" : "is-main"))}`;
 }
 
 // ---------------------------------------------------------------- 점수 · 제출물
 function score(s: RemoteSign) {
   const m = s.more, w = (k: Who, t: string) => set(`who-${k}`, t, who === k), head = seg("누구에게", w("team", "모둠"), w("kid", "번호"), m ? w("hand", "제출물") : ""); if (who === "hand" && m) return head + hand(s, m);
-  const list = who === "team" ? Array.from({ length: s.teams }, (_, i) => i) : s.kids, label = (v: number) => (who === "team" ? `<b>${v + 1}</b>모둠` : `<b>${v}</b>`), a = (v: number) => set(`amount-${v}`, `${signed(v)}`, amount === v, v < 0 ? "is-less" : "", false, `${Math.abs(v)}점 ${v < 0 ? "빼기" : "더하기"}`), n = picked.size;
-  return `<div class="rm-segs">${head}${seg("몇 점", ...(m ? [-1, 1, 2, 3] : [-1, 1]).map(a))}</div>${list.length ? `<div class="rm-grid is-${who}${amount < 0 ? " is-minus" : ""}${many ? " is-many" : ""}">${list.map((v) => (many ? set(`sel-${v}`, label(v), picked.has(v)) : Math.abs(amount) > 1 ? set(`one-${v}`, label(v)) : btn(who === "team" ? CMD.TEAM : CMD.KID, v * 2 + Number(amount < 0), label(v)))).join("")}</div>` : `<div class="rm-none"><b>${who === "team" ? "모둠" : "학생"}이 없어요</b><p>칠판의 ‘모둠’에서 먼저 만들어요.</p></div>`}
-    ${m && list.length ? (many ? row(set("many", "그만"), set("all", n === list.length ? "비우기" : "모두"), set("give", n ? `${n}${who === "team" ? "모둠" : "명"}에게 ${signed(amount)}점` : "골라요", undefined, "is-main", !n)) : row(set("many", `${ic("check")}여럿 골라 한꺼번에`))) : ""}`;
+  const list = who === "team" ? Array.from({ length: s.teams }, (_, i) => i) : s.kids, label = (v: number) => (who === "team" ? `<b>${v + 1}</b>모둠` : `<b>${v}</b>`), a = (v: number) => set(`amount-${v}`, `${signed(v)}`, !own && amount === v, v < 0 ? "is-less" : "", false, `${Math.abs(v)}점 ${v < 0 ? "빼기" : "더하기"}`), n = picked.size, minus = own ? less : amount < 0;
+  return `<div class="rm-segs">${head}${seg("몇 점", ...(m ? [-1, 1, 2, 3] : [-1, 1]).map(a), ...((m?.ver ?? 0) >= 4 ? [set("own", "직접", own)] : []))}${own ? `<div class="rm-own">${seg("더하기와 빼기", set("sign-0", "더하기", !less), set("sign-1", "빼기", less, "is-less"))}<label><input inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="done" data-k="size" aria-label="몇 점">점</label></div>` : ""}</div>${list.length ? `<div class="rm-grid is-${who}${minus ? " is-minus" : ""}${many ? " is-many" : ""}">${list.map((v) => (many ? set(`sel-${v}`, label(v), picked.has(v)) : own || Math.abs(amount) > 1 ? set(`one-${v}`, label(v)) : btn(who === "team" ? CMD.TEAM : CMD.KID, v * 2 + Number(amount < 0), label(v)))).join("")}</div>` : `<div class="rm-none"><b>${who === "team" ? "모둠" : "학생"}이 없어요</b><p>칠판의 ‘모둠’에서 먼저 만들어요.</p></div>`}
+    ${m && list.length ? (many ? row(set("many", "그만"), set("all", n === list.length ? "비우기" : "모두"), set("give", n ? `${n}${who === "team" ? "모둠" : "명"}에게 ${own ? `점수 ${less ? "빼기" : "주기"}` : `${signed(amount)}점`}` : "골라요", undefined, "is-main", !n)) : row(set("many", `${ic("check")}여럿 골라 한꺼번에`))) : ""}`;
 }
 function hand(s: RemoteSign, m: RemoteMore) {
   const h = m.hand; if (!h) return `<div class="rm-none"><b>칠판에 제출물 창을 띄우면</b><p>교실을 돌면서 낸 번호를 여기서 눌러 둘 수 있어요.</p>${btn(CMD.OPEN, PANELS.indexOf("handin"), "제출물 창 띄우기", "inbox", "is-main")}</div>`;
@@ -195,12 +201,12 @@ function tick() {
 function local(k: string) {
   const [name, v] = k.split("-", 2), n = Number(k.slice(name.length + 1)), list = !sign ? [] : who === "team" ? Array.from({ length: sign.teams }, (_, i) => i) : sign.kids; buzz(10);
   if (name === "send") { if (live()) openSend(LINK); else tell("칠판과 이어진 뒤에 보낼 수 있어요", false, true); return; }
-  if (name === "heads") heads = n; else if (name === "reward") { const l = sign?.pick ? [sign.pick, ...(sign.more?.also ?? [])] : []; give(l, `${l.length}명`, "kid", 1); } else if (name === "who") { who = v as Who; picked.clear(); many = false; } else if (name === "amount") amount = n; else if (name === "many") { many = !many; picked.clear(); } else if (name === "all") { const full = picked.size === list.length; picked.clear(); if (!full) list.forEach((x) => picked.add(x)); }
+  if (name === "heads") heads = n; else if (name === "reward") { const l = sign?.pick ? [sign.pick, ...(sign.more?.also ?? [])] : []; const v = Math.max(1, point()); if (l.length) give(l, l.length > 1 ? `${l.length}명` : `${l[0]}번`, "kid", v); else if (sign?.more?.team) give([sign.more.team - 1], `${sign.more.team}모둠`, "team", v); } else if (name === "who") { who = v as Who; picked.clear(); many = false; } else if (name === "amount") { amount = n; own = false; } else if (name === "own") own = true; else if (name === "sign") less = n === 1; else if (name === "many") { many = !many; picked.clear(); } else if (name === "all") { const full = picked.size === list.length; picked.clear(); if (!full) list.forEach((x) => picked.add(x)); }
   else if (name === "sel") { if (!picked.delete(n)) picked.add(n); } else if (name === "one") give([n], who === "team" ? `${n + 1}모둠` : `${n}번`); else if (name === "give") give([...picked], `${picked.size}${who === "team" ? "모둠" : "명"}`);
   else if (name === "less") minutes = Math.max(1, minutes - (minutes > 10 ? 5 : 1)); else if (name === "plus") minutes = Math.min(90, minutes + (minutes >= 10 ? 5 : 1)); // 10분까지는 1분씩, 그 위는 5분씩
   else if (name === "stay") { stay = !stay; keep("stay", stay ? "1" : "0"); if (stay) { if (!("wakeLock" in navigator)) { stay = false; tell("이 휴대폰에서는 할 수 없어요. 휴대폰 설정에서 화면 켜짐 시간을 늘려요", false, true); } else void stayOn(); } else letGo(); }
   else if (name === "exit") { if (sign?.more?.scene?.out === 2 && !sure) sure = window.setTimeout(() => { sure = 0; draw(); }, 3500); else { clearTimeout(sure); sure = 0; send(CMD.EXIT); } }
-  draw();
+  draw(); if (name === "own") app.querySelector<HTMLInputElement>(".rm-own input")?.focus();
 }
 function press(e: Event) {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (!b) return; const d = b.dataset;

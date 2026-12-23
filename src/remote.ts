@@ -11,7 +11,7 @@
 //  - 저장: "sb.remote" { code 방 번호, uid 확인한 휴대폰(아직이면 "") } (전담 모드에서도 모든 반이 함께)
 // ============================================================
 import { councilDo, councilNow } from "./council";
-import { CMD, cmdOf, DECK, giveOf, labelOf, LABELS, MAIL, packRemote, type Panel, PANELS, pinOf, REMOTE_SEAT, REMOTE_WAIT, type RemoteMore, remoteOf, type RemoteSign, SCENES, selOf, WHY } from "./game-proto";
+import { CMD, cmdOf, DECK, giveOf, HUGE, labelOf, LABELS, MAIL, packRemote, type Panel, PANELS, pinOf, pointOf, REMOTE_SEAT, REMOTE_WAIT, type RemoteMore, remoteOf, type RemoteSign, SCENES, selOf, WHY } from "./game-proto";
 import { esc, icons, roster } from "./groups";
 import { handNow, handTap, handTurn } from "./handin";
 import { bringToFront, deck, onTick } from "./host";
@@ -30,7 +30,7 @@ type View = "load" | "fail" | "pair" | "ask" | "on";
 let st = { code: "", uid: "" }, net: typeof import("./race-net") | null = null, room: Room | null = null, ticket = 0, failed = false, off: Array<() => void> = [];
 let ack = 0, ok = true, why = 0, acting = false, sentAs = "", seen = 0, drawn = "", hide = 0, line = true, asking = "", sent = 0;
 /** 넘길 자료의 상태 (host.ts 의 deck) · 여럿 고르기로 받아 둔 차례 */
-let slides = 0, picks: number[] = [];
+let slides = 0, picks: number[] = [], points = 0;
 
 function load() { let s: any = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ } return { code: /^[A-Z2-9]{6}$/.test(s.code) ? s.code : "", uid: typeof s.uid === "string" ? s.uid : "" }; }
 const save = () => (st.code ? storage.setItem(KEY, JSON.stringify(st)) : storage.removeItem(KEY));
@@ -143,8 +143,9 @@ function run(cmd: number, arg: number): Done {
     case CMD.PICKED: W.closeModal("modal-picker-result"); return true;
     case CMD.TEAM: case CMD.KID: { const k = cmd === CMD.TEAM ? "g" : "p", name = quickScore(k, String(id), minus ? -1 : 1); if (!name) return false; note(`${name} ${minus ? "−1점" : "+1점"}`, minus ? "circle-minus" : "star"); return true; }
     case CMD.SEL: { const s = selOf(arg); picks = s.first ? s.list : [...picks, ...s.list]; return true; }
+    case CMD.POINT: points = pointOf(arg); return points ? true : WHY.AGAIN;
     case CMD.GIVE: {
-      const g = giveOf(arg), ids = picks; picks = []; if (!ids.length || ids.length % 100 !== g.n || !g.v) return WHY.AGAIN; const got = quickMany(g.who ? "p" : "g", ids.map(String), g.v); if (!got.length) return false;
+      const g = giveOf(arg), ids = picks; if (g.v === HUGE) g.v = points; picks = []; points = 0; if (!ids.length || ids.length % 100 !== g.n || !g.v) return WHY.AGAIN; const got = quickMany(g.who ? "p" : "g", ids.map(String), g.v); if (!got.length) return false;
       note(`${got.length > 3 ? `${got.slice(0, 2).join(", ")} 외 ${got.length - 2}${g.who ? "명" : "모둠"}` : got.join(", ")} ${signed(g.v)}`, g.v < 0 ? "circle-minus" : "star"); return true;
     }
     case CMD.UNDO: if (!quickUndo()) return false; note("방금 준 점수를 되돌렸어요", "undo-2"); return true;

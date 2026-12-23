@@ -236,7 +236,12 @@
   - 판서: `setContent` 에 `preserveWhitespace`, 커서 스크롤 여백(`scrollMargin`), 첫 펜은 '기본 색'(`unsetColor`). 크게 보기 z-index 119(알람 120 아래)
   - 알람: 겹친 알람도 각자의 음악·'직접 닫기' 설정을 지킴, 미리 울리는 종은 'N분 전' 문구. 점심 순서를 바꾸면 과목·시간 길이도 옮김
   - 검사를 저장소에 둠: `npx vite --port 1420` 뒤 `node tests/check.cjs`(브라우저 56개, 약 20초) · `npx tauri build --debug --no-bundle` 뒤 `dbus-run-session -- bash tests/app.sh`(리눅스 실제 앱 8개)
-- v3.17.0 (지금): 작품 사진 띄우기 · 휴대폰에서 글 보내기 · 여러 명 뽑기
+- v3.18.0 (지금): 점수를 원하는 만큼 주고 빼기 · 멈춰 있는 줄다리기 화면
+  - 점수는 한 번에 1~999점(`src/score-log.ts` 의 `points`, 신호는 `src/game-proto.ts` 의 `POINT_MAX`). 점수 창(`src/score.ts`)의 `sheet.amt` 는 그때만 쓰는 점수(0 = 사유대로), 사유마다의 점수는 `sb.scoreWhy`, 사유 없이·바로 줄 때의 점수는 `sb.scores` 의 `step`, 놀이가 끝나고 줄 점수는 `gift`(`giftBar`·`giftPoint` 를 줄다리기·OX·초성·발표가 함께 씀)
+  - 리모컨 신호: `CMD.POINT`(36) 으로 점수를 먼저 보내고, 그 다음 `GIVE` 의 점수 칸이 `HUGE`(44) 면 그 점수를 씀. `REMOTE_VER` 4 부터. 그보다 예전 칠판이면 휴대폰에 '직접' 이 나오지 않음. 보안 규칙은 그대로
+  - 숫자판 `src/numpad.ts`: `<input data-numpad inputmode="none">` 를 누르면 그 옆에 나옴. 자판이 꽂힌 교실 컴퓨터에서는 윈도우 화면 자판이 나오지 않아서 만듦. 진짜 자판으로 적는 것도 함께 됨
+  - 줄다리기: 준비 화면과 아무도 당기지 않을 때는 그림이 한 점도 바뀌지 않음(검사로 확인). 떨림과 몸 기울기는 당기는 세기에 따라
+- v3.17.0: 작품 사진 띄우기 · 휴대폰에서 글 보내기 · 여러 명 뽑기
   - **보안 규칙이 바뀜** (`rooms/{방}/up`, `rooms/{방}/mail` 추가, 있던 것은 그대로). 콘솔에 다시 게시해야 사진·글이 됨. 게시하기 전에는 휴대폰의 '보내기' 가 까닭을 알려 주고 나머지는 그대로 됨. 게시한 뒤 `node tests/rules.cjs live` 로 확인
   - 보내기: 휴대폰이 `CMD.MAIL` → 칠판이 `up` 에 그 휴대폰의 uid 를 적음(그 휴대폰만 `mail` 에 쓸 수 있음) → 휴대폰이 `mail` 에 올림(`net.postMail`, base64 를 6만 글자씩 16조각까지) → `CMD.SHOW` → 칠판(`src/remote.ts` 의 `receive`)이 받아 보여 주고 **바로 지움**. 올리다 만 것은 휴대폰의 연결이 끊기거나 2분이 지나면 지워짐. 읽는 것은 칠판만
   - 휴대폰 화면 `student/send.ts`: 긴 쪽 1800px, 약 670KB 아래로 다시 그려 보냄(찍은 곳 같은 사진 속 정보는 빠짐). 앨범에서 고른 것은 보내기 전에 한 번 보여 줌

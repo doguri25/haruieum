@@ -10,7 +10,7 @@ import { calm, held, play, Stage } from "./game-stage";
 import { esc, icons } from "./groups";
 import { bigText, CHARS, charURL, CLAY, garland, label, limeLine } from "./race-art";
 import { netReady } from "./race-config";
-import { addPerson } from "./score";
+import { addPerson, giftBar, giftPoint } from "./score";
 import { storage } from "./storage";
 import { drawRope, facing, paws, puller } from "./tug-art";
 import { golden, LIMIT, MAX, Rope, WIN, worth } from "./tug-sim";
@@ -88,31 +88,31 @@ function result() {
   const w = wins[0] === wins[1] ? null : ((wins[0] > wins[1] ? 0 : 1) as Side), top = wall() ? [] : [...men].filter((m) => m.all).sort((a, b) => b.all - a.all).slice(0, 5); go("result"); play([[523, 0, 0.18], [659, 0.16, 0.18], [784, 0.32, 0.18], [1047, 0.48, 0.5]]);
   ui.innerHTML = `<div class="rc-result tg-result"><h2>${w === null ? "두 편이 비겼어요" : `${TEAM[w]} 승리!`}</h2><p class="tg-score"><span class="is-0">${TEAM[0]}<b>${wins[0]}</b></span><span class="is-1">${TEAM[1]}<b>${wins[1]}</b></span></p>
     ${top.length ? `<h3>가장 힘껏 당긴 친구</h3><ol class="rc-list">${top.map((m, i) => `<li><i>${i + 1}</i><img src="${charURL(m.char, BAND[m.side])}" alt=""><b>${esc(m.name)}</b><small>${TEAM[m.side]}, 힘 ${Math.round(m.all)}</small></li>`).join("")}</ol>` : ""}
-    ${!wall() && w !== null ? `<div class="ox-gift"><span>개인 점수에 더하기</span><button type="button" class="rc-btn" data-do="gift">이긴 편 모두 1점</button></div>` : ""}
+    ${!wall() && w !== null ? giftBar("개인", [["gift", "이긴 편 모두 #점"]]) : ""}
     <div class="rc-row"><button type="button" class="rc-btn" data-do="setup">준비 화면으로</button><button type="button" class="rc-btn" data-do="close">닫기</button>${wall() ? "" : `<button type="button" class="rc-btn" data-do="reteam">편 다시 나누기</button>`}<button type="button" class="rc-btn is-main" data-do="rematch">한 번 더</button></div></div>`; icons(); ui.querySelector<HTMLElement>(".is-main")?.focus();
 }
-function gift() { if (scored) return; scored = true; const w = wins[0] > wins[1] ? 0 : 1; addPerson(Object.fromEntries(team(w).map((m) => [m.n, 1])), "줄다리기", "hand-grab"); ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${TEAM[w]} ${team(w).length}명에게 1점씩 더했어요. 점수판에서 되돌릴 수 있어요</span>`; }
+function gift() { if (scored) return; scored = true; const w = wins[0] > wins[1] ? 0 : 1; addPerson(Object.fromEntries(team(w).map((m) => [m.n, giftPoint()])), "줄다리기", "hand-grab"); ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${TEAM[w]} ${team(w).length}명에게 ${giftPoint()}점씩 더했어요. 점수판에서 되돌릴 수 있어요</span>`; }
 
 // ---------------------------------------------------------------- 그리기
 /** 깃발이 이만큼(화면 너비) 움직이면 이김 */
 const REACH = 0.075;
 function draw(dt: number) {
-  if (!g?.w) return; const { w, h, c } = g; since += dt; const still = calm(), T = g.clock;
+  if (!g?.w) return; const { w, h, c } = g; since += dt; const still = calm(), T = g.clock; // 준비 화면과 숫자를 셀 때는 멈춘 그림이고, 줄과 캐릭터는 누군가 당길 때만 움직임 (3.18.0)
   if (phase === "result") { const s = wins[0] === wins[1] ? null : wins[0] > wins[1] ? 0 : 1; g.cheer(s === null ? men.slice(0, 24) : team(s).slice(0, 24), since, s === null ? undefined : BAND[s]); return; }
   const pads = wall() && phase === "pull", demo = phase === "setup", foot = h * (pads ? 0.5 : demo ? 0.46 : wall() ? 0.8 : 0.68), sky = foot * 0.56;
   g.backdrop((q) => { g.field(q, sky); q.fillStyle = CLAY[1]; q.fillRect(0, foot + h * 0.07, w, h); garland(q, w, h * 0.13); for (const s of [-1, 0, 1]) limeLine(q, w / 2 + s * REACH * w, foot - h * 0.1, w / 2 + s * REACH * w, foot + h * 0.075, s ? 5 : 8, s ? [14, 10] : []); });
   if (phase !== "setup" && phase !== "pull" && phase !== "round") return;
-  const t = phase === "pull" ? time() : phase === "round" ? LIMIT : 0, gold = demo ? T % 4 > 2.6 : phase === "pull" && rope.winner === null && golden(t); if (phase === "pull") step(t); if (demo) rope.y = still ? 0 : Math.sin(T * 0.9) * 0.55; else rope.step(dt);
+  const t = phase === "pull" ? time() : phase === "round" ? LIMIT : 0, gold = phase === "pull" && rope.winner === null && golden(t); if (phase === "pull") step(t); if (!demo) rope.step(dt);
   const mid = w / 2 + rope.y * REACH * w, win = phase === "round" ? rope.winner : null, size = Math.max(team(0).length, team(1).length, 3), rows = size <= 3 ? 1 : size <= 8 ? 2 : 3, gap = w * 0.06, step1 = (w * (0.5 - REACH) - gap - w * 0.02) / size, ch = Math.min(foot * 0.42, step1 * rows * 1.45), deep = 0.09, ry = foot + ch * ((deep * (rows - 1)) / 2 - 0.31);
   const moved = dt ? (rope.y - lastY) / dt : 0; lastY = rope.y;
   const lineUp = men.map((m) => ({ m, i: men.filter((x) => x.side === m.side).indexOf(m) })).map((x) => ({ ...x, r: rows - 1 - (x.i % rows) })).sort((a, b) => a.r - b.r || b.i - a.i), grip: Array<() => void> = [];
-  const a = Math.max(-20, mid - gap - step1 * (team(0).length + 0.3) - ch * 0.2), b = Math.min(w + 20, mid + gap + step1 * (team(1).length + 0.3) + ch * 0.2), string = (y: number) => drawRope(c, a, b, y, ch * 0.085, mid, gold, still || win !== null ? 0 : Math.sin(T * 9) * h * 0.003);
+  const a = Math.max(-20, mid - gap - step1 * (team(0).length + 0.3) - ch * 0.2), b = Math.min(w + 20, mid + gap + step1 * (team(1).length + 0.3) + ch * 0.2), string = (y: number) => drawRope(c, a, b, y, ch * 0.085, mid, gold, still || win !== null ? 0 : Math.sin(T * 9) * h * 0.003 * Math.min(1, 2 * Math.max(0, ...men.map((m) => m.heat))));
   // 승부가 나면 줄을 땅에 내려놓음
   if (win !== null) string(ry + (foot - ch * 0.12 - ry) * Math.min(1, since * 3));
   for (const { m, i, r } of lineUp) {
     m.heat = Math.max(0, m.heat - dt * 1.6); const dir = m.side ? 1 : -1, x = mid + dir * (gap + (i + 0.6) * step1), y = foot + (r - (rows - 1) / 2) * ch * deep, won = win && win === dir, lost = win && win !== dir, on = wall() || demo || room.isOn(m);
     c.fillStyle = "rgba(80,50,30,.2)"; c.beginPath(); c.ellipse(x - dir * ch * 0.08, y, ch * 0.3, ch * 0.06, 0, 0, 7); c.fill(); c.globalAlpha = on ? 1 : 0.35;
-    if (win === null) { const f = t < 0 ? 0.08 : Math.min(1, (demo ? 0.45 : 0.3) + m.heat * 0.6 + (still ? 0 : Math.sin(T * (gold ? 9 : 5) + i * 0.7) * 0.12)); puller(c, m.char, BAND[m.side], m.side, f, x, y, ch, ry, g.dpr); if (on && (rows < 3 || r)) grip.push(() => paws(c, m.char, m.side, x, ry, ch)); }
+    if (win === null) { const f = t < 0 ? 0.08 : Math.min(1, (demo ? 0.45 : 0.3) + m.heat * (0.6 + (still ? 0 : Math.sin(T * (gold ? 9 : 5) + i * 0.7) * 0.12))); puller(c, m.char, BAND[m.side], m.side, f, x, y, ch, ry, g.dpr); if (on && (rows < 3 || r)) grip.push(() => paws(c, m.char, m.side, x, ry, ch)); }
     else facing(c, m.char, BAND[m.side], won ? "happy" : lost && since < 1.6 ? "trip" : "stand", m.side, still ? 0.25 : T * 1.2 + i * 0.13, x, y, ch, g.dpr);
     c.globalAlpha = 1;
     // 끌려가는 쪽은 발밑에 흙먼지
@@ -122,7 +122,7 @@ function draw(dt: number) {
   // 이름표: 당기고 있으면 또렷하게
   if (!wall() && !demo) for (const s of [0, 1] as const) { const v = team(s), per = Math.min(6, Math.max(3, Math.ceil(v.length / Math.ceil(v.length / 6)))), nr = Math.ceil(v.length / per), cw = (w * 0.47) / per, rh = Math.min(h * 0.068, (h * 0.21) / nr), fs = Math.min(h * 0.036, rh * 0.62, cw * 0.24), y0 = foot + h * 0.105 + rh / 2; v.forEach((m, i) => { const k = Math.min(per, v.length - Math.floor(i / per) * per), x = w * (s ? 0.75 : 0.25) + (s ? 1 : -1) * (i % per - (k - 1) / 2) * cw; label(c, m.name, x, y0 + Math.floor(i / per) * rh, fs * (1 + m.heat * 0.18), room.isOn(m) ? TAG[s][0] : "#6b5444", room.isOn(m) ? TAG[s][1] : "rgba(226,214,196,.95)"); }); }
   pops = pops.filter((p) => (p.t += dt) < 0.45); for (const p of pops) { const k = p.t / 0.45; c.globalAlpha = 1 - k; c.strokeStyle = p.two ? "#ffd43b" : "#fff"; c.lineWidth = 10 * (1 - k) + 2; c.beginPath(); c.arc(p.x, p.y, 24 + k * 80, 0, 7); c.stroke(); c.globalAlpha = 1; }
-  const big = h * (pads ? 0.12 : 0.17), by = sky * 0.74; if (phase === "pull") { if (t < 0) bigText(c, String(Math.min(3, Math.max(1, Math.ceil(-t)))), w / 2, by, big * 1.3, "#ffd43b"); else if (t < 0.9) bigText(c, "당겨!", w / 2, by, big, "#ff6b5e"); else if (gold) bigText(c, "영차!", w / 2, by, big * (still ? 1 : 1 + 0.08 * Math.sin(T * 14)), "#ffd43b"); }
+  const big = h * (pads ? 0.12 : 0.17), by = sky * 0.74; if (phase === "pull") { if (t < 0) bigText(c, String(Math.min(3, Math.max(1, Math.ceil(-t)))), w / 2, by, big * 1.3, "#ffd43b"); else if (t < 0.9) bigText(c, "당겨!", w / 2, by, big, "#ff6b5e"); else if (gold) bigText(c, "영차!", w / 2, by, big, "#ffd43b"); }
 }
 function step(t: number) {
   const s = ui.querySelector(".tg-sec"), left = String(Math.max(0, Math.min(LIMIT, Math.ceil(LIMIT - t)))); if (s && s.textContent !== left) { s.textContent = left; s.classList.toggle("is-low", t > LIMIT - 5); }

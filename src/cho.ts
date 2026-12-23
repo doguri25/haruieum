@@ -11,7 +11,7 @@ import { uid } from "./duty";
 import { everyone, type Kid, quitButton } from "./game-room";
 import { play, Stage } from "./game-stage";
 import { esc, icons } from "./groups";
-import { addGroup, addPerson, teamList } from "./score";
+import { addGroup, addPerson, giftBar, giftPoint, teamList } from "./score";
 import { storage } from "./storage";
 
 const W = window as any, KEY = "sb.cho", SECS = [0, 10, 20, 30, 60], ICON = "spell-check", WHY = "초성 퀴즈";
@@ -122,12 +122,12 @@ function result() {
   ui.innerHTML = !best ? `<div class="rc-card ch-end"><h2>퀴즈 끝!</h2><p>낱말 ${asked.length}개를 함께 풀었어요.</p><div class="rc-row">${foot}</div></div>`
     : `<div class="rc-result"><h2 class="sr-only">결과</h2><ol class="rc-list ch-rank is-${who}">${rows.map((r) => { const k = rows.findIndex((x) => x.v === r.v) + 1; return `<li class="${r.v === best ? "is-top" : ""}"><i>${k}</i><b>${esc(nameOfId(r.id))}</b><small>${r.v}문제</small></li>`; }).join("")}</ol>
       ${missed.length ? `<div class="ox-hard"><h3>아무도 못 맞힌 낱말</h3><p class="ch-miss">${missed.slice(0, 12).map((x) => `<span>${esc(x.w)}</span>`).join("")}</p></div>` : ""}
-      <div class="ox-gift"><span>${who === "g" ? "모둠" : "개인"} 점수에 더하기</span><button type="button" class="rc-btn" data-do="gift-all">맞힌 개수만큼</button><button type="button" class="rc-btn" data-do="gift-top">1등만 1점</button></div><div class="rc-row">${foot}</div></div>`;
+      ${giftBar(who === "g" ? "모둠" : "개인", [["gift-all", "맞힌 문제마다 #점"], ["gift-top", "1등만 #점"]])}<div class="rc-row">${foot}</div></div>`;
   icons(); ui.querySelector<HTMLElement>(".is-main")?.focus({ preventScroll: true });
 }
 function gift(top: boolean) {
-  if (scored) return; scored = true; const ids = st.who === "g" ? teams.map((x) => x.id) : kids.map((k) => String(k.n)), best = Math.max(...ids.map(count)), d = Object.fromEntries(ids.filter((id) => (top ? count(id) === best : count(id))).map((id) => [id, top ? 1 : count(id)])); let both = false; if (st.who === "g") both = addGroup(d, WHY, ICON); else addPerson(d, WHY, ICON);
-  ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? "1등에게 1점씩" : "맞힌 개수만큼"} 더했어요${both ? ". 모둠원 개인 점수도 함께요" : ""}. 점수판에서 되돌릴 수 있어요</span>`;
+  if (scored) return; scored = true; const v = giftPoint(), ids = st.who === "g" ? teams.map((x) => x.id) : kids.map((k) => String(k.n)), best = Math.max(...ids.map(count)), d = Object.fromEntries(ids.filter((id) => (top ? count(id) === best : count(id))).map((id) => [id, top ? v : v * count(id)])); let both = false; if (st.who === "g") both = addGroup(d, WHY, ICON); else addPerson(d, WHY, ICON);
+  ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? `1등에게 ${v}점씩` : `맞힌 문제마다 ${v}점씩`} 더했어요${both ? ". 모둠원 개인 점수도 함께요" : ""}. 점수판에서 되돌릴 수 있어요</span>`;
 }
 function toBoard() {
   const p = (t: string) => `<p>${t}</p>`, l = list.slice(0, at + 1), h = l.some((x) => x.h), html = `<p><strong>${esc(set().name || "낱말 퀴즈")}</strong></p><table><tbody><tr>${["번호", "초성", "낱말", ...(h ? ["힌트"] : [])].map((x) => `<th>${p(x)}</th>`).join("")}</tr>${l.map((x, i) => `<tr><td>${p(String(i + 1))}</td><td>${p(esc(choText(x.w)))}</td><td>${p(`<strong>${esc(x.w)}</strong>`)}</td>${h ? `<td>${p(esc(x.h))}</td>` : ""}</tr>`).join("")}</tbody></table>`; g.close(); W.boardEditor.appendHTML(html);
