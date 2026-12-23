@@ -65,6 +65,7 @@ export function startLegacyApp() {
         let startAlarmMessage = storage.getItem('smartBoardStartMsg') || "수업이 시작되었습니다.";
         let endAlarmMessage = storage.getItem('smartBoardEndMsg') || "쉬는 시간입니다.";
         let closingAlarmMessage = storage.getItem('smartBoardClosingMsg') || "오늘 하루도 수고하셨습니다. 하교 시간입니다.";
+        const sayOn = { start: storage.getItem('smartBoardStartMsgOn') !== 'false', end: storage.getItem('smartBoardEndMsgOn') !== 'false', closing: storage.getItem('smartBoardClosingMsgOn') !== 'false' }; // 3.19.2: 멘트마다 켜고 끔
         let customAlarmEnabled = readJson('smartBoardCustomAlarmEnabled', false);
         let customAlarmTime = storage.getItem('smartBoardCustomAlarmTime') || '12:00';
         let customAlarmMessage = storage.getItem('smartBoardCustomAlarmMsg') || '지정된 시간입니다.';
@@ -589,6 +590,7 @@ export function startLegacyApp() {
             document.getElementById('input-start-message').value = startAlarmMessage; 
             document.getElementById('input-end-message').value = endAlarmMessage; 
             document.getElementById('input-closing-message').value = closingAlarmMessage; 
+            for (const k in sayOn) document.getElementById(`toggle-${k}-message`).checked = sayOn[k];
             document.getElementById('modal-alarm-settings').classList.add('active'); 
         }
         
@@ -612,7 +614,8 @@ export function startLegacyApp() {
             storage.setItem('smartBoardCustomMp3', customMp3FileName); 
             storage.setItem('smartBoardStartMsg', startAlarmMessage); 
             storage.setItem('smartBoardEndMsg', endAlarmMessage); 
-            storage.setItem('smartBoardClosingMsg', closingAlarmMessage); 
+            storage.setItem('smartBoardClosingMsg', closingAlarmMessage);
+            for (const [k, key] of [['start', 'smartBoardStartMsgOn'], ['end', 'smartBoardEndMsgOn'], ['closing', 'smartBoardClosingMsgOn']]) { sayOn[k] = document.getElementById(`toggle-${k}-message`).checked; storage.setItem(key, sayOn[k]); } 
             
             closeModal('modal-alarm-settings'); 
             renderTimetable(); 
@@ -644,7 +647,7 @@ export function startLegacyApp() {
                 ['smartBoardLunchPos', 'smartBoardTimeSlots', 'smartBoardSchedule', 'smartBoardDailyOverride'].forEach(k=>storage.removeItem(k)); 
             } 
             if(document.getElementById('reset-alarm').checked) { 
-                ['smartBoardStartOffset','smartBoardEndOffset','smartBoardStartMsg','smartBoardEndMsg','smartBoardClosingMsg','smartBoardAlarmMelody','smartBoardCustomAlarmEnabled','smartBoardCustomAlarmDate','smartBoardMutedPeriods','smartBoardVolume', 'smartBoardAlarmPopupEnabled', 'smartBoardLeaveWorkEnabled', 'smartBoardLeaveWorkTime', 'smartBoardLeaveWorkPopupEnabled', 'smartBoardLeaveWorkPopupDuration', 'smartBoardAlarmDuration', 'smartBoardCustomMp3', 'smartBoardCustomAlarmTime', 'smartBoardCustomAlarmMsg', 'smartBoardCustomAlarmFreq'].forEach(k=>storage.removeItem(k)); // 3.1.1: 알람 유지 시간·MP3·지정 알람도
+                ['smartBoardStartOffset','smartBoardEndOffset','smartBoardStartMsg','smartBoardEndMsg','smartBoardClosingMsg','smartBoardStartMsgOn','smartBoardEndMsgOn','smartBoardClosingMsgOn','smartBoardAlarmMelody','smartBoardCustomAlarmEnabled','smartBoardCustomAlarmDate','smartBoardMutedPeriods','smartBoardVolume', 'smartBoardAlarmPopupEnabled', 'smartBoardLeaveWorkEnabled', 'smartBoardLeaveWorkTime', 'smartBoardLeaveWorkPopupEnabled', 'smartBoardLeaveWorkPopupDuration', 'smartBoardAlarmDuration', 'smartBoardCustomMp3', 'smartBoardCustomAlarmTime', 'smartBoardCustomAlarmMsg', 'smartBoardCustomAlarmFreq'].forEach(k=>storage.removeItem(k)); // 3.1.1: 알람 유지 시간·MP3·지정 알람도
             } 
  
             // 2.8.2: 명렬표·학교 등 목록에 없는 항목은 네 항목을 모두 체크했을 때만 (예전엔 '전체선택' 뒤 하나를 풀어도 지워졌음)
@@ -993,7 +996,7 @@ export function startLegacyApp() {
             const todo = all.filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map(e => [e, parseFloat(getComputedStyle(e).fontSize)]);
             for (let r = 0.94; r > 0.5 && todo.length; r -= 0.06) { todo.forEach(([e, fs]) => { e.style.fontSize = (fs * r).toFixed(1) + 'px'; }); for (let i = todo.length - 1; i >= 0; i--) if (todo[i][0].scrollWidth <= todo[i][0].clientWidth + 1) todo.splice(i, 1); }
         }
-        let fitWait = 0; window.addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(() => fitSubjects(), 120); }); // 창 크기·테마·글자 크기를 바꾸면
+        let fitWait = 0; const fitSoon = () => { clearTimeout(fitWait); fitWait = setTimeout(() => fitSubjects(), 120); }; document.fonts?.addEventListener?.('loadingdone', fitSoon); window.addEventListener('resize', fitSoon); // 창 크기·테마·글자 크기를 바꾸거나 테마 글꼴이 늦게 도착하면 (3.19.2)
         document.fonts?.ready?.then(() => fitSubjects());
 
         function renderTimetable() { 
@@ -1702,6 +1705,8 @@ function checkAlarms(now) {
     if (customAlarmEnabled && customAlarmFreq === 'once' && customAlarmDate && customAlarmDate < ymdKey(now)) customDone(); // 울릴 날이 지난 '한 번만' 알람
     const customDue = customAlarmEnabled && timeStr === customAlarmTime && lastAlarmKey !== `custom-${currentKey}`;
     let pendingAlarm = null, endAlarm = null;
+    // 3.19.2: 말은 '교시 알람 상세 설정'의 멘트 세 가지만, 켜 둔 것만, 수업이 시작하고 끝나는 정각에. 몇 분 전 알람과 점심은 안내 창과 소리만
+    let begins = false, sayStart = '', sayEnd = '';
     if (isAlarmPopupEnabled) {
         const dow = now.getDay(); 
         const todayStr = now.toLocaleDateString();
@@ -1724,39 +1729,39 @@ function checkAlarms(now) {
             const [eh, em] = slot.end.split(':').map(Number); const enD = new Date(now); enD.setHours(eh, em - endAlarmOffset, 0, 0);
             const aEn = `${String(enD.getHours()).padStart(2, '0')}:${String(enD.getMinutes()).padStart(2, '0')}`;
             const sK = `start-${i}-${currentKey}`; const eK = `end-${i}-${currentKey}`;
+            if (now.getHours() === sh && now.getMinutes() === sm) { begins = true; if (!isLunch && sayOn.start) sayStart = startAlarmMessage; }
+            if (now.getHours() === eh && now.getMinutes() === em) { if (i === lp) sayEnd = sayOn.closing ? closingAlarmMessage : ''; else if (!isLunch && sayOn.end) sayEnd = endAlarmMessage; }
 
             if (timeStr === aSt && lastAlarmKey !== sK) {
                 const skip = (startAlarmOffset === 0);
                 // 점심은 "수업이 시작되었습니다" 대신 점심 안내
                 const o = startAlarmOffset;
                 pendingAlarm = o > 0
-                    // 3.3.0: 미리 울리는 종은 '몇 분 전'이라고 알림 (예전엔 5분 전에 '1교시 종료! 쉬는 시간입니다'라고 했음). 직접 적은 안내 문구는 그대로 읽음
-                    // 3.19.1: '수업 시작 1분 전입니다' 말도 뺌 (quiet, 끝나기 전과 같음)
-                    ? { key: sK, lead: true, quiet: !isLunch && startAlarmMessage === "수업이 시작되었습니다.", title: isLunch ? `점심시간 ${o}분 전` : `${slot.name} 시작 ${o}분 전`, msg: isLunch ? '곧 점심시간입니다.' : `곧 [${sub}] 시간입니다.`, tts: isLunch ? `점심시간 ${o}분 전입니다.` : (startAlarmMessage === "수업이 시작되었습니다." ? `수업 시작 ${o}분 전입니다.` : startAlarmMessage), skip: skip, priority: 2 }
+                    // 3.3.0: 미리 울리는 종은 '몇 분 전'이라고 알림 (예전엔 5분 전에 '1교시 종료! 쉬는 시간입니다'라고 했음)
+                    ? { key: sK, lead: true, title: isLunch ? `점심시간 ${o}분 전` : `${slot.name} 시작 ${o}분 전`, msg: isLunch ? '곧 점심시간입니다.' : `곧 [${sub}] 시간입니다.`, skip: skip, priority: 2 }
                     : isLunch
-                    ? { key: sK, title: '점심시간!', msg: '맛있게 먹고 오세요.', tts: '점심시간입니다. 맛있게 먹고 오세요.', skip: skip, priority: 2 }
-                    : { key: sK, title: `${slot.name} 시작!`, msg: `이번 시간은 [${sub}] 입니다.`, tts: startAlarmMessage, skip: skip, priority: 2 };
+                    ? { key: sK, title: '점심시간!', msg: '맛있게 먹고 오세요.', skip: skip, priority: 2 }
+                    : { key: sK, title: `${slot.name} 시작!`, msg: `이번 시간은 [${sub}] 입니다.`, skip: skip, priority: 2 };
             } else if (timeStr === aEn && lastAlarmKey !== eK) {
-                const isC = (i === lp); const msg = isC ? closingAlarmMessage : endAlarmMessage; const title = isC ? '오늘 하루 끝!' : `${slot.name} 종료!`; const skip = (endAlarmOffset === 0); 
+                const isC = (i === lp); const title = isC ? '오늘 하루 끝!' : `${slot.name} 종료!`; const skip = (endAlarmOffset === 0); 
                 if (!endAlarm) {
                     const o = endAlarmOffset, what = isC ? '하교' : isLunch ? '점심시간 종료' : `${slot.name} 종료`;
-                    const isDefault = msg === (isC ? "오늘 하루도 수고하셨습니다. 하교 시간입니다." : "쉬는 시간입니다.");
                     endAlarm = o > 0
-                        // 3.19.0: 수업 끝나기 전의 '수업이 끝나기 1분 전입니다' 말은 뺌 (quiet). 안내 창과 음악은 그대로, 직접 적은 문구·점심·하교 안내도 그대로
-                        ? { key: eK, lead: true, quiet: isDefault && !isC && !isLunch, title: `${what} ${o}분 전`, msg: isC ? '곧 하교 시간입니다.' : isLunch ? `점심시간이 ${o}분 남았습니다.` : `수업이 ${o}분 남았습니다.`, tts: isDefault || (isLunch && !isC) ? `${isC ? '하교' : isLunch ? '점심시간이 끝나기' : '수업이 끝나기'} ${o}분 전입니다.` : msg, skip: skip, priority: 1 }
+                        ? { key: eK, lead: true, title: `${what} ${o}분 전`, msg: isC ? '곧 하교 시간입니다.' : isLunch ? `점심시간이 ${o}분 남았습니다.` : `수업이 ${o}분 남았습니다.`, skip: skip, priority: 1 }
                         : (isLunch && !isC)
-                        ? { key: eK, title: '점심시간 끝!', msg: '점심시간이 끝났습니다.', tts: '점심시간이 끝났습니다.', skip: skip, priority: 1 }
-                        : { key: eK, title: title, msg: isC ? '하교 시간입니다.' : '쉬는 시간입니다.', tts: msg, skip: skip, priority: 1 };
+                        ? { key: eK, title: '점심시간 끝!', msg: '점심시간이 끝났습니다.', skip: skip, priority: 1 }
+                        : { key: eK, title: title, msg: isC ? '하교 시간입니다.' : '쉬는 시간입니다.', skip: skip, priority: 1 };
                 }
             }
         }
         // 3.11.0: '시작 10분 전'이 앞 교시 끝과 같은 분이면 끝 종에 덧붙임 (예전엔 끝 종이 사라졌음). 바로 이어지는 교시는 시작 종만
-        if (pendingAlarm && pendingAlarm.lead && endAlarm) pendingAlarm = { key: pendingAlarm.key, lead: true, title: endAlarm.title, msg: `${endAlarm.msg}\n${pendingAlarm.title}이에요. ${pendingAlarm.msg}`, quiet: endAlarm.quiet && pendingAlarm.quiet, tts: `${endAlarm.quiet ? '' : endAlarm.tts || endAlarm.msg} ${pendingAlarm.quiet ? '' : pendingAlarm.tts}`.trim(), skip: endAlarm.skip && pendingAlarm.skip };
+        if (pendingAlarm && pendingAlarm.lead && endAlarm) pendingAlarm = { key: pendingAlarm.key, lead: true, title: endAlarm.title, msg: `${endAlarm.msg}\n${pendingAlarm.title}이에요. ${pendingAlarm.msg}`, skip: endAlarm.skip && pendingAlarm.skip };
         pendingAlarm = pendingAlarm || endAlarm;
     }
+    const say = begins ? sayStart : sayEnd; // 바로 이어서 시작하면 '쉬는 시간입니다'는 말하지 않음
     const leaveManual = leaveWorkPopupEnabled && leaveWorkPopupDuration === 'manual';
     if (pendingAlarm) {
-        let msg = pendingAlarm.msg, tts = pendingAlarm.quiet ? '' : pendingAlarm.tts || pendingAlarm.msg;
+        let msg = pendingAlarm.msg, tts = say;
         if (leaveDue) { if (leaveWorkPopupEnabled) msg += '\n선생님, 오늘 하루도 수고 많으셨습니다!'; tts = `${tts} 선생님, 퇴근 시간입니다. 수고하셨습니다.`.trim(); }
         if (customDue) { msg += '\n⏰ ' + customAlarmMessage; tts = `${tts} ${customAlarmMessage}`.trim(); customDone(); }
         // 3.3.0: 함께 나와도 각자의 설정은 지킴 — 지정 알람은 음악을 내고, '직접 닫기' 퇴근 안내는 저절로 닫히지 않음
@@ -1765,23 +1770,31 @@ function checkAlarms(now) {
         // 같은 분의 지정 알람은 퇴근 안내에 덧붙임 (예전엔 지정 알람이 사라지고 '한 번' 알람은 꺼지지 않아 다음 날 울렸음)
         const cm = customDue ? customAlarmMessage : '';
         if (customDue) customDone();
-        if (cm) { showAlarm(leaveWorkPopupEnabled ? "퇴근 시간 안내" : "지정 시간 알람", (leaveWorkPopupEnabled ? "선생님, 오늘 하루도 수고 많으셨습니다!\n⏰ " : "") + cm, false, "선생님, 퇴근 시간입니다. 수고하셨습니다. " + cm, false, leaveManual); }
-        else if (leaveWorkPopupEnabled) { showAlarm("퇴근 시간 안내", "선생님, 오늘 하루도 수고 많으셨습니다!", true, "선생님, 퇴근 시간입니다. 수고하셨습니다.", true); }
-        else { playTTS("선생님, 퇴근 시간입니다. 수고하셨습니다."); }
+        if (cm) { showAlarm(leaveWorkPopupEnabled ? "퇴근 시간 안내" : "지정 시간 알람", (leaveWorkPopupEnabled ? "선생님, 오늘 하루도 수고 많으셨습니다!\n⏰ " : "") + cm, false, `${say} 선생님, 퇴근 시간입니다. 수고하셨습니다. ${cm}`.trim(), false, leaveManual); }
+        else if (leaveWorkPopupEnabled) { showAlarm("퇴근 시간 안내", "선생님, 오늘 하루도 수고 많으셨습니다!", true, `${say} 선생님, 퇴근 시간입니다. 수고하셨습니다.`.trim(), true); }
+        else { sayWhenFree(`${say} 선생님, 퇴근 시간입니다. 수고하셨습니다.`.trim()); }
         lastAlarmKey = `leave-${currentKey}`;
     } else if (customDue) {
-        showAlarm("지정 시간 알람", customAlarmMessage, false, customAlarmMessage, false);
+        showAlarm("지정 시간 알람", customAlarmMessage, false, `${say} ${customAlarmMessage}`.trim(), false, false, !!say);
         lastAlarmKey = `custom-${currentKey}`; customDone();
-    }
+    } else if (say) sayWhenFree(say);
     lastCheckedMinuteStr = timeStr; 
 }
 
-/** 3.11.0: '몇 분 전' 안내는 말을 먼저 하고 음악을 냄. 음악(1분)이 먼저면 '1분 전입니다'가 정각에 나왔음 */
+/** 3.19.2: 정각에 읽는 멘트. 몇 분 전에 시작한 음악이 아직 나오면 끝난 뒤에 (약 1분짜리라 '1분 전' 알람과 거의 맞물림) */
+let sayTimer = null;
+function sayWhenFree(text) {
+    clearTimeout(sayTimer); const began = Date.now();
+    const go = () => { if (isAudioPlaying || ((ttsPending || window.speechSynthesis?.speaking) && Date.now() - began < 12000)) sayTimer = setTimeout(go, 300); else playTTS(text); };
+    go();
+}
+/** 3.11.0: '몇 분 전' 알람과 같은 분에 읽을 멘트가 있으면 말을 먼저 하고 음악을 냄 */
 function voiceThenMelody(tts) {
     stopAudio(); playTTS(tts); const began = Date.now();
     const wait = () => { chimeTimeout = setTimeout(() => { if ((ttsPending || window.speechSynthesis?.speaking) && Date.now() - began < 12000) wait(); else playAlarmMelody(alarmMelody, null); }, 700); };
     wait(); return (alarmDurationSec || 60) + 8;
 }
+/** tts 가 '' 이면 말하지 않음: 음악이 있으면 음악만, 없으면(정각) 딩동 */
 function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false, keepOpen=false, voiceFirst=false) {
     const modal = document.getElementById('modal-alarm'); if(!modal) return;
     document.getElementById('alarm-title').innerText = t; document.getElementById('alarm-message').innerText = m; modal.classList.add('active');
@@ -1791,7 +1804,7 @@ function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false, keepOpen=fal
     // 2.8.2: 앞 알람의 멜로디·뒤늦은 안내가 남아 새 알람 중에 엉뚱한 안내를 하지 않게 (멜로디 알람은 playAlarmMelody 가 이미 멈춤)
     if (isLeave || skipMelody) stopAudio();
     if(isLeave) { playTTS(tts || "선생님, 퇴근 시간입니다. 수고하셨습니다."); } 
-    else if(skipMelody) { playTTS(tts || m); musicDuration = 8; } 
+    else if(skipMelody) { if (tts === '') { if (globalVolume) { initAudio(); [659.2, 523.2].forEach((n, i) => playNote(n, audioCtx.currentTime + 0.05 + i * 0.7, 1.2, 'sine')); } } else playTTS(tts || m); musicDuration = 8; } 
     else { musicDuration = tts === '' ? playAlarmMelody(alarmMelody, null) : voiceFirst ? voiceThenMelody(tts || m) : playAlarmMelody(alarmMelody, tts || m); }
     const cel = document.getElementById('alarm-countdown'); if(alarmCountdownIntervalId) clearInterval(alarmCountdownIntervalId);
     if (keepOpen || (isLeave && leaveWorkPopupDuration === 'manual')) { if(cel) cel.innerText = `직접 창을 닫아주세요.`; } 
@@ -1802,7 +1815,7 @@ function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false, keepOpen=fal
     }
 }
 
-function closeAlarm() { const m = document.getElementById('modal-alarm'); if(m) m.classList.remove('active'); if(alarmCountdownIntervalId) clearInterval(alarmCountdownIntervalId); stopAudio(); if(window.speechSynthesis) window.speechSynthesis.cancel(); }
+function closeAlarm() { clearTimeout(sayTimer); const m = document.getElementById('modal-alarm'); if(m) m.classList.remove('active'); if(alarmCountdownIntervalId) clearInterval(alarmCountdownIntervalId); stopAudio(); if(window.speechSynthesis) window.speechSynthesis.cancel(); }
 function stopPreview() { if (isPreviewPlaying) stopAudio(); }
 function stopAudio() { isPreviewPlaying = false; isAudioPlaying = false; if(chimeTimeout) clearTimeout(chimeTimeout); currentOscillators.forEach(o => { try{o.stop();}catch(e){} }); currentOscillators = []; if(currentMp3Audio) { currentMp3Audio.pause(); currentMp3Audio.currentTime = 0; } }
 

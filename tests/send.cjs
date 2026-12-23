@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright'), fs = require('fs'), path = 
 const U = process.env.SB_URL || 'http://localhost:1420/', DB = 'http://127.0.0.1:9000', NS = '?ns=demo-race-default-rtdb', OWNER = { headers: { authorization: 'Bearer owner' } };
 const RULES = fs.readFileSync(path.join(__dirname, '../firebase/database.rules.json'), 'utf8'), NAMES = [...'가나다라마바사아자차카타파하거너더러머버서어저처커터'].map((c) => c + '학생');
 let fails = 0, n = 0; const ok = (t, c, x) => { n++; if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'}  ${t}${c ? '' : '  ' + JSON.stringify(x)?.slice(0, 600)}`); };
-const M0 = new Date().getUTCMinutes(), H0 = M0 < 35 ? 9 : M0 < 40 ? 11 : 10, GAP = ((H0 - new Date().getUTCHours() + 36) % 24) - 12, ZONE = `Etc/GMT${GAP > 0 ? '-' : '+'}${Math.abs(GAP)}`; // 수업 한가운데 (종이 울리지 않게)
+const M0 = new Date().getUTCMinutes(), H0 = M0 > 0 && M0 < 35 ? 9 : M0 < 41 ? 11 : 10, GAP = ((H0 - new Date().getUTCHours() + 36) % 24) - 12, ZONE = `Etc/GMT${GAP > 0 ? '-' : '+'}${Math.abs(GAP)}`; // 수업 한가운데 (종이 울리지 않게)
 const setRules = (body) => fetch(`${DB}/.settings/rules.json${NS}`, { method: 'PUT', ...OWNER, body });
 
 (async () => {

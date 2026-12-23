@@ -7,11 +7,12 @@ let fails = 0, passes = 0;
 const groups = {};
 const MON = '2026-11-23T'; // 월요일
 
-async function open(browser, { at = MON + '08:00:00', seed = {}, w = 1280, h = 720, ctx = {} } = {}) {
+async function open(browser, { at = MON + '08:00:00', seed = {}, w = 1280, h = 720, ctx = {}, init } = {}) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Asia/Seoul', locale: 'ko-KR', ...ctx });
   const p = await c.newPage(); p.errs = []; p.setDefaultTimeout(15000);
   p.on('pageerror', (e) => p.errs.push(String(e))); p.on('dialog', (d) => d.accept());
   await p.addInitScript((s) => { if (!sessionStorage.__seed) { sessionStorage.__seed = 1; for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, seed);
+  if (init) await p.addInitScript(init);
   await p.clock.install({ time: new Date(at + '+09:00') });
   await p.goto(URL, { waitUntil: 'networkidle' }); await p.clock.runFor(2500);
   return p;
@@ -364,6 +365,7 @@ groups.quiz = async (b, ok) => {
   await p.clock.runFor(12000); const shut = (await peek('ox')).phase, hid = await p.isHidden('.ox-why'); await p.keyboard.press('Enter'); await p.clock.runFor(500); ok('OX: 시간이 다 되면 마감, Enter 로 정답과 풀이', shut === 'shut' && hid && (await p.innerText('.ox-why')) === '포유류예요', [shut, hid]);
   await p.keyboard.press('PageDown'); await p.clock.runFor(300); await p.keyboard.press(' '); await p.clock.runFor(1000); await p.keyboard.press(' '); await p.clock.runFor(300); await p.keyboard.press(' '); await p.clock.runFor(300); ok('OX: 발표용 리모컨으로 끝까지', (await peek('ox')).phase === 'result', await peek('ox')); await p.click('[data-do="board"]'); await p.clock.runFor(500); const html = await p.evaluate(() => window.boardEditor.getHTML()); ok('OX: 문제와 답을 판서에 표로', (await p.isHidden('#ox')) && html.includes('&lt;b&gt;고래') && html.includes('마지막 문제') && html.includes('포유류예요'), html.slice(0, 300));
   await p.clock.runFor(900); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2000); await p.evaluate(() => window.ox.open()); await p.clock.runFor(200); ok('OX: 다시 켜도 묶음과 설정이 그대로', (await p.inputValue('.ox-name')) === '과학 <2단원>' && (await p.getAttribute('[data-mode="wall"]', 'aria-pressed')) === 'true' && /10초/.test(await p.innerText('.ox-opts'))); await p.keyboard.press('Escape'); ok('OX: Esc 로 닫힘', await p.isHidden('#ox'));
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 10000)); // 줄다리기는 순간이 중요하니 실제 시간이 끼어들지 않게 멈추고, runFor 만큼만 흐르게
   const pic = () => p.evaluate(() => document.querySelector('#tug canvas').toDataURL()), idle = async (ms) => { const a = await pic(); await p.clock.runFor(ms); return a === (await pic()); }; await p.evaluate(() => window.tug.open()); await p.click('[data-mode="wall"]'); await p.clock.runFor(600); const calm0 = await idle(1700); await p.click('[data-do="go"]'); await p.clock.runFor(4600); const calm1 = await idle(500); await p.touchscreen.tap(300, 600); await p.clock.runFor(60); const calm2 = await idle(60); ok('줄다리기: 준비 화면과 아무도 당기지 않을 때는 멈춘 그림, 당기면 움직임', calm0 && calm1 && !calm2, [calm0, calm1, calm2]); await p.evaluate(() => { window.tug.close(); window.tug.open(); }); await p.click('[data-do="go"]'); await p.clock.runFor(500); await p.touchscreen.tap(300, 600); const early = (await peek('tug')).pull; await p.clock.runFor(3200); await p.touchscreen.tap(300, 600); const one = (await peek('tug')).pull; await p.touchscreen.tap(1000, 600); await p.touchscreen.tap(1000, 600); const two = (await peek('tug')).pull; ok('줄다리기 칠판 앞에서: 출발 뒤에만, 왼쪽은 청군 오른쪽은 백군', early === 0 && one < 0 && Math.abs(two + one) < 1e-9, [early, one, two]);
   await p.clock.runFor(2800); const t = (await peek('tug')).t, b0 = (await peek('tug')).pull; await p.keyboard.press('KeyA'); const gold = b0 - (await peek('tug')).pull; ok('줄다리기: 영차 때는 두 배', t % 4 > 2.6 && Math.abs(gold + one * 2) < 1e-9, [t, gold, one]);
   await p.clock.runFor(32000); let k = await peek('tug'); ok('줄다리기: 시간이 다 되면 더 끌어온 편이 이김', k.phase === 'round' && k.winner === -1 && k.wins.join() === '1,0', k); await p.clock.runFor(700); await p.click('[data-do="again"]'); await p.clock.runFor(3600);
@@ -433,13 +435,48 @@ groups.ask = async (b, ok) => {
   await p.evaluate(() => { openToolSettings(); void clearStudentNames(); }); await p.clock.runFor(400); const names = () => p.evaluate(() => JSON.parse(localStorage.getItem('smartBoardStudentNames')).filter(Boolean).length); const n1 = await names(); await p.mouse.click(8, 400); await p.clock.runFor(300); ok('명렬표 초기화: 바깥을 누르면 취소', n1 === 26 && !(await on()) && (await names()) === 26, [n1, await names()]);
   ok('브라우저의 confirm 은 쓰지 않음', (await p.evaluate(() => window.__c)) === 0); ok('확인 창 묶음 오류 없음', !p.errs.length, p.errs);
 };
+/** 안내 멘트 (3.19.2): 말은 설정의 세 가지만, 켠 것만, 시작하고 끝나는 정각에 */
+groups.say = async (b, ok) => {
+  // 화면이 뜨기 전에 달아 둠 (기계가 바쁘면 뜨는 동안 종이 먼저 울림)
+  const init = () => { window.__ev = []; const T = () => new Date().toTimeString().slice(0, 8), add = (t) => { if (window.__ev.at(-1)?.slice(9) !== t) window.__ev.push(T() + ' ' + t); }; speechSynthesis.speak = (u) => add('말 ' + u.text); const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { add('소리'); return o.call(this); }; };
+  /** 몇 시부터 몇 초 동안 난 소리와 말, 처음 뜬 안내 창 */
+  const hear = async (at, seed, sec = 135) => { const p = await open(b, { at: MON + at, seed: { smartBoardVolume: '0.5', ...seed }, init }); await p.clock.runFor(20000); const a = await alarm(p); await p.clock.runFor((sec - 20) * 1000); const e = await p.evaluate(() => window.__ev), err = p.errs; await p.context().close(); return { a, e, err }; };
+  const S = { smartBoardStartOffset: '1' }, E = { smartBoardEndOffset: '1' }, OFF = { smartBoardStartMsgOn: 'false', smartBoardEndMsgOn: 'false', smartBoardClosingMsgOn: 'false' };
+  const want = [ // [이름, 시작 시각, 설정, 안내 창 제목, [들려야 하는 것]]
+    ['시작 1분 전에는 음악, 정각에 시작 멘트', '09:48:50', S, '2교시 시작 1분 전', ['09:49 소리', '09:50 말 수업이 시작되었습니다.']],
+    ['끝나기 1분 전에는 음악, 정각에 종료 멘트', '09:38:50', E, '1교시 종료 1분 전', ['09:39 소리', '09:40 말 쉬는 시간입니다.']],
+    ['하교 1분 전에는 음악, 정각에 종례 멘트', '14:28:50', E, '하교 1분 전', ['14:29 소리', '14:30 말 오늘 하루도 수고하셨습니다. 하교 시간입니다.']],
+    ['직접 적은 멘트도 정각에', '09:48:50', { ...S, smartBoardStartMsg: '책을 펴요' }, '2교시 시작 1분 전', ['09:49 소리', '09:50 말 책을 펴요']],
+    ['정각 알람은 바로 멘트', '09:49:50', {}, '2교시 시작!', ['09:50 말 수업이 시작되었습니다.']],
+    ['점심 시작은 말 없이 (1분 전)', '12:08:50', { ...S, ...E }, '4교시 종료 1분 전', ['12:09 소리']],
+    ['점심 시작은 말 없이 (정각, 딩동)', '12:09:50', {}, '점심시간!', ['12:10 소리']],
+    ['점심 끝은 말 없이, 5교시 시작만', '12:58:50', E, '점심시간 종료 1분 전', ['12:59 소리', '13:00 말 수업이 시작되었습니다.']],
+    ['끈 시작 멘트', '09:48:50', { ...S, smartBoardStartMsgOn: 'false' }, '2교시 시작 1분 전', ['09:49 소리']],
+    ['끈 종료 멘트', '09:38:50', { ...E, smartBoardEndMsgOn: 'false' }, '1교시 종료 1분 전', ['09:39 소리']],
+    ['끈 종례 멘트', '14:28:50', { ...E, smartBoardClosingMsgOn: 'false' }, '하교 1분 전', ['14:29 소리']],
+    ['끈 멘트의 정각 알람은 딩동만', '09:49:50', OFF, '2교시 시작!', ['09:50 소리']],
+    ['하나만 꺼도 나머지는 읽음', '09:38:50', { ...E, smartBoardStartMsgOn: 'false', smartBoardClosingMsgOn: 'false' }, '1교시 종료 1분 전', ['09:39 소리', '09:40 말 쉬는 시간입니다.']],
+    ["'시작 10분 전'과 앞 교시 끝이 겹치면 말 먼저, 그다음 음악", '09:39:50', { smartBoardStartOffset: '10' }, '1교시 종료!', ['09:40 말 쉬는 시간입니다.', '09:40 소리']],
+    ['퇴근 알람과 종례 멘트가 같은 분이면 함께', '14:28:50', { ...E, smartBoardLeaveWorkEnabled: 'true', smartBoardLeaveWorkTime: '14:30' }, '하교 1분 전', ['14:29 소리', '14:30 말 오늘 하루도 수고하셨습니다. 하교 시간입니다. 선생님, 퇴근 시간입니다. 수고하셨습니다.']],
+    ['멘트를 다 꺼도 퇴근 알람은 따로', '14:28:50', { ...E, ...OFF, smartBoardLeaveWorkEnabled: 'true', smartBoardLeaveWorkTime: '14:30' }, '하교 1분 전', ['14:29 소리', '14:30 말 선생님, 퇴근 시간입니다. 수고하셨습니다.']],
+    ['음악이 정각을 넘기면 끝난 뒤에 읽음', '09:48:50', { ...S, smartBoardAlarmDuration: '100' }, '2교시 시작 1분 전', ['09:49 소리', '09:50 말 수업이 시작되었습니다.']],
+    ['끈 교시는 멘트도 없음', '09:48:50', { ...S, smartBoardMutedPeriods: '{"1":true}' }, null, []],
+    ["'교시 알람 팝업'을 끄면 멘트도 없음", '09:48:50', { ...S, smartBoardAlarmPopupEnabled: 'false' }, null, []],
+  ];
+  const got = []; for (let i = 0; i < want.length; i += 4) got.push(...await Promise.all(want.slice(i, i + 4).map(([, at, seed]) => hear(at, seed))));
+  want.forEach(([name, , , title, list], i) => { const { a, e, err } = got[i], short = e.map((x) => x.slice(0, 5) + x.slice(8)); ok('멘트: ' + name, (title ? a.on && a.t === title : !a.on) && JSON.stringify(short) === JSON.stringify(list) && !err.length, [a.t, e, err]); });
+  // 안내 창을 닫으면 기다리던 말도 그만
+  let p = await open(b, { at: MON + '09:48:50', seed: { ...S, smartBoardVolume: '0.5', smartBoardAlarmDuration: '100' }, init }); await p.clock.runFor(75000); await p.evaluate(() => closeAlarm()); await p.clock.runFor(20000); let e = await p.evaluate(() => window.__ev); ok('멘트: 정각이 지나 음악 도중에 창을 닫으면 말하지 않음', e.length === 1, e); await p.context().close();
+  // 설정 창에서 켜고 끄기
+  p = await open(b, { at: MON + '10:50:00', w: 1920, h: 1080 }); const win = '#modal-alarm-settings', sw = () => p.evaluate(() => ['start', 'end', 'closing'].map((k) => document.getElementById(`toggle-${k}-message`).checked).join());
+  await p.evaluate(() => openAlarmSettingsModal()); await p.clock.runFor(500); const s0 = await sw(); await p.locator('.sb-say:has(#toggle-end-message) label').click(); await p.clock.runFor(300); await new Promise((r) => setTimeout(r, 400)); const dim = await p.evaluate(() => ['start', 'end'].map((k) => getComputedStyle(document.getElementById(`input-${k}-message`)).opacity).join());
+  await p.click(`${win} .sb-win-foot button`); await p.clock.runFor(500); await p.reload({ waitUntil: 'networkidle' }); await p.clock.runFor(2500); await p.evaluate(() => openAlarmSettingsModal()); await p.clock.runFor(500); const s1 = await sw(); ok('멘트: 처음에는 모두 켜짐, 하나를 끄고 저장하면 다시 켜도 그대로', s0 === 'true,true,true' && s1 === 'true,false,true' && dim === '1,0.45', [s0, s1, dim]);
+  // 소리 파일 상자: 단추가 밖으로 나가지 않음
+  const bad = []; for (const [w, h] of [[1024, 768], [1280, 720], [1920, 1080], [3840, 2160]]) { await p.setViewportSize({ width: w, height: h }); await p.clock.runFor(300); const r = await p.evaluate(() => { const m = document.getElementById('setting-alarm-melody'); m.value = '4'; toggleMp3Input(); const box = document.getElementById('mp3-input-container').getBoundingClientRect(), all = [...document.querySelectorAll('#mp3-input-container > *, #mp3-input-container button')].map((e) => e.getBoundingClientRect()), body = document.querySelector('#modal-alarm-settings .overflow-y-auto'); return { seen: box.height > 80, out: all.filter((r) => r.left < box.left + 4 || r.right > box.right - 4 || r.bottom > box.bottom).length, wrap: [...document.querySelectorAll('#mp3-input-container button')].some((x) => x.getBoundingClientRect().height > parseFloat(getComputedStyle(x).fontSize) * 3.2), side: body.scrollWidth > body.clientWidth }; }); if (!r.seen || r.out || r.wrap || r.side) bad.push([w, r]); }
+  ok('알람 소리 파일: 단추가 상자 안에 들어감 (화면 크기 4가지)', !bad.length, bad); ok('멘트 묶음 오류 없음', !p.errs.length, p.errs);
+};
 groups.bells2 = async (b, ok) => {
-  const spy = (p) => p.evaluate(() => { window.__ev = []; const T = () => new Date().toTimeString().slice(0, 8); speechSynthesis.speak = (u) => window.__ev.push(T() + ' 말 ' + u.text); const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { if (!window.__ev.some((e) => e.endsWith('음악'))) window.__ev.push(T() + ' 음악'); return o.call(this); }; }), ev = (p) => p.evaluate(() => window.__ev);
-  let p = await open(b, { at: MON + '09:48:50', seed: { smartBoardStartOffset: '1', smartBoardStartMsg: '자리에 앉아요', smartBoardVolume: '0.5' } }); await spy(p); await p.clock.runFor(20000); let e = await ev(p); ok('미리 알림: 직접 적은 시작 문구는 음악보다 먼저, 1분 전에', /^09:49:0\d 말 자리에 앉아요/.test(e[0] || '') && /음악$/.test(e[1] || ''), e); await p.context().close();
-  p = await open(b, { at: MON + '09:48:50', seed: { smartBoardStartOffset: '1', smartBoardVolume: '0.5' } }); await spy(p); await p.clock.runFor(130000); e = await ev(p); const q0 = await alarm(p); ok('수업 시작 1분 전: 안내 창과 음악만 나오고 말은 하지 않음', q0.t === '2교시 시작 1분 전' && e.length === 1 && /^09:49:0\d 음악$/.test(e[0]), [q0, e]); await p.context().close();
-  p = await open(b, { at: MON + '09:39:50', seed: { smartBoardStartOffset: '10', smartBoardVolume: '0.5' } }); await spy(p); await p.clock.runFor(20000); e = await ev(p); ok("앞 교시 끝과 겹치면 '쉬는 시간입니다'만 말함", /^09:40:0\d 말 쉬는 시간입니다\.$/.test(e[0] || '') && !e.some((x) => /분 전입니다/.test(x)), e); await p.context().close();
-  p = await open(b, { at: MON + '09:38:50', seed: { smartBoardEndOffset: '1', smartBoardVolume: '0.5' } }); await spy(p); await p.clock.runFor(90000); e = await ev(p); const q1 = await alarm(p); ok("수업 끝나기 1분 전: 안내 창과 음악만 나오고 말은 하지 않음", q1.t === '1교시 종료 1분 전' && e.length === 1 && /^09:39:0\d 음악$/.test(e[0]), [q1, e]); await p.context().close();
-  p = await open(b, { at: MON + '09:38:50', seed: { smartBoardEndOffset: '1', smartBoardEndMsg: '책을 덮어요', smartBoardVolume: '0.5' } }); await spy(p); await p.clock.runFor(20000); e = await ev(p); ok('직접 적은 마침 문구는 그대로 읽음', /^09:39:0\d 말 책을 덮어요/.test(e[0] || ''), e); await p.context().close();
+  let p;
   p = await open(b, { at: MON + '09:39:50', seed: { smartBoardStartOffset: '10', smartBoardVolume: '0' } }); await p.clock.runFor(15000); let a = await alarm(p); ok("'시작 10분 전'과 앞 교시 끝이 같은 분이면 함께", a.on && /1교시 종료/.test(a.t) && /2교시 시작 10분 전/.test(a.m), a);
   await p.evaluate(() => { closeAlarm(); localStorage.setItem('x', '1'); }); await p.evaluate(() => { openSettingsModal(); }); await p.clock.runFor(200);
   await p.evaluate(() => { document.getElementById('time-start-6').value = ''; saveMainSettings(); }); const t6 = await p.evaluate(() => JSON.parse(localStorage.getItem('smartBoardTimeSlots'))[6].start); ok('시각 칸을 비우고 저장하면 쓰던 시각 그대로', t6 === '13:50', t6); await p.context().close();
@@ -652,7 +689,7 @@ groups.fix1 = async (b, ok) => { // 바탕: 저장값, 타이머, 시간표, 알
   const sch = {}; for (let d = 1; d <= 5; d++) sch[d] = ['과학 5학년 1반', '창의적 체험활동', '5학년 3반', '수학', '점심', '국어', '']; p = await open(b, { at: MON + '10:50:00', seed: { smartBoardVolume: '0.5', smartBoardSchedule: sch, smartBoardTimerVisible: 'true' } });
   await p.evaluate(() => { window.__said = []; const S = window.speechSynthesis; if (S) S.speak = (u) => window.__said.push(u.text); }); await p.click('#floating-timer button:has-text("+5분")'); await p.click('#btn-timer-toggle'); await p.clock.runFor(90000); await real(); await p.click('#floating-timer button:has-text("+1분")'); await p.clock.runFor(3000);
   const warn = () => p.evaluate(() => { const e = document.getElementById('timer-warn-msg'); return e.classList.contains('hidden') ? '' : e.innerText; }), w1 = await warn(); await p.clock.runFor(93000); const w2 = await warn(); ok('고침: 시간을 더해도 엉뚱한 "5분 남았어요"가 나오지 않고, 3분은 제때', w1 === '' && /3분/.test(w2), [w1, w2]); await p.evaluate(() => resetTimer());
-  const cut = [], near = []; for (const id of ['aurora', 'magnet', 'colorpaper', 'rail', 'metro', 'pixel', 'tray', 'hanok', 'chalk']) { await p.evaluate((id) => window.skins.apply(id), id); await p.clock.runFor(700); const c = await p.evaluate(() => [...document.querySelectorAll('.slot-subject')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.value + ' ' + getComputedStyle(e).fontSize)); if (c.length) cut.push([id, c]);
+  const cut = [], near = []; for (const id of ['aurora', 'magnet', 'colorpaper', 'rail', 'metro', 'pixel', 'tray', 'hanok', 'chalk']) { await p.evaluate((id) => window.skins.apply(id), id); await p.clock.runFor(700); await p.evaluate(() => document.fonts.ready.then(() => 0)); await p.clock.runFor(200); const c = await p.evaluate(() => [...document.querySelectorAll('.slot-subject')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.value + ' ' + getComputedStyle(e).fontSize)); if (c.length) cut.push([id, c]);
     const g = await p.evaluate(() => { const s = document.querySelector('.timetable-slot.bg-brand-500'), t = s?.querySelector('.slot-time'), r = document.createRange(); if (!t) return -1; r.selectNodeContents(t); const a = r.getBoundingClientRect(), b = s.querySelector('.slot-subject').getBoundingClientRect(); return b.top < a.bottom && b.bottom > a.top ? b.left - a.right : 99; }); if (g < 2.5) near.push([id, g]); }
   ok('고침: 긴 과목 이름이 잘리지 않음', !cut.length, cut); ok('고침: 지금 교시의 시간 글자에 과목 칸이 닿지 않음', !near.length, near); await p.evaluate(() => window.skins.apply('aurora')); await p.clock.runFor(500);
   await p.click('.slot-subject >> nth=3'); await p.keyboard.press('Control+A'); await p.keyboard.type('체육'); await p.evaluate(() => renderTimetable()); await p.keyboard.type('관'); r = await p.evaluate(() => [document.activeElement.value, document.activeElement.className.includes('slot-subject')]); await p.evaluate(() => document.activeElement.blur()); await p.clock.runFor(200); const v3 = await p.evaluate(() => document.querySelectorAll('.slot-subject')[3].value); ok('고침: 과목을 적는 중에 시간표가 다시 그려져도 끊기지 않음', r[0] === '체육관' && r[1] && v3 === '체육관', [r, v3]);
@@ -805,7 +842,7 @@ groups.look = async (b, ok) => { // 3.13.0 색과 그리기 부담
 };
 (async () => {
   // 묶음마다 브라우저를 따로 띄워 4개씩 (한 브라우저에 모으면 그리기 프로세스 하나를 나눠 써서 몇 배 느려짐). 오래 걸리는 묶음부터
-  const t0 = Date.now(), slow = ['look', 'dash', 'fix1', 'fix2', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
+  const t0 = Date.now(), slow = ['look', 'say', 'dash', 'fix1', 'fix2', 'bells2', 'taps', 'mood', 'cho', 'student', 'duty', 'teacher', 'morning', 'vote', 'quiz', 'race', 'reasons', 'alarms', 'bells', 'net', 'themes', 'themes2'];
   const todo = Object.keys(groups).filter((k) => !only.length || only.includes(k)).sort((a, b) => (slow.indexOf(a) + 1 || 99) - (slow.indexOf(b) + 1 || 99));
   await Promise.all(Array.from({ length: Math.min(4, todo.length) }, async () => {
     for (let k; (k = todo.shift());) {

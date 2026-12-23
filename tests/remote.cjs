@@ -3,7 +3,7 @@
 const { chromium, devices } = require('playwright'); const U = process.env.SB_URL || 'http://localhost:1420/', DB = 'http://127.0.0.1:9000', NS = '?ns=demo-race-default-rtdb';
 const NAMES = [...'가나다라마바사아자차카타파하거너더러머버서어저처커터'].map((c) => c + '학생'); let fails = 0, n = 0; const ok = (t, c, x) => { n++; if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'}  ${t}${c ? '' : '  ' + JSON.stringify(x)?.slice(0, 500)}`); };
 // 수업 시간 한가운데가 되는 시간대에서 (종이 울려 검사를 막지 않게). 칠판의 시계는 3분 20초 빠르게 맞춰, 시계가 어긋난 교실 컴퓨터에서도 되는지 봄
-const M0 = new Date().getUTCMinutes(), H0 = M0 < 35 ? 9 : M0 < 40 ? 11 : 10, GAP = ((H0 - new Date().getUTCHours() + 36) % 24) - 12, ZONE = `Etc/GMT${GAP > 0 ? '-' : '+'}${Math.abs(GAP)}`, FAST = 200000;
+const M0 = new Date().getUTCMinutes(), H0 = M0 > 0 && M0 < 35 ? 9 : M0 < 41 ? 11 : 10, GAP = ((H0 - new Date().getUTCHours() + 36) % 24) - 12, ZONE = `Etc/GMT${GAP > 0 ? '-' : '+'}${Math.abs(GAP)}`, FAST = 200000;
 (async () => {
   const b = await chromium.launch(), errs = [], hosts = new Set();
   const mk = async (o = {}) => { const { defaultBrowserType, ...rest } = o, x = await b.newContext({ locale: 'ko-KR', timezoneId: ZONE, ...rest }); await x.addInitScript((names) => { if (location.protocol === 'about:') return; localStorage.setItem('sb.emu', '1'); if (!localStorage.smartBoardStudentNames) localStorage.setItem('smartBoardStudentNames', names); }, JSON.stringify(NAMES)); const p = await x.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errs.push(e.message)); p.on('request', (r) => hosts.add(new URL(r.url()).hostname)); return p; };

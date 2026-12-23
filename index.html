@@ -958,13 +958,13 @@
                         </select>
                         <button onclick="previewMelody()" class="bg-indigo-100 text-indigo-700 px-4 rounded-xl font-bold hover:bg-indigo-200 transition whitespace-nowrap shadow-sm">미리듣기</button>
                     </div>
-                    <div id="mp3-input-container" class="hidden flex-col mt-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
+                    <div id="mp3-input-container" class="hidden flex flex-col mt-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
                         <span class="text-sm font-bold text-indigo-800 mb-1">🎵 알람 소리 파일</span>
                         <span class="text-xs text-indigo-600 mb-2">'MP3 찾기'로 소리 파일(mp3, wav, m4a, ogg)을 고르면 앱 안에 복사되어 저장됩니다.</span>
-                        <div class="flex items-center gap-2">
-                            <input type="text" id="input-custom-mp3" readonly placeholder="선택된 파일 없음 (기본음 사용)" class="flex-1 bg-white border border-indigo-200 rounded-lg px-3 py-2 outline-none font-bold text-slate-800">
-                            <button type="button" onclick="pickCustomMp3()" class="shrink-0 px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg font-bold text-sm transition">MP3 찾기</button>
-                            <button type="button" onclick="clearCustomMp3()" class="shrink-0 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 rounded-lg font-bold text-sm transition">기본음</button>
+                        <input type="text" id="input-custom-mp3" readonly aria-label="고른 소리 파일" placeholder="선택된 파일 없음 (기본음 사용)" class="w-full min-w-0 bg-white border border-indigo-200 rounded-lg px-3 py-2 outline-none font-bold text-slate-800">
+                        <div class="flex gap-2 mt-2">
+                            <button type="button" onclick="pickCustomMp3()" class="flex-1 min-w-0 px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg font-bold text-sm transition">MP3 찾기</button>
+                            <button type="button" onclick="clearCustomMp3()" class="flex-1 min-w-0 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 rounded-lg font-bold text-sm transition">기본음</button>
                         </div>
                     </div>
                 </div>
@@ -975,18 +975,37 @@
                     <h3 class="font-bold text-slate-700 text-lg flex items-center justify-between">
                         <span><i data-lucide="mic" class="mr-2 text-brand-500 inline"></i> 안내 멘트 (TTS) 내용 설정</span>
                     </h3>
+                    <p class="text-sm font-bold text-slate-500">켜 둔 멘트만 수업이 시작하고 끝나는 시각에 읽어요. 몇 분 전 알람과 점심시간에는 말 없이 안내 창과 소리만 나와요.</p>
 
-                    <div class="flex flex-col mt-2">
-                        <span class="text-sm font-bold text-slate-500 mb-1">시작 멘트 (음악 종료 후)</span>
-                        <input type="text" id="input-start-message" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 transition font-bold text-slate-800">
+                    <div class="sb-say flex flex-col">
+                        <div class="flex items-center justify-between gap-3 mb-1.5">
+                            <span class="text-base font-bold text-slate-700">시작 멘트 <small class="text-sm text-slate-500">수업이 시작할 때</small></span>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggle-start-message" class="sr-only peer" aria-label="시작 멘트 읽기" checked>
+                                <div class="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                            </label>
+                        </div>
+                        <input type="text" id="input-start-message" aria-label="시작 멘트 내용" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 transition font-bold text-slate-800">
                     </div>
-                    <div class="flex flex-col">
-                        <span class="text-sm font-bold text-slate-500 mb-1">종료 멘트 (음악 종료 후)</span>
-                        <input type="text" id="input-end-message" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 transition font-bold text-slate-800">
+                    <div class="sb-say flex flex-col">
+                        <div class="flex items-center justify-between gap-3 mb-1.5">
+                            <span class="text-base font-bold text-slate-700">종료 멘트 <small class="text-sm text-slate-500">수업이 끝날 때</small></span>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggle-end-message" class="sr-only peer" aria-label="종료 멘트 읽기" checked>
+                                <div class="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                            </label>
+                        </div>
+                        <input type="text" id="input-end-message" aria-label="종료 멘트 내용" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 transition font-bold text-slate-800">
                     </div>
-                    <div class="flex flex-col">
-                        <span class="text-sm font-bold text-slate-500 mb-1">종례 멘트 (과목이 있는 마지막 교시 종료 시)</span>
-                        <input type="text" id="input-closing-message" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 transition font-bold text-slate-800" placeholder="예: 하루 종일 수고 많으셨습니다.">
+                    <div class="sb-say flex flex-col">
+                        <div class="flex items-center justify-between gap-3 mb-1.5">
+                            <span class="text-base font-bold text-slate-700">종례 멘트 <small class="text-sm text-slate-500">마지막 수업이 끝날 때</small></span>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggle-closing-message" class="sr-only peer" aria-label="종례 멘트 읽기" checked>
+                                <div class="w-12 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                            </label>
+                        </div>
+                        <input type="text" id="input-closing-message" aria-label="종례 멘트 내용" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-brand-500 transition font-bold text-slate-800" placeholder="예: 하루 종일 수고 많으셨습니다.">
                     </div>
                 </div>
             </div>
