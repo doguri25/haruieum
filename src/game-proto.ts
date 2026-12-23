@@ -17,7 +17,9 @@ const POLL_BASE = -30000, REMOTE_BASE = -40000;
 export const gameOf = (seed?: number): Game => (seed === undefined || seed >= 0 ? "race" : seed > TUG.LOBBY ? "ox" : seed > POLL_BASE ? "tug" : seed > REMOTE_BASE ? "poll" : "remote");
 
 /** 둘 중 하나를 s.b 에 (0 → 1, 1 → 1.1) */
-export const packSide = (v: 0 | 1) => (v ? 1.1 : 1);
+export const packSide = (v: 0 | 1, away = false) => (v ? 1.1 : 1) + (away ? 0.02 : 0);
+/** 시작할 때 끊겨 있던 학생 (줄다리기에서 인원을 셀 때 뺌, 3.19.0) */
+export const awayOf = (b: number) => Math.round(b * 100) % 10 === 2;
 export const sideOf = (b: number | undefined): 0 | 1 => ((b ?? 1) > 1.05 ? 1 : 0);
 /** 개수를 s.b 에 (199 까지) */
 export const packCount = (k: number) => 1 + Math.min(199, Math.max(0, k)) / 1000;

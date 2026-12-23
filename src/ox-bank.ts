@@ -1,5 +1,5 @@
 // OX 퀴즈 문제 모음 (3.8.0) — 묶음 저장 모양, 붙여 넣은 글에서 문제 찾기, 연습 문제
-export interface Q { t: string; a: 0 | 1 | null; w: string }
+export interface Q { t: string; a: 0 | 1 | null; w: string; /** 분야 (문제 은행에서 뽑은 것) */ c?: string }
 export interface QSet { id: string; name: string; q: Q[] }
 /** 낼 수 있는 문제: 글이 있고 답을 고른 것 */
 export const ready = (s: QSet) => s.q.filter((q) => q.t.trim() && q.a !== null);

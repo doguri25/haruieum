@@ -9,13 +9,14 @@
 import "@fontsource/jua";
 import "./student.css";
 import { BANDS, bigText, CHARS, charOf, charURL, putChar } from "../src/race-art";
-import { DashRace, makeCourse, STEP } from "../src/race-sim";
+import { DashRace, makeCourse, runSpeed, STEP } from "../src/race-sim";
 import * as net from "../src/race-net";
 import { countOf, gameOf, sideOf, type Game } from "../src/game-proto";
 import { showOX, stopOX } from "./ox";
 import { showPoll, stopPoll } from "./poll";
 import { isRemote, showRemote, stopRemote } from "./remote";
 import { bandOf, pulled, showTug, stopTug } from "./tug";
+import { EDGE, fill, guard, stay } from "./stay";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "../src/race-track";
 
 const app = document.getElementById("app")!, cv = document.getElementById("track") as HTMLCanvasElement, c = cv.getContext("2d")!;
@@ -35,7 +36,7 @@ function askCode(msg = "") {
   const f = app.querySelector("form")!, i = f.querySelector("input")!; f.addEventListener("submit", (e) => { e.preventDefault(); const k = net.cleanCode(i.value); if (k.length < 6) { askCode("여섯 글자를 모두 적어요"); return; } if (location.hash === `#${k}`) void enter(k); else location.hash = k; }); i.focus();
 }
 function trouble() { page("error", `<h1>연결하지 못했어요</h1><p>와이파이가 켜져 있는지 보고 다시 눌러요.</p><button class="main">다시 연결</button>`, "mid"); on(".main", () => void enter(code)); }
-function leave() { stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; seated = false; stopRun(); stopOX(true); stopTug(true); stopPoll(true); stopRemote(); }
+function leave() { stay(false); stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; seated = false; stopRun(); stopOX(true); stopTug(true); stopPoll(true); stopRemote(); }
 
 async function enter(k: string) {
   leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
@@ -66,7 +67,7 @@ function bye() { const far = isRemote(); leave(); page("bye", far ? `<h1>연결�
 /** 지금 상태에 맞는 화면으로 */
 function route() {
   if (!state) return; if (gameOf(state.seed) === "remote") { view = "remote"; showRemote(state, seated ? seats : null, { app, code }); return; }
-  if (!n) { stopOX(); stopTug(); stopPoll(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n];
+  if (!n) { stopOX(); stopTug(); stopPoll(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n]; stay(game === "race" || game === "tug");
   if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug(); if (!playing || game !== "poll") stopPoll();
   if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; (game === "ox" ? showOX : game === "poll" ? showPoll : showTug)(state, { app, code, n, char, band: band() }); return; }
   if (state.p === "end" && rank?.[n]) result(game); else wait(game);
@@ -83,7 +84,7 @@ function pickNumber() {
 }
 async function sit(k: string) {
   // 누른 김에 화면 가득 (안 되는 기기는 그냥 넘어감)
-  void document.documentElement.requestFullscreen?.().catch(() => undefined); page("sit", `<h1>${k}번으로 들어가는 중이에요</h1>`, "mid"); note = "";
+  fill(); page("sit", `<h1>${k}번으로 들어가는 중이에요</h1>`, "mid"); note = "";
   const as = saved() ?? CHARS[(Number(k) - 1) % CHARS.length].id;
   try { await net.sit(code, k, as); if (view !== "sit") return; n = k; char = as; void net.here(code).catch(() => undefined); }
   catch (e) { if (view !== "sit") return; note = (e as Error).message === "timeout" ? "인터넷이 느려요. 다시 눌러 봐요" : "그 번호는 방금 다른 친구가 골랐어요"; }
@@ -96,7 +97,7 @@ let lock: { release(): Promise<void> } | null = null;
 function awake() { void (navigator as any).wakeLock?.request("screen").then((x: typeof lock) => { lock = x; }).catch(() => undefined); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && n && lock) awake(); if (!document.hidden) { alive(); regain(); } });
 const SOON: Record<Game, [string, string, string, string]> = {
-  race: ["곧 출발해요", "장애물은 피하고 별은 먹어요", "친구들이 달리고 있어요", "다음 판에 함께 달려요"],
+  race: ["곧 출발해요", "가운데를 빠르게 눌러 달리고, 양옆을 눌러 장애물을 피해요", "친구들이 달리고 있어요", "다음 판에 함께 달려요"],
   ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],
   tug: ["곧 줄을 당겨요", "빠르게 눌러요. ‘영차!’ 때는 두 배로 세요", "친구들이 당기고 있어요", "다음 판에 함께 당겨요"],
   remote: ["", "", "", ""], // 리모컨은 remote.ts 가 그림
@@ -118,9 +119,13 @@ function result(game: Game) {
 // ---------------------------------------------------------------- 달리기
 const ARROW = (r: number) => `<svg viewBox="4 4 16 16" aria-hidden="true"><path stroke-linejoin="round" d="${r ? "M6 9h6V5l7 7-7 7v-4H6z" : "M18 15h-6v4l-7-7 7-7v4h6z"}"/></svg>`;
 async function startRun(s: net.RoomState) {
-  const k = n; round = s.r; time = 0; sent = 0; sentAs = ""; const d = new DashRace([s.b![n]], makeCourse(s.seed!)); race = d; document.documentElement.style.setProperty("--band", band());
-  view = "run"; app.innerHTML = `<div class="run"><button class="dir" data-row="0" aria-label="왼쪽으로">${ARROW(0)}</button><button class="dir" data-row="1" aria-label="오른쪽으로">${ARROW(1)}</button></div>`; resize();
-  const pad = app.querySelector<HTMLElement>(".run")!; pad.addEventListener("pointerdown", (e) => { e.preventDefault(); steer(e.clientX < w / 2 ? 0 : 1); }); on(".dir", (b) => steer(Number(b.dataset.row) as 0 | 1));
+  const k = n; round = s.r; time = 0; sent = 0; sentAs = ""; const d = new DashRace([s.b![n]], makeCourse(s.seed!), true); race = d; document.documentElement.style.setProperty("--band", band());
+  view = "run"; app.innerHTML = `<div class="run"><button class="dir" data-row="0" aria-label="왼쪽으로">${ARROW(0)}</button><button class="dash" aria-label="달리기. 빠르게 잇달아 눌러요"><i aria-hidden="true"></i><b>달려!</b></button><button class="dir" data-row="1" aria-label="오른쪽으로">${ARROW(1)}</button>${EDGE}</div>`; resize();
+  const pad = app.querySelector<HTMLElement>(".run")!, fine = guard(pad, 3);
+  // 정신없이 눌러도 되게 버튼 위쪽의 길도 세 칸으로 나눠 같은 일을 함. 손가락마다 따로 옴
+  pad.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!fine(e)) return; const side = pad.querySelector<HTMLElement>(".dir")!.offsetWidth || w * 0.3; if (e.clientX < side) steer(0); else if (e.clientX > w - side) steer(1); else sprint(); });
+  // 화면 읽기 프로그램이 누른 것만 (손가락으로 누른 것은 위에서 이미 셈)
+  pad.addEventListener("click", (e) => { if (e.detail) return; const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (b?.dataset.row) steer(Number(b.dataset.row) as 0 | 1); else if (b) sprint(); });
   // 달리던 중에 새로 고쳤으면 마지막으로 보낸 자리에서 이어 달림
   if (net.now() > s.go!) { const m = await net.myRun(code).catch(() => null); if (race !== d || n !== k) return; if (m && m.r === s.r) { if (m.t) { time = m.t; d.players[0].time = m.t; d.players[0].x = m.x; d.order.push(0); arrived(); } else { d.players[0].x = m.x; d.t = Math.max(0, (net.now() - s.go!) / 1000); d.course.forEach((it, i) => { if (it.x <= m.x + 0.1) d.players[0].used.set(i, 0); }); } } }
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -130,7 +135,11 @@ function steer(row: 0 | 1) {
   if (!race || time || net.now() < state!.go!) return; race.tap(0, row);
   const b = app.querySelector(`.dir[data-row="${row}"]`); b?.classList.add("on"); setTimeout(() => b?.classList.remove("on"), 120);
 }
-function arrived() { app.querySelectorAll(".dir").forEach((b) => ((b as HTMLElement).hidden = true)); const p = document.createElement("div"); p.className = "done"; p.setAttribute("role", "status"); p.innerHTML = `도착!<b>${secs(time)}</b><p>친구들이 다 올 때까지 응원해요</p>`; app.querySelector(".run")?.append(p); }
+function sprint() {
+  if (!race || time || net.now() < state!.go!) return; race.press(0);
+  app.querySelector(".dash b")?.animate?.([{ transform: "scale(0.88)" }, { transform: "none" }], 110);
+}
+function arrived() { app.querySelectorAll(".dir, .dash").forEach((b) => ((b as HTMLElement).hidden = true)); const p = document.createElement("div"); p.className = "done"; p.setAttribute("role", "status"); p.innerHTML = `도착!<b>${secs(time)}</b><p>친구들이 다 올 때까지 응원해요</p>`; app.querySelector(".run")?.append(p); }
 /** 1초에 4번, 그리고 넘어지거나 별을 먹거나 도착하면 바로 */
 function report(force = false) {
   const p = race!.players[0], t = performance.now(); if (!force && t - sent < 250) return; const as = `${p.x.toFixed(2)}${p.row}${p.time}`; if (as === sentAs) return; sent = t; sentAs = as;
@@ -138,13 +147,14 @@ function report(force = false) {
 }
 function resize() {
   w = innerWidth; h = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2, 2400 / Math.max(w, h)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); bg = null;
-  const wide = w > h, W = wide ? w * 0.58 : w, H = wide ? h : h * 0.75, tw = Math.min(W - 40, 640); lane = { left: (w - W) / 2, width: W, H, tw, ch: Math.min(tw * 0.42, H * (wide ? 0.3 : 0.26), 260) };
+  const wide = w > h, W = wide ? w * 0.58 : w, H = (h - (app.querySelector<HTMLElement>(".edge")?.offsetHeight ?? 0)) * 0.75, tw = Math.min(W - 40, 640); lane = { left: (w - W) / 2, width: W, H, tw, ch: Math.min(tw * 0.42, H * (wide ? 0.3 : 0.26), 260) };
 }
 function frame() {
   if (!race) return; raf = requestAnimationFrame(frame); const d = race, el = (net.now() - state!.go!) / 1000; let hit = false;
   // 화면을 껐다 켜도 실제 시각까지 한꺼번에 계산
   while (!d.done && d.t + STEP <= el) d.step((_, what) => { hit = true; if (what === "trip") try { navigator.vibrate?.(60); } catch { /* 진동 없음 */ } });
   const p = d.players[0]; if (p.time && !time) { time = p.time; report(true); arrived(); } else if (!time && el > 0) report(hit);
+  const gauge = app.querySelector<HTMLElement>(".dash i"); if (gauge) gauge.style.transform = `scaleY(${Math.min(1, runSpeed(p.push) - 0.2).toFixed(3)})`;
   if (!bg) { bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height; const q = bg.getContext("2d")!; q.scale(dpr, dpr); q.fillStyle = "#86cc80"; q.fillRect(0, 0, w, h); paintLane(q, lane); }
   c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(bg, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const u = perUnit(lane), l = lane.left + (lane.width - lane.tw) / 2 - 4, r = l + lane.tw + 8;
@@ -156,7 +166,7 @@ function frame() {
 // ---------------------------------------------------------------- 시작
 addEventListener("resize", () => { if (race) resize(); });
 addEventListener("contextmenu", (e) => e.preventDefault());
-addEventListener("keydown", (e) => { if (race && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) steer(e.key === "ArrowLeft" ? 0 : 1); } });
+addEventListener("keydown", (e) => { if (!race) return; if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) steer(e.key === "ArrowLeft" ? 0 : 1); } else if (/^( |Enter|ArrowUp)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) sprint(); } });
 const hashCode = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
 const go = () => { const k = net.cleanCode(hashCode()); if (k.length === 6) void enter(k); else askCode(); };
 addEventListener("hashchange", go); void document.fonts?.load("40px Jua", "출발!번초등0123456789").catch(() => undefined); go();

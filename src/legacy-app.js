@@ -1741,7 +1741,8 @@ function checkAlarms(now) {
                     const o = endAlarmOffset, what = isC ? '하교' : isLunch ? '점심시간 종료' : `${slot.name} 종료`;
                     const isDefault = msg === (isC ? "오늘 하루도 수고하셨습니다. 하교 시간입니다." : "쉬는 시간입니다.");
                     endAlarm = o > 0
-                        ? { key: eK, lead: true, title: `${what} ${o}분 전`, msg: isC ? '곧 하교 시간입니다.' : isLunch ? `점심시간이 ${o}분 남았습니다.` : `수업이 ${o}분 남았습니다.`, tts: isDefault || (isLunch && !isC) ? `${isC ? '하교' : isLunch ? '점심시간이 끝나기' : '수업이 끝나기'} ${o}분 전입니다.` : msg, skip: skip, priority: 1 }
+                        // 3.19.0: 수업 끝나기 전의 '수업이 끝나기 1분 전입니다' 말은 뺌 (quiet). 안내 창과 음악은 그대로, 직접 적은 문구·점심·하교 안내도 그대로
+                        ? { key: eK, lead: true, quiet: isDefault && !isC && !isLunch, title: `${what} ${o}분 전`, msg: isC ? '곧 하교 시간입니다.' : isLunch ? `점심시간이 ${o}분 남았습니다.` : `수업이 ${o}분 남았습니다.`, tts: isDefault || (isLunch && !isC) ? `${isC ? '하교' : isLunch ? '점심시간이 끝나기' : '수업이 끝나기'} ${o}분 전입니다.` : msg, skip: skip, priority: 1 }
                         : (isLunch && !isC)
                         ? { key: eK, title: '점심시간 끝!', msg: '점심시간이 끝났습니다.', tts: '점심시간이 끝났습니다.', skip: skip, priority: 1 }
                         : { key: eK, title: title, msg: isC ? '하교 시간입니다.' : '쉬는 시간입니다.', tts: msg, skip: skip, priority: 1 };
@@ -1749,14 +1750,14 @@ function checkAlarms(now) {
             }
         }
         // 3.11.0: '시작 10분 전'이 앞 교시 끝과 같은 분이면 끝 종에 덧붙임 (예전엔 끝 종이 사라졌음). 바로 이어지는 교시는 시작 종만
-        if (pendingAlarm && pendingAlarm.lead && endAlarm) pendingAlarm = { key: pendingAlarm.key, lead: true, title: endAlarm.title, msg: `${endAlarm.msg}\n${pendingAlarm.title}이에요. ${pendingAlarm.msg}`, tts: `${endAlarm.tts || endAlarm.msg} ${pendingAlarm.tts}`, skip: endAlarm.skip && pendingAlarm.skip };
+        if (pendingAlarm && pendingAlarm.lead && endAlarm) pendingAlarm = { key: pendingAlarm.key, lead: true, title: endAlarm.title, msg: `${endAlarm.msg}\n${pendingAlarm.title}이에요. ${pendingAlarm.msg}`, tts: `${endAlarm.quiet ? '' : endAlarm.tts || endAlarm.msg} ${pendingAlarm.tts}`.trim(), skip: endAlarm.skip && pendingAlarm.skip };
         pendingAlarm = pendingAlarm || endAlarm;
     }
     const leaveManual = leaveWorkPopupEnabled && leaveWorkPopupDuration === 'manual';
     if (pendingAlarm) {
-        let msg = pendingAlarm.msg, tts = pendingAlarm.tts || pendingAlarm.msg;
-        if (leaveDue) { if (leaveWorkPopupEnabled) msg += '\n선생님, 오늘 하루도 수고 많으셨습니다!'; tts += ' 선생님, 퇴근 시간입니다. 수고하셨습니다.'; }
-        if (customDue) { msg += '\n⏰ ' + customAlarmMessage; tts += ' ' + customAlarmMessage; customDone(); }
+        let msg = pendingAlarm.msg, tts = pendingAlarm.quiet ? '' : pendingAlarm.tts || pendingAlarm.msg;
+        if (leaveDue) { if (leaveWorkPopupEnabled) msg += '\n선생님, 오늘 하루도 수고 많으셨습니다!'; tts = `${tts} 선생님, 퇴근 시간입니다. 수고하셨습니다.`.trim(); }
+        if (customDue) { msg += '\n⏰ ' + customAlarmMessage; tts = `${tts} ${customAlarmMessage}`.trim(); customDone(); }
         // 3.3.0: 함께 나와도 각자의 설정은 지킴 — 지정 알람은 음악을 내고, '직접 닫기' 퇴근 안내는 저절로 닫히지 않음
         showAlarm(pendingAlarm.title, msg, false, tts, pendingAlarm.skip && !customDue, leaveDue && leaveManual, !!pendingAlarm.lead); lastAlarmKey = pendingAlarm.key;
     } else if (leaveDue) {
@@ -1790,7 +1791,7 @@ function showAlarm(t, m, isLeave=false, tts=null, skipMelody=false, keepOpen=fal
     if (isLeave || skipMelody) stopAudio();
     if(isLeave) { playTTS(tts || "선생님, 퇴근 시간입니다. 수고하셨습니다."); } 
     else if(skipMelody) { playTTS(tts || m); musicDuration = 8; } 
-    else { musicDuration = voiceFirst ? voiceThenMelody(tts || m) : playAlarmMelody(alarmMelody, tts || m); }
+    else { musicDuration = tts === '' ? playAlarmMelody(alarmMelody, null) : voiceFirst ? voiceThenMelody(tts || m) : playAlarmMelody(alarmMelody, tts || m); }
     const cel = document.getElementById('alarm-countdown'); if(alarmCountdownIntervalId) clearInterval(alarmCountdownIntervalId);
     if (keepOpen || (isLeave && leaveWorkPopupDuration === 'manual')) { if(cel) cel.innerText = `직접 창을 닫아주세요.`; } 
     else {

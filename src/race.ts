@@ -12,7 +12,7 @@ import { everyone as kids, GameRoom, type Kid, plain, quitButton } from "./game-
 import { esc, icons } from "./groups";
 import { BANDS, bigText, CHARS, charURL, checker, CLAY, drawGourd, drawSky, garland, label, limeLine, putChar, putItem, star, tallLabel } from "./race-art";
 import { netReady } from "./race-config";
-import { AutoRace, boosts, COURSE, DashRace, type Item, HURDLES, makeCourse, STEP } from "./race-sim";
+import { AutoRace, boosts, boostText, COURSE, DashRace, type Item, HURDLES, makeCourse, STEP } from "./race-sim";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "./race-track";
 import { storage } from "./storage";
 
@@ -52,13 +52,13 @@ function setup() {
     <div class="rc-modes${netReady() ? " is-3" : ""}" role="group" aria-label="달리는 방법">
       <button type="button" data-mode="auto" aria-pressed="${st.mode === "auto"}"><b>모두 함께</b><span>저절로 위로 달려요. 다 같이 응원해요</span></button>
       <button type="button" data-mode="dash" aria-pressed="${isD}"><b>칠판 앞에서</b><span>1~4명씩 나와서 좌우 버튼을 눌러요</span></button>${netReady() ? `
-      <button type="button" data-mode="phone" aria-pressed="${isP}"><b>학생 기기로</b><span>QR로 들어와 자기 화면에서 조종해요</span></button>` : ""}
+      <button type="button" data-mode="phone" aria-pressed="${isP}"><b>학생 기기로</b><span>QR로 들어와 가운데 버튼을 빠르게 눌러 달려요</span></button>` : ""}
       <div class="rc-opts">
         <div class="rc-opt${isD ? "" : " is-off"}"><span>한 번에</span><span class="rc-step"><button type="button" data-per="-1" aria-label="한 번에 달리는 사람 줄이기"${st.per <= 1 ? " disabled" : ""}><i data-lucide="minus"></i></button><b>${st.per}명</b><button type="button" data-per="1" aria-label="한 번에 달리는 사람 늘리기"${st.per >= 4 ? " disabled" : ""}><i data-lucide="plus"></i></button></span></div>
         <button type="button" class="rc-opt rc-power" data-do="power" role="switch" aria-checked="${st.power}"><span>점수만큼 조금 빠르게</span><i class="rc-sw" aria-hidden="true"></i></button>
       </div>
     </div>
-    <div class="rc-kids" role="group" aria-label="달릴 학생">${all.map((r, i) => { const on = run.get(r.n); return `<button type="button" class="rc-kid${on ? "" : " is-rest"}" data-kid="${i}" aria-pressed="${i === sel}"><img src="${charURL(r.char, r.band)}" alt="" draggable="false"><span><b>${esc(r.name)}</b><small>${on ? `${r.score}점${on.boost > 1 ? ` <em>+${((on.boost - 1) * 100).toFixed(1)}%</em>` : ""}` : "쉬어요"}</small></span></button>`; }).join("")}</div>
+    <div class="rc-kids" role="group" aria-label="달릴 학생">${all.map((r, i) => { const on = run.get(r.n); return `<button type="button" class="rc-kid${on ? "" : " is-rest"}" data-kid="${i}" aria-pressed="${i === sel}"><img src="${charURL(r.char, r.band)}" alt="" draggable="false"><span><b>${esc(r.name)}</b><small>${on ? `${r.score}점${boostText(on.boost)}` : "쉬어요"}</small></span></button>`; }).join("")}</div>
     <div class="rc-foot">
       ${isP ? `<div class="rc-pick rc-tell"><p>학생이 QR로 들어와 번호와 캐릭터를 직접 골라요.</p><p>이름과 점수는 이 칠판에만 보이고, 인터넷으로 보내지 않아요.</p></div>` : `<div class="rc-pick"><p>${me ? `<b>${esc(me.name)}</b>의 캐릭터를 골라요` : "도구 설정의 학생 명렬표를 먼저 채워요"}</p><div class="rc-chars" role="group" aria-label="캐릭터">${CHARS.map((x) => `<button type="button" data-char="${x.id}" title="${x.name}" aria-label="${x.name}" aria-pressed="${me?.char === x.id}"><img src="${charURL(x.id, me?.band)}" alt="" draggable="false"></button>`).join("")}</div></div>`}
       <div class="rc-side"><button type="button" class="rc-btn" data-do="rest">${me && st.off.includes(me.n) ? "다시 달리기" : "이번엔 쉬기"}</button>${isP ? "" : `<button type="button" class="rc-btn" data-do="mix">캐릭터 섞기</button>`}</div>
@@ -116,18 +116,22 @@ function toBoard() {
 
 // ---------------------------------------------------------------- 학생 기기로 (3.6.0)
 let room: GameRoom, goAt = 0, course: Item[] = [];
-let doneCount = 0, seen: Seen[] = [], got: Array<{ x: number; k: number; w: number; at: number; lost: number }> = [];
+let doneCount = 0, seen: Seen[] = [], got: Array<{ x: number; k: number; w: number; at: number; lost: number; v: number }> = [];
+/** 보통 · 넘어짐 · 별을 먹음 */
+const PACE = [1, 0.3, 1.3];
 const joined = () => boosted(room.joined());
 async function startNet() {
   const a = boosted(room.joined().filter((r) => room.isOn(r))); if (!a.length || !room.data) return;
   const seed = Math.floor(Math.random() * 2 ** 31), at = room.net!.now() + 4000, go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]'), mine = room.ticket, r = room.next(); if (go) go.disabled = true;
   try { await room.send({ r, p: "go", seed, go: at, b: Object.fromEntries(a.map((r) => [r.n, Math.round(r.boost * 1e4) / 1e4])) }); } catch { if (mine === room.ticket) room.cancel(r); if (mine === room.ticket) plain(ui, "출발 신호를 보내지 못했어요", "인터넷이 끊겼는지 확인해요.", `<button type="button" class="rc-btn is-main" data-do="lobby">대기실로</button>`); return; }
-  if (mine !== room.ticket) return; runners = a; doneCount = 0; goAt = at; course = makeCourse(seed); seen = a.map(() => ({ x: 0, stun: 0, hop: 0, time: 0, side: 1 })); got = a.map(() => ({ x: 0, k: 0, w: 1, at: 0, lost: 0 }));
+  if (mine !== room.ticket) return; runners = a; doneCount = 0; goAt = at; course = makeCourse(seed); seen = a.map(() => ({ x: 0, stun: 0, hop: 0, time: 0, side: 1 })); got = a.map(() => ({ x: 0, k: 0, w: 1, at: 0, lost: 0, v: 0 }));
   begin("net"); ui.innerHTML = quitButton("lobby") + `<button type="button" class="rc-quit rc-end" data-do="netend" hidden><i data-lucide="flag"></i>여기까지 순위 보기</button>`; icons(); absorb();
 }
 /** 학생들이 보낸 위치를 받아 둠. 그 사이는 drawNet 이 빠르기로 이어 그림 */
 function absorb() {
-  runners.forEach((r, i) => { const m = room.data?.run?.[r.uid!], g = got[i], s = seen[i]; if (!m || m.r !== room.data!.s.r) return; if (m.x !== g.x || m.k !== g.k) g.at = performance.now(); g.x = m.x; g.k = m.k; g.w = m.w; if (m.t && !s.time && (room.net!.now() - goAt) / 1000 > Math.max(FASTEST, m.t) - 3) { s.time = Math.max(FASTEST, m.t); s.x = 1; } });
+  runners.forEach((r, i) => { const m = room.data?.run?.[r.uid!], g = got[i], s = seen[i]; if (!m || m.r !== room.data!.s.r) return; 
+    // 누르는 만큼 빠르기가 달라지므로, 온 위치 두 개로 지금 빠르기를 어림해 그 사이를 이어 그림
+    if (m.x !== g.x || m.k !== g.k) { const now = performance.now(), sec = (now - g.at) / 1000; if (g.at && sec > 0.12) g.v += (Math.min(1.3, Math.max(0, m.x - g.x) / sec / PACE[g.k]) - g.v) * (g.v ? 0.5 : 1); g.at = now; } g.x = m.x; g.k = m.k; g.w = m.w; if (m.t && !s.time && (room.net!.now() - goAt) / 1000 > Math.max(FASTEST, m.t) - 3) { s.time = Math.max(FASTEST, m.t); s.x = 1; } });
   const end = ui.querySelector<HTMLElement>(".rc-end"); if (end && seen.some((s) => s.time)) end.hidden = false;
 }
 /** 다 피하고 별을 모두 먹어도 이보다 빠를 수 없음 (손본 기록 막기). 실제로 흐른 시간보다 빠른 기록도 받지 않음 (3.16.0) */
@@ -138,7 +142,7 @@ function drawNet(dt: number) {
   if (!counting(Math.max(0, count - (0.2 - t)))) {
     seen.forEach((s, i) => {
       const g = got[i], on = room.isOn(runners[i]); g.lost = on || s.time ? 0 : g.lost + dt; s.gone = !on && !s.time; s.stun = g.k === 1 ? 1 : 0; s.dash = g.k === 2; s.side = s.side! + (g.w - s.side!) * Math.min(1, dt * 12); if (s.time) return;
-      const guess = g.at && on ? g.x + runners[i].boost * [1, 0.3, 1.3][g.k] * Math.min(0.8, (performance.now() - g.at) / 1000) : g.x; s.x += Math.max(0, Math.min(COURSE - 0.1, guess) / COURSE - s.x) * Math.min(1, dt * 7);
+      const guess = g.at && on ? g.x + g.v * PACE[g.k] * Math.min(0.8, (performance.now() - g.at) / 1000) : g.x; s.x += Math.max(0, Math.min(COURSE - 0.1, guess) / COURSE - s.x) * Math.min(1, dt * 7);
     });
     if (before && before > doneCount) for (let p = doneCount; p < Math.min(3, before); p++) play([[784 - p * 98, 0, 0.12], [1047 - p * 131, 0.1, 0.25]]); doneCount = before;
     if (t > LIMIT || seen.every((s, i) => s.time || got[i].lost > 6)) { doneAt += dt; if (doneAt > 1.6) { endNet(); return; } }
@@ -200,7 +204,7 @@ function drawAuto(dt: number) {
 }
 /** 세로 레인을 아래에서 위로. 화면은 맨 앞사람을 따라 올라감. items 가 있으면(학생 기기로) 레인마다 좌우 두 줄, 없으면 모두 같은 자리의 허들 */
 function drawLanes(rs: Seen[], order: number[], t: number, items?: Item[]) {
-  const n = runners.length, lane = Math.min(items ? 270 : 150, (w - 28) / n), left = (w - lane * n) / 2, ch = Math.min(items ? 170 : 128, Math.max(46, lane * (items && lane > 76 ? 0.8 : 1.42))), tall = lane < 92, fs = tall ? Math.min(28, lane * 0.47) : Math.min(28, lane * 0.23), L = h * 2.5, two = items && lane > 76;
+  const n = runners.length, lane = Math.min(items ? 270 : 150, (w - 28) / n), left = (w - lane * n) / 2, ch = Math.min(items ? 170 : 128, Math.max(46, lane * (items && lane > 76 ? 0.8 : 1.42))), tall = lane < 92, fs = tall ? Math.min(28, lane * 0.47) : Math.min(28, lane * 0.23), two = items && lane > 76, L = h * (two ? 3.2 : 2.5);
   backdrop((q) => {
     q.fillStyle = GRASS[0]; q.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { q.fillStyle = CLAY[i % 2]; q.fillRect(left + i * lane, 0, lane, h); } for (let i = 0; i <= n; i++) limeLine(q, left + i * lane, 0, left + i * lane, h, i % n ? 2 : 5);
   });
@@ -212,7 +216,8 @@ function drawLanes(rs: Seen[], order: number[], t: number, items?: Item[]) {
   const goal = Y(1); if (goal > -40) { checker(c, left, goal - 12, lane * n, 24, Math.max(8, Math.round((lane * n) / 12))); }
   if (two) items!.forEach((it) => { const y = Y(it.x / COURSE); if (y > -10 && y < h + 70) runners.forEach((_, i) => { const x = mid(i) + (it.row - 0.5) * lane * 0.42; if (it.star) { if (rs[i].x < it.x / COURSE) star(c, x, y - 8, lane * 0.1, "#ffd43b"); } else putItem(c, it.art, x, y, lane * 0.36, dpr); }); });
   else if (!items) HURDLES.forEach((f, k) => { const y = Y(f); if (y > -10 && y < h + 70) runners.forEach((_, i) => putItem(c, (i * 2 + k * 3) % 5, X(i), y, Math.min(74, lane * 0.92), dpr)); });
-  const foot = (i: number) => { const r = rs[i]; return Y(Math.min(1, r.x)) - (r.time ? Math.min(1, Math.max(0, t - r.time) / 0.4) * 16 : 0); };
+  // 학생 기기로 할 때는 빠르기 차이가 커서, 많이 뒤처진 학생은 화면 아래 끝에 붙여 이름이 늘 보이게 (3.19.0)
+  const low = items ? h - fs * (tall ? 3.6 : 1.7) : Infinity, foot = (i: number) => { const r = rs[i]; return Math.min(low, Y(Math.min(1, r.x))) - (r.time ? Math.min(1, Math.max(0, t - r.time) / 0.4) * 16 : 0); };
   rs.forEach((r, i) => {
     const me = runners[i], y = foot(i), hop = r.hop > 0 ? Math.sin(((0.5 - r.hop) / 0.5) * Math.PI) * ch * 0.5 : 0;
     if (r.dash && !r.time) for (let k = -1; k < 2; k++) limeLine(c, X(i) + k * ch * 0.18, y + 3, X(i) + k * ch * 0.18, y + ch * 0.26, 4);
@@ -310,7 +315,7 @@ export function initRace() {
   cv = el.querySelector("canvas")!; c = cv.getContext("2d")!; ui = el.querySelector(".rc-ui")!; st = load();
   room = new GameRoom(ui, {
     kids: () => everyone().filter((r) => !st.off.includes(r.n)), phase: () => (phase === "lobby" ? "lobby" : phase === "net" ? "play" : ""), changed: absorb, lobby: () => { phase = "lobby"; el.dataset.phase = phase; bg = null; resize(); },
-    small: (k) => { const b = joined().find((r) => r.n === k.n)?.boost ?? 1; return `${k.score}점${b > 1 ? ` <em>+${((b - 1) * 100).toFixed(1)}%</em>` : ""}`; },
+    small: (k) => { const b = joined().find((r) => r.n === k.n)?.boost ?? 1; return `${k.score}점${boostText(b)}`; },
   });
   // 여러 명이 한꺼번에 누르므로 click 이 아니라 pointerdown (손가락마다 따로 옴)
   ui.addEventListener("pointerdown", (e) => { const p = (e.target as HTMLElement).closest<HTMLElement>(".rc-dir"); if (p) { e.preventDefault(); tapDir(p); } });

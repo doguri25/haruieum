@@ -1,4 +1,4 @@
-// 학생 기기로 달리기 검사 (3.6.0). 개발 서버와 Firebase 에뮬레이터를 켠 뒤:  node tests/phone.cjs   (40초쯤, 진짜 시간으로 한 판을 달림)
+// 학생 기기로 달리기 검사 (3.6.0). 개발 서버와 Firebase 에뮬레이터를 켠 뒤:  node tests/phone.cjs   (1분쯤, 진짜 시간으로 한 판을 달림)
 // 진짜 Firebase 로 해 보려면 에뮬레이터 없이:  node tests/phone.cjs live
 const LIVE = process.argv[2] === 'live', EMU = LIVE ? '0' : '1';
 const { chromium, devices } = require('playwright'); const U = process.env.SB_URL || 'http://localhost:1420/';
@@ -19,15 +19,18 @@ let board = null, fails = 0; const ok = (n, c, x) => { if (!c) fails++; console.
   await lose.click('[data-n="2"]'); await R.click('[data-n="4"]'); await Promise.all([lose, R].map((p) => p.waitForSelector('.chars'))); await won.click('[data-c="dino"]'); await R.click('.sub'); await R.click('[data-n="3"]'); await R.waitForSelector('.chars');
   ok('칠판에 번호·캐릭터가 바로 보이고, 번호를 바꾸면 따라옴', await until(async () => { const j = (await peek()).joined; return j.map((x) => x[0]).join() === '1,2,3' && j[0][1] === 'dino' && j.every((x) => x[2]); }), (await peek()).joined);
   ok('칠판에는 이름, 학생 화면에는 이름 없음', (await B.locator('.rc-in .rc-kid b').allInnerTexts()).join() === '가학생,나학생,다학생' && !/학생/.test(await won.innerText('#app')));
-  // 앞 번호 학생이 번호를 바꾸거나 나갔다 와도 뒤 학생의 카드가 겹치지 않음 (3.18.1)
+  // 앞 번호 학생이 번호를 바꾸거나 나갔다 와도 뒤 학생의 카드가 겹치지 않음 (3.19.0)
   const names = () => B.locator('.rc-in .rc-kid b').allInnerTexts(); await won.click('.sub'); await until(async () => (await peek()).joined.length === 2); await B.waitForTimeout(300); const n1 = await names(), h1 = await B.innerText('.rc-inhead'); await won.click('[data-n="4"]'); await won.waitForSelector('.chars'); await until(async () => (await peek()).joined.length === 3); await B.waitForTimeout(300); const n2 = await names(); await won.click('.sub'); await won.click('[data-n="1"]'); await won.waitForSelector('.chars'); await until(async () => (await peek()).joined[0]?.[0] === 1); await B.waitForTimeout(300); const n3 = await names();
   ok('번호를 바꿔도 칠판의 목록은 한 사람에 한 장', n1.join() === '나학생,다학생' && /2명/.test(h1) && n2.join() === '나학생,다학생,라학생' && n3.join() === '가학생,나학생,다학생', [n1, h1, n2, n3]); await won.click('[data-c="dino"]');
   await B.click('[data-do="netgo"]'); await won.waitForSelector('.run'); const e0 = await peek(); ok('점수만큼: 10점 +6%, 5점 +3%, 0점 +0%', e0.boost.map((x) => x[1].toFixed(2)).join() === '1.06,1.03,1.00', e0.boost);
+  // 가운데를 잇달아 누를수록 빨라짐 (3.19.0): 한 사람만 두드리면 앞서고, 가만히 있으면 걷기만 함
+  const drum = (p, ms) => p.evaluate((ms) => { clearInterval(window.__d); if (ms) window.__d = setInterval(() => { const b = document.querySelector('.dash'), r = b?.getBoundingClientRect(); if (r?.width) b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); }, ms); }, ms), xs = async () => (await peek()).seen.map((s) => s.x * 30);
+  const early = await won.evaluate(() => { document.querySelector('.dash').click(); return document.querySelector('.dash i').style.transform; }); await drum(won, 90); await until(async () => (await xs())[0] > 1.6, 12000); const s0 = await xs(); await B.waitForTimeout(900); const s1 = await xs(), fast = s1[0] - s0[0], slow = s1[2] - s0[2]; ok('가운데를 빠르게 누르면 달리고, 안 누르면 천천히 걷기만', fast > 0.55 && slow > 0.05 && slow < 0.4 && fast > slow * 2 && /scaleY\(0\)|^$/.test(early), [s0, s1, early]); await drum(R, 90);
   // 한 사람은 길을 보고 피함
   const course = e0.course ?? null; await until(async () => (await peek()).seen.some((s) => s.x > 0.05), 9000); let row = 0; const steer = setInterval(() => { row ^= 1; void won.keyboard.press(row ? 'ArrowLeft' : 'ArrowRight').catch(() => 0); }, 700);
-  const x1 = (await peek()).seen[2].x; await R.reload(); await R.waitForSelector('.run'); await B.waitForTimeout(1500); const x2 = (await peek()).seen[2].x; ok('달리다 새로 고쳐도 이어서 달림', x2 > x1 && x2 - x1 < 0.25, [x1, x2]);
+  const x1 = (await peek()).seen[2].x; await R.reload(); await R.waitForSelector('.run'); await drum(R, 90); await B.waitForTimeout(1500); const x2 = (await peek()).seen[2].x; ok('달리다 새로 고쳐도 이어서 달림', x2 > x1 && x2 - x1 < 0.25, [x1, x2]);
   await lose.context().close(); await B.waitForTimeout(800); const g1 = (await peek()).seen[1].x; await B.waitForTimeout(1200); ok('나간 학생은 그 자리에 멈춤', Math.abs((await peek()).seen[1].x - g1) < 0.02);
-  ok('모두 도착하면 순위 발표 (나간 학생은 맨 끝)', await until(async () => (await peek()).phase === 'result', 45000)); clearInterval(steer); const z = (await peek()).ranks; ok('기록 차례', z.length === 3 && z[2][0] === 2 && z[2][1] === 0 && z[0][1] <= z[1][1] && z[0][1] > 25, z);
+  ok('모두 도착하면 순위 발표 (나간 학생은 맨 끝)', await until(async () => (await peek()).phase === 'result', 70000)); clearInterval(steer); const z = (await peek()).ranks; ok('기록 차례', z.length === 3 && z[2][0] === 2 && z[2][1] === 0 && z[0][1] <= z[1][1] && z[0][1] > 25, z);
   const mineR = z.findIndex((x) => x[0] === 3) + 1; ok('학생 화면에 자기 등수', await until(async () => (await R.innerText('#app')).startsWith(`${mineR}등`)), await R.innerText('#app'));
   await B.click('[data-do="retry"]'); await R.waitForSelector('.chars'); ok('다시 달리기: 학생은 그대로 대기실에', (await peek()).phase === 'lobby' && (await peek()).joined.length === 3); await B.click('[data-kick="3"]'); await B.waitForTimeout(500); await B.click('[data-kick="3"]'); await R.waitForSelector('.nums'); ok('내보내기', /자리를 비웠어요/.test(await R.innerText('#app')));
   await B.keyboard.press('Escape'); ok('칠판이 닫으면 학생 화면도 끝', await until(async () => /다 끝났어요/.test(await R.innerText('#app'))) && (await peek()).phase === 'setup');

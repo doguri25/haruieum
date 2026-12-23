@@ -4,7 +4,8 @@
 //  - 칠판만으로(wall): 인터넷 없이 문제와 답만. 학생은 교실에서 몸으로 O·X 쪽에 섬
 //  - 틀리면 탈락(out): 응원석에서도 계속 풀고, 패자부활전에서 맞히면 돌아옴. 남은 학생이 모두 틀리면 아무도 떨어지지 않음
 //  - 문제와 답은 인터넷으로 보내지 않음 (답은 공개할 때 O 인지 X 인지만). 붙여넣기는 ox-bank.ts, 신호는 game-proto.ts
-//  - 저장: "sb.ox" { mode, out, mix, sec, cur, sets:[{ id, name, q:[{ t 문제, a 0=O 1=X null=안 고름, w 풀이 }] }] }. 결과는 저장하지 않음
+//  - 골고루 섞어 내기(3.19.0): cur 가 "bank". 문제 은행(ox-questions.ts)의 분야와 고른 내 묶음에서 할 때마다 새로 뽑음
+//  - 저장: "sb.ox" { mode, out, mix, sec, cur, bank:{ off 뺀 분야, own 함께 섞을 내 묶음, n 문제 수, seen 나온 문제 }, sets:[{ id, name, q:[{ t 문제, a 0=O 1=X null=안 고름, w 풀이 }] }] }. 결과는 저장하지 않음
 // ============================================================
 import { copyText } from "./copy";
 import { OX, packCount, packSide } from "./game-proto";
@@ -12,13 +13,14 @@ import { everyone, GameRoom, type Kid, quitButton } from "./game-room";
 import { calm, held, play, Stage } from "./game-stage";
 import { esc, icons } from "./groups";
 import { ASK_AI, newId, parse, practice, type Q, type QSet, ready } from "./ox-bank";
+import { bank, draw as pick, note, type Pile, shuffle, total } from "./ox-questions";
 import { BANDS, bigText, CHARS, charURL, CLAY, garland, label, putChar, star } from "./race-art";
 import { netReady } from "./race-config";
 import { addPerson, giftBar, giftPoint } from "./score";
 import { storage } from "./storage";
 
-const W = window as any, KEY = "sb.ox", SECS = [10, 15, 20, 30, 0];
-interface Save { mode: "phone" | "wall"; out: boolean; mix: boolean; sec: number; cur: string; sets: QSet[] }
+const W = window as any, KEY = "sb.ox", SECS = [10, 15, 20, 30, 0], COUNTS = [5, 10, 15, 20, 30], BANK = "bank";
+interface Save { mode: "phone" | "wall"; out: boolean; mix: boolean; sec: number; cur: string; bank: { off: string[]; own: string[]; n: number; seen: string[] }; sets: QSet[] }
 interface Man extends Kid { right: number; out: boolean; fell: number; pick: 0 | 1 | null; side: 0 | 1 | null; slot: number; of: number; trip: number; x: number; y: number; s: number }
 type Phase = "setup" | "lobby" | "ask" | "shut" | "show" | "result";
 interface Place { m: Man; rank: number }
@@ -30,10 +32,17 @@ function load(): Save {
   let s: Partial<Save> = {}; try { s = JSON.parse(storage.getItem(KEY) || "{}") || {}; } catch { /* 처음부터 */ }
   const sets = (Array.isArray(s.sets) ? s.sets : []).filter((x) => x && Array.isArray(x.q)).map((x) => ({ id: String(x.id || newId()), name: String(x.name ?? ""), q: x.q.map((q) => ({ t: String(q?.t ?? ""), a: q?.a === 0 || q?.a === 1 ? q.a : null, w: String(q?.w ?? "") })) as Q[] }));
   if (!sets.length) sets.push(practice());
-  return { mode: s.mode === "wall" || !netReady() ? "wall" : "phone", out: s.out !== false, mix: s.mix === true, sec: SECS.includes(s.sec!) ? s.sec! : 20, cur: sets.some((x) => x.id === s.cur) ? s.cur! : sets[0].id, sets };
+  // 3.19.0 을 처음 켤 때 한 번은 '골고루 섞어 내기'와 순서 섞기로 시작 (만들어 둔 묶음은 바로 아래에 그대로 있음)
+  const k = s.bank, texts = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []), own = { off: texts(k?.off), own: texts(k?.own), n: COUNTS.includes(k?.n as number) ? k!.n : 10, seen: texts(k?.seen) };
+  return { mode: s.mode === "wall" || !netReady() ? "wall" : "phone", out: s.out !== false, mix: k ? s.mix === true : true, bank: own, sec: SECS.includes(s.sec!) ? s.sec! : 20, cur: k && sets.some((x) => x.id === s.cur) ? s.cur! : BANK, sets };
 }
 const save = () => storage.setItem(KEY, JSON.stringify(st));
+/** 지금 고른 내 묶음. '골고루 섞어 내기'(isBank)일 때는 없음 */
 const set = () => st.sets.find((x) => x.id === st.cur)!;
+const isBank = () => st.cur === BANK;
+/** 섞을 수 있는 내 묶음 (연습 문제는 뺌) 과 지금 섞기로 한 것 모두 */
+const mine = (): Pile[] => st.sets.filter((x) => x.id !== "practice" && ready(x).length).map((x) => ({ id: x.id, name: x.name || "이름 없는 묶음", q: ready(x) }));
+const piles = () => [...bank().filter((p) => !st.bank.off.includes(p.id)), ...mine().filter((p) => st.bank.own.includes(p.id))];
 const wall = () => st.mode === "wall";
 /** 밀리초. 칠판만으로 할 때는 알람이 떠 있는 동안 멈추는 시계 */
 const now = () => (wall() ? g.clock * 1000 : room.net!.now());
@@ -42,12 +51,23 @@ const MARK = ["O", "X"], BLUE = "#2560c9", RED = "#d6343f";
 const mark = (a: 0 | 1) => `<i class="ox-mark is-${a ? "x" : "o"}" aria-label="${MARK[a]}">${a ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>`}</i>`;
 
 // ---------------------------------------------------------------- 준비 화면 · 문제 적기
-function tally() { const s = set(), n = ready(s).length, no = s.q.filter((q) => q.t.trim() && q.a === null).length; return { n, note: !n ? "문제를 적고 O·X를 골라요" : no ? `답을 고르지 않은 ${no}문제는 빼고 내요` : "" }; }
+function tally() {
+  if (isBank()) { const p = piles(), n = Math.min(st.bank.n, total(p)); return { n, note: !n ? "섞을 분야를 하나 이상 골라요" : n < st.bank.n ? `고른 분야에는 ${n}문제가 있어요` : "" }; }
+  const s = set(), n = ready(s).length, no = s.q.filter((q) => q.t.trim() && q.a === null).length; return { n, note: !n ? "문제를 적고 O·X를 골라요" : no ? `답을 고르지 않은 ${no}문제는 빼고 내요` : "" };
+}
 const row = (q: Q, i: number) => `<li class="ox-item${q.t.trim() && q.a === null ? " is-open" : ""}" data-i="${i}"><b class="ox-n">${i + 1}</b><div><textarea class="ox-qt" rows="1" maxlength="200" data-q="${i}" placeholder="문제를 적어요" aria-label="${i + 1}번 문제">${esc(q.t)}</textarea><input class="ox-qw" maxlength="120" data-w="${i}" value="${esc(q.w)}" placeholder="풀이 (없어도 돼요)" aria-label="${i + 1}번 풀이"></div>
   ${[0, 1].map((a) => `<button type="button" class="ox-pick is-${a ? "x" : "o"}" data-ans="${i}-${a}" aria-pressed="${q.a === a}" aria-label="${i + 1}번 답 ${MARK[a]}">${mark(a as 0 | 1)}</button>`).join("")}<button type="button" class="ox-del${sure === `q${i}` ? " is-sure" : ""}" data-delq="${i}" aria-label="${i + 1}번 문제 지우기">${sure === `q${i}` ? "지우기" : `<i data-lucide="trash-2"></i>`}</button></li>`;
 
+/** '골고루 섞어 내기' 화면: 분야와 내 묶음 고르기, 문제 수 */
+function mixer() {
+  const b = st.bank, k = COUNTS.indexOf(b.n), own = mine(), every = !b.off.length, chip = (p: Pile, on: boolean) => `<button type="button" data-pile="${esc(p.id)}" aria-pressed="${on}"><i data-lucide="${on ? "check" : "plus"}"></i>${esc(p.name)}</button>`;
+  return `<section class="ox-edit ox-mixer"><div class="ox-mix-in"><div class="ox-mix-top"><h3>어떤 문제를 섞을까요?</h3><button type="button" class="rc-btn" data-do="every">${every ? "모두 빼기" : "모두 고르기"}</button></div><div class="ox-chips" role="group" aria-label="분야">${bank().map((p) => chip(p, !b.off.includes(p.id))).join("")}</div>
+    ${own.length ? `<h3>내가 만든 묶음도 섞기</h3><div class="ox-chips" role="group" aria-label="내 묶음">${own.map((p) => chip(p, b.own.includes(p.id))).join("")}</div>` : ""}</div>
+    <div class="ox-mix-foot"><div class="rc-opt"><span>낼 문제</span><span class="rc-step"><button type="button" data-count="-1" aria-label="문제 줄이기"${k <= 0 ? " disabled" : ""}><i data-lucide="minus"></i></button><b>${b.n}문제</b><button type="button" data-count="1" aria-label="문제 늘리기"${k >= COUNTS.length - 1 ? " disabled" : ""}><i data-lucide="plus"></i></button></span></div>
+    <p>할 때마다 새로 뽑아요. 한 번 나온 문제는 그 분야의 다른 문제가 다 나온 뒤에 다시 나와요.</p><button type="button" class="rc-btn" data-do="take"${piles().length ? "" : " disabled"}><i data-lucide="list-plus"></i>뽑아서 내 묶음으로</button></div></section>`;
+}
 function setup() {
-  phase = "setup"; g.phase = phase; const s = set(), t = tally(), keep = ui.querySelector(".ox-list")?.scrollTop ?? 0, k = SECS.indexOf(st.sec);
+  phase = "setup"; g.phase = phase; const s = set(), t = tally(), keep = ui.querySelector(".ox-list, .ox-mix-in")?.scrollTop ?? 0, k = SECS.indexOf(st.sec);
   ui.innerHTML = `<div class="rc-sheet">
     <div class="rc-head"><h2>OX 퀴즈</h2><button type="button" class="rc-x" data-do="close" title="닫기" aria-label="OX 퀴즈 닫기"><i data-lucide="x"></i></button></div>
     <div class="rc-modes" role="group" aria-label="하는 방법">${netReady() ? `
@@ -55,21 +75,21 @@ function setup() {
       <button type="button" data-mode="wall" aria-pressed="${wall()}"><b>칠판만으로</b><span>문제만 띄우고 몸으로 O·X 쪽에 서요</span></button>
       <div class="rc-opts ox-opts">
         <div class="rc-opt"><span>생각할 시간</span><span class="rc-step"><button type="button" data-sec="-1" aria-label="생각할 시간 줄이기"${k <= 0 ? " disabled" : ""}><i data-lucide="minus"></i></button><b>${st.sec ? `${st.sec}초` : "넉넉히"}</b><button type="button" data-sec="1" aria-label="생각할 시간 늘리기"${k >= SECS.length - 1 ? " disabled" : ""}><i data-lucide="plus"></i></button></span></div>
-        <button type="button" class="rc-opt" data-do="mix" role="switch" aria-checked="${st.mix}"><span>문제 순서 섞기</span><i class="rc-sw" aria-hidden="true"></i></button>
+        <button type="button" class="rc-opt" data-do="mix" role="switch" aria-checked="${isBank() || st.mix}"${isBank() ? " disabled" : ""}><span>문제 순서 섞기</span><i class="rc-sw" aria-hidden="true"></i></button>
         <button type="button" class="rc-opt${wall() ? " is-off" : ""}" data-do="out" role="switch" aria-checked="${st.out}"><span>틀리면 탈락</span><i class="rc-sw" aria-hidden="true"></i></button>
       </div>
     </div>
     <div class="ox-work">
-      <nav class="ox-sets" aria-label="문제 묶음">${st.sets.map((x) => `<button type="button" data-set="${x.id}" aria-pressed="${x.id === st.cur}"><b>${esc(x.name || "이름 없는 묶음")}</b><small>${ready(x).length}문제</small></button>`).join("")}<button type="button" class="ox-new" data-do="newset"><i data-lucide="plus"></i>새 묶음</button></nav>
-      <section class="ox-edit">
+      <nav class="ox-sets" aria-label="문제 묶음"><button type="button" data-set="${BANK}" aria-pressed="${isBank()}"><b>골고루 섞어 내기</b><small>${bank().length}가지 분야 ${total(bank())}문제</small></button>${st.sets.map((x) => `<button type="button" data-set="${x.id}" aria-pressed="${x.id === st.cur}"><b>${esc(x.name || "이름 없는 묶음")}</b><small>${ready(x).length}문제</small></button>`).join("")}<button type="button" class="ox-new" data-do="newset"><i data-lucide="plus"></i>새 묶음</button></nav>
+      ${isBank() ? mixer() : `<section class="ox-edit">
         <div class="ox-bar"><input class="ox-name" maxlength="30" value="${esc(s.name)}" placeholder="묶음 이름 (사회 3단원)" aria-label="묶음 이름"><button type="button" class="rc-btn" data-do="paste"><i data-lucide="clipboard-paste"></i>붙여넣기</button><button type="button" class="rc-btn${sure === "set" ? " is-main" : ""}" data-do="delset">${sure === "set" ? "정말 지우기" : "묶음 지우기"}</button></div>
         <ol class="ox-list">${s.q.map(row).join("")}</ol>
         <button type="button" class="rc-btn ox-add" data-do="addq"><i data-lucide="plus"></i>문제 추가</button>
-      </section>
+      </section>`}
     </div>
     <div class="rc-foot"><div class="rc-pick rc-tell"><p>${wall() ? "교실을 O 쪽과 X 쪽으로 나누고, 마감하면 정답을 보여 줘요." : st.out ? "틀린 학생은 응원석에서 계속 풀고, 패자부활전에서 돌아올 수 있어요." : "끝까지 모두 풀고, 맞힌 개수로 순위를 정해요."}</p><p class="ox-note" role="status">${t.note || (wall() ? "" : "문제와 이름은 이 칠판에만 보이고, 인터넷으로 보내지 않아요.")}</p></div><span></span>
       <button type="button" class="rc-go" data-do="go"${t.n ? "" : " disabled"}><b>${wall() ? "시작" : "QR 띄우기"}</b><small>${t.n}문제</small></button></div></div>`;
-  ui.querySelector(".ox-list")!.scrollTop = keep; icons(); ui.querySelector('.ox-sets [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+  ui.querySelector(".ox-list, .ox-mix-in")!.scrollTop = keep; icons(); ui.querySelector('.ox-sets [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
 }
 /** 글을 고칠 때는 다시 그리지 않고 숫자만 고침 (쓰던 자리를 잃지 않게) */
 function retally() { const t = tally(), b = ui.querySelector<HTMLButtonElement>(".rc-go"); if (!b) return; b.disabled = !t.n; b.querySelector("small")!.textContent = `${t.n}문제`; ui.querySelector(".ox-note")!.textContent = t.note; const c = ui.querySelector('.ox-sets [aria-pressed="true"]'); if (c) { c.querySelector("b")!.textContent = set().name || "이름 없는 묶음"; c.querySelector("small")!.textContent = `${t.n}문제`; } }
@@ -90,14 +110,15 @@ async function copyAsk() {
 }
 
 // ---------------------------------------------------------------- 문제 내기
-function begin() { list = ready(set()).map((q) => ({ ...q })); if (st.mix) for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } men = []; stats = []; places = []; scored = false; ask(0); }
+function begin() { if (isBank()) list = pick(piles(), st.bank.n, new Set(st.bank.seen)); else { list = ready(set()).map((q) => ({ ...q })); if (st.mix) shuffle(list); } men = []; stats = []; places = []; scored = false; ask(0); }
 const signal = (seed: number) => { if (!wall()) void room.send({ r: round, p: "go", seed, go: until ? Math.round(until) : 0, b: Object.fromEntries(men.map((m) => [m.n, packSide(m.out ? 1 : 0)])) }).catch(() => undefined); };
 function ask(k: number, again = false) {
   at = k; revive = again; saved = false; came = 0; all = 0; beeped = 0;
   if (!wall()) { for (const j of room.joined()) { const m = men.find((x) => x.n === j.n); if (m) { m.uid = j.uid; m.char = j.char; } else if (room.isOn(j)) men.push({ ...j, right: 0, out: false, fell: -1, pick: null, side: null, slot: 0, of: 1, trip: 0, x: NaN, y: 0, s: 0 }); } men.sort((a, b) => a.n - b.n); round = room.next(); }
   men.forEach((m) => { m.pick = m.side = null; m.trip = 0; }); until = st.sec ? now() + st.sec * 1000 + 600 : 0; go("ask"); signal(OX.ASK); play([[784, 0, 0.12], [1047, 0.12, 0.2]]);
-  const q = list[at], alive = men.filter((m) => !m.out).length;
-  ui.innerHTML = `<div class="ox-card"><div class="ox-top">${quitButton("quit")}<span class="ox-no">${at + 1} / ${list.length}</span>${revive ? `<span class="ox-tag">패자부활전</span>` : ""}<span class="ox-say" role="status">${revive ? "응원석에서 맞히면 돌아와요" : st.out && alive < men.length ? `${alive}명 남았어요` : ""}</span><span class="ox-count"></span></div><div class="ox-body"><p class="ox-text">${esc(q.t.trim())}</p><p class="ox-why" hidden></p></div></div>
+  const q = list[at]; if (isBank()) { const seen = new Set(st.bank.seen); note([...bank(), ...mine()], q, seen); st.bank.seen = [...seen]; save(); }
+  const alive = men.filter((m) => !m.out).length;
+  ui.innerHTML = `<div class="ox-card"><div class="ox-top">${quitButton("quit")}<span class="ox-no">${at + 1} / ${list.length}</span>${q.c ? `<span class="ox-tag is-field">${esc(q.c)}</span>` : ""}${revive ? `<span class="ox-tag">패자부활전</span>` : ""}<span class="ox-say" role="status">${revive ? "응원석에서 맞히면 돌아와요" : st.out && alive < men.length ? `${alive}명 남았어요` : ""}</span><span class="ox-count"></span></div><div class="ox-body"><p class="ox-text">${esc(q.t.trim())}</p><p class="ox-why" hidden></p></div></div>
     <div class="ox-mid"><b class="ox-sec" aria-hidden="true"></b><div class="ox-acts"></div></div>`;
   acts(`<button type="button" class="rc-btn is-main" data-do="shut">마감하기</button>`); fit(); counted();
 }
@@ -141,8 +162,8 @@ function gift(top: boolean) {
   ui.querySelector(".ox-gift")!.innerHTML = `<span role="status">${top ? `1등에게 ${v}점씩` : `맞힌 문제마다 ${v}점씩`} 더했어요. 점수판에서 되돌릴 수 있어요</span>`;
 }
 function toBoard() {
-  const p = (t: string) => `<p>${t}</p>`, rows = stats.flatMap((s, i) => (s ? [`<tr><td>${p(String(i + 1))}</td><td>${p(esc(list[i].t))}</td><td>${p(`<strong>${MARK[list[i].a!]}</strong>`)}</td><td>${p(esc(list[i].w))}</td></tr>`] : [])).join("");
-  const html = `<p><strong>OX 퀴즈${set().name ? ` (${esc(set().name)})` : ""}</strong></p><table><tbody><tr>${["번호", "문제", "답", "풀이"].map((x) => `<th>${p(x)}</th>`).join("")}</tr>${rows}</tbody></table>`; g.close(); W.boardEditor.appendHTML(html);
+  const name = isBank() ? "골고루 섞은 문제" : set().name, p = (t: string) => `<p>${t}</p>`, rows = stats.flatMap((s, i) => (s ? [`<tr><td>${p(String(i + 1))}</td><td>${p(esc(list[i].t))}</td><td>${p(`<strong>${MARK[list[i].a!]}</strong>`)}</td><td>${p(esc(list[i].w))}</td></tr>`] : [])).join("");
+  const html = `<p><strong>OX 퀴즈${name ? ` (${esc(name)})` : ""}</strong></p><table><tbody><tr>${["번호", "문제", "답", "풀이"].map((x) => `<th>${p(x)}</th>`).join("")}</tr>${rows}</tbody></table>`; g.close(); W.boardEditor.appendHTML(html);
 }
 
 // ---------------------------------------------------------------- 그리기: 위는 문제, 가운데는 O 와 X 마당, 아래는 출발선(탈락하면 응원석)
@@ -200,15 +221,19 @@ function act(b: HTMLElement) {
     case "netgo": begin(); return; case "lobby": room.back(); return; case "quit": quit(); return; case "shut": shut(); return; case "show": show(); return; case "next": ask(at + 1); return; case "revive": ask(at + 1, true); return; case "result": result(); return;
     case "gift-all": gift(false); return; case "gift-top": gift(true); return; case "board": toBoard(); return;
     case "paste": pasteBox(); return; case "unpaste": ui.querySelector(".ox-veil")?.remove(); return; case "putin": putIn(); return; case "askai": void copyAsk(); return; case "addq": addQ(); return;
+    case "every": st.bank.off = st.bank.off.length ? [] : bank().map((p) => p.id); break;
+    case "take": { const q = pick(piles(), st.bank.n, new Set(st.bank.seen)).map(({ t, a, w }) => ({ t, a, w })); if (!q.length) return; const x = { id: newId(), name: "골고루 뽑은 문제", q }; st.sets.push(x); st.cur = x.id; save(); setup(); ui.querySelector(".ox-list")!.scrollTop = 0; return; }
     case "mix": st.mix = !st.mix; break; case "out": st.out = !st.out; break;
     case "newset": { const x = { id: newId(), name: "", q: [{ t: "", a: null, w: "" }] as Q[] }; st.sets.push(x); st.cur = x.id; save(); setup(); ui.querySelector<HTMLElement>(".ox-name")?.focus(); return; }
     case "delset": if (was !== "set" && s.q.some((q) => q.t.trim())) { sure = "set"; setup(); return; } st.sets = st.sets.filter((x) => x !== s); if (!st.sets.length) st.sets.push(practice()); st.cur = st.sets[0].id; break;
     default:
       if (d.kick) { room.tapKid(d.kick); return; }
-      if (d.mode) st.mode = d.mode as Save["mode"]; else if (d.sec) st.sec = SECS[Math.min(SECS.length - 1, Math.max(0, SECS.indexOf(st.sec) + Number(d.sec)))]; else if (d.set) { st.cur = d.set; ui.querySelector(".ox-list")!.scrollTop = 0; }
+      if (d.mode) st.mode = d.mode as Save["mode"]; else if (d.sec) st.sec = SECS[Math.min(SECS.length - 1, Math.max(0, SECS.indexOf(st.sec) + Number(d.sec)))]; else if (d.set) { st.cur = d.set; ui.querySelector(".ox-list, .ox-mix-in")!.scrollTop = 0; }
+      else if (d.count) st.bank.n = COUNTS[Math.min(COUNTS.length - 1, Math.max(0, COUNTS.indexOf(st.bank.n) + Number(d.count)))];
+      else if (d.pile) { const v = bank().some((p) => p.id === d.pile) ? st.bank.off : st.bank.own, i = v.indexOf(d.pile); if (i < 0) v.push(d.pile); else v.splice(i, 1); }
       else if (d.ans) { const [i, a] = d.ans.split("-").map(Number); s.q[i].a = s.q[i].a === a ? null : (a as 0 | 1); } else if (d.delq) { const i = Number(d.delq); if (was !== `q${i}` && s.q[i].t.trim()) sure = `q${i}`; else s.q.splice(i, 1); } else return;
   }
-  const f = ["do", "mode", "sec", "set", "ans", "delq"].find((k) => d[k]), v = f && d[f]; save(); setup(); if (f) ui.querySelector<HTMLElement>(`[data-${f}="${v}"]`)?.focus({ preventScroll: true });
+  const f = ["do", "mode", "sec", "set", "ans", "delq", "count", "pile"].find((k) => d[k]), v = f && d[f]; save(); setup(); if (f) ui.querySelector<HTMLElement>(`[data-${f}="${v}"]`)?.focus({ preventScroll: true });
 }
 function key(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement; if (t.matches("input, textarea")) { if (e.key !== "Enter" || e.isComposing || t.classList.contains("ox-in")) return false; const i = Number(t.dataset.q ?? t.dataset.w ?? NaN), next = Number.isNaN(i) ? 0 : i + 1; if (next >= set().q.length) addQ(); else ui.querySelector<HTMLElement>(`[data-q="${next}"]`)?.focus(); return true; }
@@ -226,4 +251,4 @@ export function initOX() {
   new ResizeObserver(() => { if (g.isOpen) fit(); }).observe(g.el);
 }
 declare global { interface Window { ox: { open: typeof openOX; close: () => void; peek: () => unknown } } }
-window.ox = { open: openOX, close: () => g.close(), peek: () => ({ phase, at, total: list.length, truth: list[at]?.a, settled: settle <= 0, code: room.code, joined: room.joined().map((k) => [k.n, k.char, room.isOn(k)]), men: men.map((m) => ({ n: m.n, pick: m.pick, out: m.out, right: m.right })), stats, places: places.map((p) => [p.m.n, p.rank]), saved, came, held: held(), fine: g.fine }) };
+window.ox = { open: openOX, close: () => g.close(), peek: () => ({ phase, at, total: list.length, list: list.map((q) => [q.c, q.a, q.t]), seen: st.bank.seen.length, truth: list[at]?.a, settled: settle <= 0, code: room.code, joined: room.joined().map((k) => [k.n, k.char, room.isOn(k)]), men: men.map((m) => ({ n: m.n, pick: m.pick, out: m.out, right: m.right })), stats, places: places.map((p) => [p.m.n, p.rank]), saved, came, held: held(), fine: g.fine }) };
