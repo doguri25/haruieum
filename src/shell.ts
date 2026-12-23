@@ -397,6 +397,8 @@ export function initShell() {
   const shown = (el: HTMLElement) => !el.classList.contains("hidden");
   watchRunning("floating-timer", "timer", shown);
   watchRunning("floating-noise-meter", "noise", shown);
+  watchRunning("floating-nap", "nap", shown);
+  watchRunning("floating-signal", "signal", shown);
   watchRunning("floating-popup-note", "popupnote", shown);
   watchRunning("floating-youtube", "youtube", shown);
   watchRunning("floating-score", "score", shown);

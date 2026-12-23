@@ -3,7 +3,7 @@
 //  - 누른 일은 하나씩 보내고, 칠판이 들어준 것을 본 뒤 다음 것을 보냄. 5초 동안 답이 없으면 버림 (뒤늦게 종이 울리지 않게)
 //  - 이름과 점수는 오지 않음. 번호와 남은 시간, 지금 어느 차례인지만
 //  - 이 화면은 늘 최신이고 칠판은 예전 버전일 수 있음: sign.more 가 없으면(3.15.0) 그때 있던 단추만 보여 줌
-import { CMD, DECK, HUGE, LABELS, packCmd, packGive, packPin, packPoint, packSel, type Panel, PANELS, PICK_MAX, pinOf, POINT_MAX, REMOTE_SEAT, remoteOf, type RemoteMore, type RemoteSign, SCENES, WHY } from "../src/game-proto";
+import { CMD, DECK, HUGE, LABELS, packCmd, packGive, packPin, packPoint, packSel, type Panel, PANELS, PICK_MAX, pinOf, POINT_MAX, REMOTE_SEAT, remoteOf, type RemoteMore, type RemoteSign, SCENES, SIGNAL_COLOR, SIGNAL_INK, SIGNAL_SHORT, WHY } from "../src/game-proto";
 import * as net from "../src/race-net";
 import { closeSend, endSend, type Link, openSend } from "./send";
 
@@ -11,11 +11,13 @@ type Tab = "deck" | "timer" | "pick" | "score" | "more";
 type Who = "team" | "kid" | "hand";
 const TIMES: Array<[number, string]> = [[60, "1분"], [120, "2분"], [180, "3분"], [300, "5분"], [600, "10분"], [900, "15분"]], STEPS = ["여는 말", "지난 약속", "안건", "의견", "투표", "결정", "정리"], RULES = ["침묵", "속삭임", "대화", "발표"];
 const TABS: Array<[Tab, string, string]> = [["deck", "넘기기", "deck"], ["timer", "타이머", "timer"], ["pick", "뽑기", "dice"], ["score", "점수", "star"], ["more", "화면", "grid"]];
-const NAME: Record<(typeof SCENES)[number], [string, string]> = { race: ["달리기", "조"], ox: ["OX 퀴즈", "문제"], tug: ["줄다리기", "판"], cho: ["초성 퀴즈", "문제"], poll: ["QR 투표", ""], talk: ["발표 순서", ""], council: ["학급 회의", ""], works: ["작품 사진", "장"], math: ["연산 대결", ""] };
-const SHOW: Array<[Panel, string, string]> = [["lunch", "급식", "meal"], ["calendar", "일정", "cal"], ["weather", "날씨", "sun"], ["morning", "아침 활동", "rise"], ["note", "메모", "note"], ["score", "점수판", "star"], ["handin", "제출물", "inbox"], ["mood", "기분 출석", "smile"], ["works", "작품 사진", "photo"], ["recess", "쉬는 시간", "glass"]];
+const NAME: Record<(typeof SCENES)[number], [string, string]> = { race: ["달리기", "조"], ox: ["OX 퀴즈", "문제"], tug: ["줄다리기", "판"], cho: ["초성 퀴즈", "문제"], poll: ["QR 투표", ""], talk: ["발표 순서", ""], council: ["학급 회의", ""], works: ["작품 사진", "장"], math: ["연산 대결", ""], signal: ["신호등", ""] };
+const SHOW: Array<[Panel, string, string]> = [["lunch", "급식", "meal"], ["calendar", "일정", "cal"], ["weather", "날씨", "sun"], ["morning", "아침 활동", "rise"], ["note", "메모", "note"], ["score", "점수판", "star"], ["handin", "제출물", "inbox"], ["mood", "기분 출석", "smile"], ["works", "작품 사진", "photo"], ["recess", "쉬는 시간", "glass"], ["nap", "조용히", "moon"], ["signal", "신호등", "hand"]];
 const PLAY: Array<[Panel, string, string]> = [["talk", "발표 순서", "mic"], ["council", "학급 회의", "chat"], ["poll", "QR 투표", "bars"], ["ox", "OX 퀴즈", "ox"], ["cho", "초성 퀴즈", "cho"], ["race", "달리기", "flag"], ["tug", "줄다리기", "rope"], ["math", "연산 대결", "calc"]];
 /** 예전 칠판은 모르는 것 */
-const SINCE: Partial<Record<Panel, number>> = { works: 3, math: 5, recess: 5 };
+const SINCE: Partial<Record<Panel, number>> = { works: 3, math: 5, recess: 5, nap: 6, signal: 6 };
+/** 끄면 하던 것이 없어지는 창: 한 번 더 눌러야 꺼짐 */
+const ASKS = new Set<Panel>(["nap", "signal"]); let shut: Panel | "" = "", shutAt = 0, helped = "";
 const IC: Record<string, string> = {
   bell: '<path d="M3 11l14-6v14L3 13z"/><path d="M7 14.5V19h3v-3.4"/><path d="M20 9.5a4 4 0 010 5"/>', timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.6 8.6h.01M15.4 8.6h.01M12 12h.01M8.6 15.4h.01M15.4 15.4h.01" stroke-width="3.2"/>',
   star: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.8l5.9-.8z"/>', wave: '<path d="M3 10v4M7.5 6v12M12 9v6M16.5 4v16M21 10v4"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>', play: '<path d="M7 4.5l12 7.5-12 7.5z"/>', prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 010 11H9"/>',
@@ -24,6 +26,7 @@ const IC: Record<string, string> = {
   people: '<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.4-3.4 2.8-5.5 6-5.5s5.6 2.1 6 5.5"/><path d="M15.5 5.3a3.5 3.5 0 010 6.4M17.8 14.5c1.8.8 2.9 2.6 3.2 5"/>', board: '<rect x="3" y="4.5" width="18" height="13" rx="2"/><path d="M7 9h7M7 13h4"/>', list: '<path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01"/>', focus: '<path d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/>',
   ring: '<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15zM10 20.5h4"/>', meal: '<path d="M6 3.5v6a2.5 2.5 0 005 0v-6M8.5 3.5v17M17 20.5v-7h-2.5c0-5 1-8.5 2.5-10z"/>', cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', rise: '<path d="M3 18.5h18M6.5 18.5a5.5 5.5 0 0111 0M12 4v4.5M4.5 11l2 1.5M19.5 11l-2 1.5"/>',
   note: '<path d="M5 4h14v10.5L13.5 20H5z"/><path d="M13.5 20v-5.5H19M8.5 8.5h7"/>', inbox: '<path d="M4 13.5l2.5-8h11l2.5 8V19H4z"/><path d="M4 13.5h4.5a3.5 3.5 0 007 0H20"/>', smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1.8 2.6 5.2 2.6 7 0M9 9.5h.01M15 9.5h.01"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/>', chat: '<path d="M4 5h16v11h-8.5L7 20v-4H4z"/>', bars: '<path d="M5.5 20v-7M12 20V4.5M18.5 20v-10" stroke-width="3.4"/>',
+  moon: '<path d="M19.5 14.500A8 8 0 119.500 4.500a6.500 6.500 0 0010 10z"/><path d="M16 4h4l-4 4.500h4"/>', hand: '<path d="M7.500 12.500V6.500a1.500 1.500 0 013 0V11M10.500 11V4.500a1.500 1.500 0 013 0V11M13.500 11V5.500a1.500 1.500 0 013 0V13M16.500 12V8.500a1.500 1.500 0 013 0V15c0 3.500-2.500 6-6 6-3 0-4.500-1.200-6-3.500L4.300 13.800c-.9-1.600 1.200-2.800 2.300-1.500z"/>', qr: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.500v2.500H14zM20 14v2.500M17.500 20H20v-1M14 20h1"/>',
   photo: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-3 5 4.5"/>', camera: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20A1.5 1.5 0 0121.5 9v9A1.5 1.5 0 0120 19.5H4A1.5 1.5 0 012.5 18V9A1.5 1.5 0 014 7.5z"/><circle cx="12" cy="13.2" r="3.6"/>', turn: '<path d="M19.5 12a7.5 7.5 0 11-2.4-5.5"/><path d="M20 3.5v4h-4"/>', trash: '<path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
   ox: '<circle cx="7" cy="12" r="4"/><path d="M14 8l7 8M21 8l-7 8"/>', cho: '<path d="M5 5.5h6v6M14 5.5v6h6M5 19.5h15" /><circle cx="8" cy="15.5" r="0.5"/>', flag: '<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>', rope: '<path d="M3 12h18M12 8.5v7M6 9.5l-3 2.5 3 2.5M18 9.5l3 2.5-3 2.5"/>', glass: '<path d="M6.5 3.5h11M6.5 20.5h11M8 3.5c0 5 8 6 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 6-8 8.5s8 3.5 8 8.5"/>', calc: '<path d="M8 4v7M4.500 7.500h7M14.500 7.500h6M5 14.500l5.500 5.500M10.500 14.500L5 20M14.500 17.300h6M17.500 14.300h.01M17.500 20.300h.01"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
 };
@@ -61,6 +64,7 @@ export function showRemote(s: net.RoomState, seats: Record<string, string> | nul
   if (!has) { if (!asked) void sit(); return; }
   if (!mine) { mine = "?"; void net.myInfo(code).then((m) => { mine = pinOf(m?.c) || "?"; page = ""; draw(); }).catch(() => undefined); void net.here(code).catch(() => undefined); }
   sign = s.p === "wait" || !s.b ? null : remoteOf(s); if (!seq) seq = ((sign?.ack ?? 0) + 1 + Math.floor(Math.random() * 400)) % 999; // 새로 고치기 전에 보낸 것과 겹치지 않게
+  const h = sign?.more?.signal?.help ?? [], was = helped.split(","); if (h.some((x) => !was.includes(String(x)))) buzz(80); helped = h.join(); // 도와 달라는 학생이 늘면 짧게 떨림
   if (sign && busy && sign.ack === busy) done(sign); if (sign) void stayOn(); draw();
 }
 async function sit() {
@@ -125,7 +129,13 @@ function draw() {
 }
 
 /** 칠판에 종·발표·회의·놀이가 떠 있으면 맨 위에. 칠판에 나와 있는 단추를 그대로 */
-function now(s: RemoteSign) {
+const now = (s: RemoteSign) => scene(s) + kept(s.more);
+/** 칠판 구석에 떠 있으면서 계속 도는 것: 신호등, 조용히 지키기 (3.21.0) */
+function kept(m: RemoteMore | null) {
+  const l = m?.signal, z = m?.nap, left = z?.min ? `${z.min}분 남음` : "";
+  return `${l ? `<div class="rm-keep"><p><b>${l.kind ? "이해도 신호등" : "다 했어요 신호등"}</b><small>${l.all}명 들어옴</small></p><div class="rm-lamps">${SIGNAL_SHORT[l.kind].map((t, i) => `<span style="--c:${SIGNAL_COLOR[i]};--i:${SIGNAL_INK[i]}"${l.n[i] ? "" : ' class="is-none"'}><b>${l.n[i]}</b>${t}</span>`).join("")}</div>${l.help.length ? `<p class="rm-help" role="status">${SIGNAL_SHORT[l.kind][2]} <b>${l.help.map((n) => `${n}번`).join(", ")}</b></p>` : ""}${row(btn(CMD.SIGNAL, 2, "칠판에 QR", "qr"), btn(CMD.SIGNAL, 1, l.kind ? "다시 묻기" : "다음 활동", "undo", "", !l.all))}</div>` : ""}${z ? `<div class="rm-keep"><p><b>${["", "조용히 지키기", "쉿, 자고 있어요", "앗, 깼어요!", "잠깐 멈췄어요", "끝까지 조용히 지켰어요"][z.at] ?? "조용히 지키기"}</b><small>${left}</small></p>${row(btn(CMD.NAP, 0, ["", "시작", "잠깐 멈춤", "잠깐 멈춤", "계속", "한 번 더"][z.at] ?? "시작", z.at === 2 || z.at === 3 ? "pause" : "play", z.at === 2 || z.at === 3 ? "" : "is-main"))}</div>` : ""}`;
+}
+function scene(s: RemoteSign) {
   const k = s.talk, c = s.council, m = s.more, w = m?.scene && SCENES[m.scene.kind] === "works" ? m.scene : null, bell = m?.alarm ? `<div class="rm-ring"><b>종이 울리고 있어요</b>${btn(CMD.HUSH, 0, "종 끄기", "", "is-main")}</div>` : "";
   if (w) return `${bell}${works(w)}`; // 발표나 놀이 위에 떠 있음
   if (k) {
@@ -181,7 +191,7 @@ function hand(s: RemoteSign, m: RemoteMore) {
 function board(s: RemoteSign) {
   const m = s.more, sw = (cmd: number, on: boolean, text: string, icon: string) => btn(cmd, Number(!on), text, icon, "rm-sw", false, on), stayRow = `<button type="button" class="rm-sw is-wide" data-set="stay" data-k="stay" aria-pressed="${stay}">${ic("phone")}<span>휴대폰 화면 켜 두기</span></button>`, noise = sw(CMD.NOISE, s.noise, "소음 측정", "wave");
   if (!m) return `<div class="rm-roll"><div class="rm-tiles">${noise}</div>${stayRow}<p class="rm-hint">칠판의 하루이음을 새 버전으로 올리면 자료 넘기기, 여럿에게 점수 주기, 화면 바꾸기도 할 수 있어요.</p></div>`;
-  const known = ([k]: [Panel, string, string]) => (m.ver ?? 2) >= (SINCE[k] ?? 0), tile = ([k, t, i]: [Panel, string, string]) => { const n = PANELS.indexOf(k), on = m.open.includes(n); return btn(on ? CMD.SHUT : CMD.OPEN, n, t, i, "", false, on); };
+  const known = ([k]: [Panel, string, string]) => (m.ver ?? 2) >= (SINCE[k] ?? 0), tile = ([k, t, i]: [Panel, string, string]) => { const n = PANELS.indexOf(k), on = m.open.includes(n); if (on && ASKS.has(k) && shut !== k) return set(`shut-${k}`, `${ic(i)}<span>${t}</span>`, true); return btn(on ? CMD.SHUT : CMD.OPEN, n, on && shut === k ? "정말 끄기" : t, i, on && shut === k ? "is-less" : "", false, on); };
   return `<div class="rm-roll">${seg("칠판 화면", btn(CMD.MODE, 0, "판서", "board", "", false, !m.notice), btn(CMD.MODE, 1, "알림장", "list", "", false, m.notice))}
     <div class="rm-tiles is-sw">${sw(CMD.FOCUS, m.focus, "집중 모드", "focus")}${noise}${sw(CMD.BELLS, m.bells, "교시 종", "ring")}</div>
     ${m.rule < 0 ? "" : `<h2>학습 약속</h2>${seg("학습 약속", ...RULES.map((t, i) => btn(CMD.RULE, i, t, "", "", false, m.rule === i)))}`}
@@ -207,6 +217,7 @@ function local(k: string) {
   else if (name === "sel") { if (!picked.delete(n)) picked.add(n); } else if (name === "one") give([n], who === "team" ? `${n + 1}모둠` : `${n}번`); else if (name === "give") give([...picked], `${picked.size}${who === "team" ? "모둠" : "명"}`);
   else if (name === "less") minutes = Math.max(1, minutes - (minutes > 10 ? 5 : 1)); else if (name === "plus") minutes = Math.min(90, minutes + (minutes >= 10 ? 5 : 1)); // 10분까지는 1분씩, 그 위는 5분씩
   else if (name === "stay") { stay = !stay; keep("stay", stay ? "1" : "0"); if (stay) { if (!("wakeLock" in navigator)) { stay = false; tell("이 휴대폰에서는 할 수 없어요. 휴대폰 설정에서 화면 켜짐 시간을 늘려요", false, true); } else void stayOn(); } else letGo(); }
+  else if (name === "shut") { shut = v as Panel; clearTimeout(shutAt); shutAt = window.setTimeout(() => { shut = ""; draw(); }, 3500); }
   else if (name === "exit") { if (sign?.more?.scene?.out === 2 && !sure) sure = window.setTimeout(() => { sure = 0; draw(); }, 3500); else { clearTimeout(sure); sure = 0; send(CMD.EXIT); } }
   draw(); if (name === "own") app.querySelector<HTMLInputElement>(".rm-own input")?.focus();
 }

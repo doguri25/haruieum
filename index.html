@@ -596,6 +596,7 @@
             <div>누적 경고 <b id="noise-warning-count">0</b>회</div>
             <button onclick="resetNoiseWarning()" class="sb-w-btn sb-btn-sm">초기화</button>
         </div>
+        <button type="button" class="sb-w-btn sb-noise-nap" onclick="window.nap.toggle(true)"><i data-lucide="moon-star"></i>조용히 지키기</button>
         <div class="sb-noise-rules">
             <div class="sb-noise-rule">
                 <input type="number" id="noise-rule1-count" value="3" aria-label="첫 번째 규칙: 경고 횟수" onchange="saveNoiseRules()"><span>회</span>
@@ -608,6 +609,24 @@
         </div>
     </div>
 </div>
+
+            <!-- 조용히 지키기 (3.21.0, src/nap.ts) -->
+            <div id="floating-nap" class="sb-tool sb-tool-nap hidden absolute w-[27rem] flex-col z-[100] overflow-hidden">
+                <div class="sb-win-head">
+                    <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-violet" aria-hidden="true"><i data-lucide="moon-star"></i></span>조용히 지키기</h3>
+                    <button type="button" onclick="window.nap.toggle()" class="sb-win-x" title="닫기" aria-label="조용히 지키기 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+                </div>
+                <div id="nap-body" class="sb-tool-body"></div>
+            </div>
+
+            <!-- 다 했어요 신호등의 작은 창 (3.21.0, src/signal.ts). 인원수만 -->
+            <div id="floating-signal" class="sb-tool sb-tool-signal hidden absolute top-28 right-8 w-[24rem] flex-col z-[100] overflow-hidden">
+                <div class="sb-win-head">
+                    <h3 class="sb-win-title"><span class="sb-win-ico sb-tone-green" aria-hidden="true"><i data-lucide="hand"></i></span><span id="signal-title">다 했어요 신호등</span></h3>
+                    <button type="button" class="sb-win-x" data-do="sigoff" title="닫기" aria-label="신호등 닫기"><i data-lucide="x" class="pointer-events-none"></i></button>
+                </div>
+                <div id="signal-mini" class="sb-tool-body"></div>
+            </div>
 
     <!-- MODALS SECTION -->
 

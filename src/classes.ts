@@ -91,7 +91,7 @@ function slotNow(now = new Date()): { key: string; slot: Slot; cell: string } | 
   return hit < 0 ? null : { key: `${iso(now)}#${hit}`, slot: t.slots[hit], cell: String(t.today[hit] ?? "").trim() };
 }
 /** 화면을 새로 읽으면 사라지는 것 (3.16.0): 돌아가거나 멈춰 둔 타이머, 틀어 둔 영상, 크게 보는 사진, 소음 신호등 */
-const HOLDS = ["floating-youtube", "sb-image-viewer", "floating-noise-meter"], opened = (id: string) => { const e = $(id); return !!e && !e.classList.contains("hidden") && !e.hidden; };
+const HOLDS = ["floating-youtube", "sb-image-viewer", "floating-noise-meter", "floating-nap", "floating-signal"], opened = (id: string) => { const e = $(id); return !!e && !e.classList.contains("hidden") && !e.hidden; };
 const holding = () => !!W.getTimerState?.().running || (W.getTimerState?.().remaining ?? 0) > 0 || HOLDS.some(opened);
 /** 무언가 하는 중: 위의 것, 열린 창·게임, 방금 누르거나 적음 (점수판·제출물·기분 출석을 펴 두었으면 1분) */
 const busy = () => holding() || !!document.querySelector(".modal.active") || [...document.querySelectorAll<HTMLElement>(".rc-ui")].some((x) => !x.parentElement!.hidden) || W.talk?.peek?.()?.mini === true || Date.now() - touched < (["floating-score", "floating-handin", "floating-mood"].some(opened) ? 60000 : 5000);

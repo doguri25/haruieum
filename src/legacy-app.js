@@ -351,7 +351,8 @@ export function startLegacyApp() {
 
         function triggerNoiseWarning() {
             // 2.8.2: 종소리·안내 중이거나 알람 창이 떠 있으면 경고하지 않음 (예전엔 경고 음성이 종 안내를 끊었고, 종소리를 소음으로 세었음)
-            if (soundBusy() || document.getElementById('modal-alarm')?.classList.contains('active')) { noiseConsecutiveRedCount = 0; return; }
+            // 3.21.0: '조용히 지키기' 를 하는 동안에도 (경고 소리에 동물이 깸)
+            if (soundBusy() || window.nap?.on() || document.getElementById('modal-alarm')?.classList.contains('active')) { noiseConsecutiveRedCount = 0; return; }
             noiseWarningCooldown = true;
             noiseWarningCount++;
             document.getElementById('noise-warning-count').innerText = noiseWarningCount;
@@ -655,7 +656,7 @@ export function startLegacyApp() {
             if(document.getElementById('reset-all').checked && allChecked) { 
                 storage.removeItem('smartBoardSchool'); 
                 storage.removeItem('smartBoardStudentNames'); 
-                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.recess', 'sb.birthday', 'sb.math', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.council', 'sb.remote', 'sb.mood', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
+                ['smartBoardPicked', 'sb.groups', 'sb.seats', 'sb.scores', 'sb.scoreLog', 'sb.scoreWhy', 'sb.race', 'sb.ox', 'sb.tug', 'sb.duty', 'sb.dday', 'sb.handin', 'sb.goal', 'sb.morning', 'sb.recess', 'sb.birthday', 'sb.math', 'sb.poll', 'sb.cho', 'sb.talk', 'sb.council', 'sb.remote', 'sb.mood', 'sb.nap', 'sb.signal', 'sb.dock', 'smartBoardAllergens', 'smartBoardQrText'].forEach(k => storage.removeItem(k));
                 window.remote?.forget?.(); // 연결된 휴대폰에도 끊겼다고 알림
                 storage.removeItem('smartBoardTimerVisible');
                 storage.dropAllClasses(); // 3.15.0: 전담 모드의 모든 반 (명렬표가 다른 반에 남지 않게)
@@ -1930,6 +1931,7 @@ Object.assign(window, {
     updateTrafficLight,
     triggerNoiseWarning,
     updateNoiseSens,
+    soundBusy,
     saveNoiseRules,
     resetNoiseWarning,
     handleBoardImageUpload,

@@ -24,10 +24,13 @@ function load(): Goal {
 let st: Goal, party: Stage, since = 0;
 const save = () => storage.setItem(KEY, JSON.stringify(st)), full = () => !!st.name && st.got >= st.target;
 
-function add(v: number) {
+function add(v: number, hush = false) {
   if (!v || !st.name) return; const was = full(), half = st.got * 2 >= st.target; st.got = Math.max(0, st.got + v); save(); renderGoal(); renderEditor();
-  if (!was && full()) play([[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.14], [1319, 0.48, 0.45]]); else if (!half && st.got * 2 >= st.target) play([[659, 0, 0.12], [880, 0.12, 0.22]]);
+  if (hush) return; if (!was && full()) play([[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.14], [1319, 0.48, 0.45]]); else if (!half && st.got * 2 >= st.target) play([[659, 0, 0.12], [880, 0.12, 0.22]]);
 }
+/** 다른 활동(조용히 지키기)에서 온도계를 올림 (소리는 그 활동이). 목표를 정하지 않았으면 false (3.21.0) */
+export function addGoal(v: number): boolean { if (!st?.name || v <= 0) return false; add(v, true); return true; }
+export const goalName = () => st?.name ?? "";
 /** 점수판의 바뀐 기록 한 줄이 온도계로는 몇 점인지 */
 function worth({ sign, e }: ScoreChange) {
   if (e.v <= 0 || e.k === "x" || e.t < st.from) return 0; // 3.11.0: 목표를 정하기 전에 준 점수를 되돌려도 온도계는 그대로

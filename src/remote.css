@@ -28,7 +28,7 @@
 #remote-note[hidden] { display: none; } #remote-note b { font-family: "Jua", var(--sk-font); font-weight: 400; font-size: calc(2.4rem * var(--sb-fs, 1)); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #remote-note svg { flex: none; width: 2.6rem; height: 2.6rem; color: #ffd43b; }
 #remote-note.is-in { animation: rm-in 0.26s ease-out; } @keyframes rm-in { from { opacity: 0; transform: translate(-50%, -1rem) scale(0.94); } }
 /* 큰 화면이 떠 있을 때 휴대폰으로 켠 것은 그 위로 */
-body:has(:is(#race, #ox, #tug, #poll, #cho, #talk, #council, #math, #works, #morning, #recess):not([hidden])) .is-remote { z-index: 115 !important; }
+body:has(:is(#race, #ox, #tug, #poll, #cho, #talk, #council, #math, #signal, #works, #morning, #recess):not([hidden])) .is-remote { z-index: 115 !important; }
 @media (prefers-reduced-motion: reduce) { #remote-note.is-in { animation: none; } }
 @media (max-width: 760px) { .rm-pair { gap: 1.1rem; } .rm-win .duty-main { padding: 1.1rem; } }
 [data-tone="dark"] .rm-phone { border-color: #7d8aa0; }

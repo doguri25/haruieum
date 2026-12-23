@@ -1,6 +1,6 @@
 /* OX 퀴즈 · 줄다리기 (3.8.0). 창 틀과 단추는 race.css 의 rc-* 를 함께 씀 */
 :is(#ox, #tug, #poll, #cho, #talk, #council, #math) :is(input, textarea) { font-family: inherit; color: var(--ink); user-select: text; -webkit-user-select: text; } :where(#ox, #tug, #poll, #cho, #math) h3 { font-family: inherit; font-weight: 400; color: inherit; letter-spacing: 0; }
-:is(#ox, #tug, #poll, #cho, #talk, #council, #math) :is(input, textarea):focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; } :is(#ox, #tug, #poll, #cho, #talk, #council, #math) .rc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; } :is(#ox, #tug, #poll, #cho, #talk, #council, #math) .rc-btn svg { width: 1.2rem; height: 1.2rem; flex: none; }
+:is(#ox, #tug, #poll, #cho, #talk, #council, #math) :is(input, textarea):focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; } :is(#ox, #tug, #poll, #cho, #talk, #council, #math, #signal) .rc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; } :is(#ox, #tug, #poll, #cho, #talk, #council, #math, #signal) .rc-btn svg { width: 1.2rem; height: 1.2rem; flex: none; }
 
 /* 준비: 왼쪽에 문제 묶음, 오른쪽에 문제 */
 .ox-opts { gap: 0; } .ox-opts .rc-opt { min-height: 2.6rem; }

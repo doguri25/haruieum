@@ -1,0 +1,22 @@
+/* ============================================================
+   다 했어요 신호등 (3.21.0). 가로로 누운 진짜 신호등 하나. 등의 색은 테마와 상관없이 늘 같고 학생 기기의 단추와 같음
+   ============================================================ */
+.sg-lamps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding: 0.9rem 0.7rem 0.8rem; border-radius: 1.6rem; background: #23262b; box-shadow: inset 0 0 0 0.25rem #3a3f47; }
+.sg-lamp { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; color: #fff; font-weight: 800; font-size: calc(1.1rem * min(var(--sb-fs, 1), 1.2)); line-height: 1.2; white-space: nowrap; }
+.sg-lamp > b { width: 5.7rem; height: 5.7rem; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 24%, rgb(255 255 255 / 0.4) 0 15%, transparent 16%), var(--c); color: var(--i); box-shadow: 0 0 0 0.3rem #15171a, 0 0 1.4rem color-mix(in srgb, var(--c) 70%, transparent); font: 400 3.3rem/1 Jua, "Nunito", sans-serif; font-variant-numeric: tabular-nums; transition: background-color 0.25s, box-shadow 0.25s; }
+.sg-lamp > b svg { width: 2.7rem; height: 2.7rem; stroke-width: 2.6; }
+.sg-lamp[data-off] > b { background: color-mix(in srgb, var(--c) 26%, #1b1d21); color: rgb(255 255 255 / 0.72); box-shadow: 0 0 0 0.3rem #15171a; } .sg-lamp[data-off] { color: rgb(255 255 255 / 0.75); }
+
+#signal-mini { gap: 0.75rem; } #signal-mini > [hidden] { display: none; }
+#signal-mini .sg-say { margin: 0; min-height: 1.5em; text-align: center; font-size: calc(1.2rem * var(--sb-fs, 1)); font-weight: 800; line-height: 1.35; color: rgb(var(--sk-text-1)); word-break: keep-all; } #signal-mini.is-all .sg-say { font-size: calc(1.65rem * var(--sb-fs, 1)); }
+.sg-who ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; } .sg-who li { display: flex; align-items: baseline; gap: 0.6rem; font-size: calc(1.05rem * var(--sb-fs, 1)); font-weight: 700; line-height: 1.4; color: rgb(var(--sk-text-1)); } .sg-who li b { flex: none; min-width: 5.4em; font-weight: 800; } .sg-who li b::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em; border-radius: 50%; background: var(--c, rgb(var(--sk-text-4))); vertical-align: -0.05em; } .sg-who span { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.sg-act { display: flex; gap: 0.5rem; } .sg-act .sb-w-btn { flex: 1 1 auto; justify-content: center; min-height: 3rem; padding: 0 0.6rem; white-space: nowrap; font-size: calc(1.02rem * var(--sb-fs, 1)); } .sg-act .sb-w-btn:disabled { opacity: 0.45; cursor: default; } .sg-act svg { width: 1.15rem; height: 1.15rem; }
+
+/* 준비 화면: 신호등 둘 가운데 하나 */
+.sg-setup { align-items: stretch; } .sg-lead { font-size: calc(1.45rem * var(--sb-fs, 1)); color: var(--soft); word-break: keep-all; }
+.sg-kinds { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; } .sg-kinds > button { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; padding: 1rem; border-radius: 1.6rem; background: #f8ecd6; box-shadow: inset 0 0 0 2px var(--line); }
+#signal .sg-kinds > button[aria-pressed="true"] { background: #fff; box-shadow: inset 0 0 0 0.35rem var(--red); } .sg-kinds .sg-lamps { width: min(100%, 42rem); margin-bottom: 1rem; pointer-events: none; padding: min(2.4vh, 1.5rem) 0.8rem min(2vh, 1.2rem); } .sg-kinds .sg-lamp > b svg { width: 48%; height: 48%; } .sg-kinds .sg-lamp { font-family: Jua, sans-serif; font-weight: 400; font-size: calc(1.6rem * min(var(--sb-fs, 1), 1.2)); } .sg-kinds .sg-lamp > b { width: min(9.6rem, 20vh, 11vw); height: min(9.6rem, 20vh, 11vw); }
+.sg-name { font-weight: 400; font-size: calc(2.1rem * var(--sb-fs, 1)); line-height: 1.2; } .sg-kinds small { font-size: calc(1.3rem * var(--sb-fs, 1)); color: var(--soft); }
+.sg-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; } .sg-foot .rc-btn { min-height: 3.6rem; font-size: calc(1.2rem * var(--sb-fs, 1)); }
+@media (max-width: 1100px) { .sg-kinds .sg-lamp { font-size: calc(1.05rem * min(var(--sb-fs, 1), 1.1)); } .sg-kinds .sg-lamp > b { width: 5rem; height: 5rem; } }
+@media (prefers-reduced-motion: reduce) { .sg-lamp > b { transition: none; } }

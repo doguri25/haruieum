@@ -16,6 +16,7 @@ import { showOX, stopOX } from "./ox";
 import { missed, showMath, stopMath } from "./math";
 import { showPoll, stopPoll } from "./poll";
 import { isRemote, showRemote, stopRemote } from "./remote";
+import { showSignal, stopSignal } from "./signal";
 import { bandOf, pulled, showTug, stopTug } from "./tug";
 import { EDGE, fill, guard, stay } from "./stay";
 import { drawLane, feet, type Lane, paintLane, perUnit } from "../src/race-track";
@@ -37,7 +38,7 @@ function askCode(msg = "") {
   const f = app.querySelector("form")!, i = f.querySelector("input")!; f.addEventListener("submit", (e) => { e.preventDefault(); const k = net.cleanCode(i.value); if (k.length < 6) { askCode("여섯 글자를 모두 적어요"); return; } if (location.hash === `#${k}`) void enter(k); else location.hash = k; }); i.focus();
 }
 function trouble() { page("error", `<h1>연결하지 못했어요</h1><p>와이파이가 켜져 있는지 보고 다시 눌러요.</p><button class="main">다시 연결</button>`, "mid"); on(".main", () => void enter(code)); }
-function leave() { stay(false); stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; seated = false; stopRun(); stopOX(true); stopTug(true); stopMath(true); stopPoll(true); stopRemote(); }
+function leave() { stay(false); stops.forEach((f) => f()); stops = []; n = ""; state = rank = null; seats = {}; seated = false; stopRun(); stopOX(true); stopTug(true); stopMath(true); stopPoll(true); stopSignal(); stopRemote(); }
 
 async function enter(k: string) {
   leave(); code = k; page("load", `<h1>들어가는 중이에요</h1>`, "mid");
@@ -68,9 +69,9 @@ function bye() { const far = isRemote(); leave(); page("bye", far ? `<h1>연결�
 /** 지금 상태에 맞는 화면으로 */
 function route() {
   if (!state) return; if (gameOf(state.seed) === "remote") { view = "remote"; showRemote(state, seated ? seats : null, { app, code }); return; }
-  if (!n) { stopOX(); stopTug(); stopMath(); stopPoll(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n]; stay(game === "race" || game === "tug" || game === "math");
-  if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug(); if (!playing || game !== "math") stopMath(); if (!playing || game !== "poll") stopPoll();
-  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; (game === "ox" ? showOX : game === "poll" ? showPoll : game === "math" ? showMath : showTug)(state, { app, code, n, char, band: band() }); return; }
+  if (!n) { stopOX(); stopTug(); stopMath(); stopPoll(); stopSignal(); pickNumber(); return; } const game = gameOf(state.seed), playing = state.p === "go" && !!state.b?.[n]; stay(game === "race" || game === "tug" || game === "math");
+  if (!playing || game !== "race") stopRun(); if (!playing || game !== "ox") stopOX(); if (!playing || game !== "tug") stopTug(); if (!playing || game !== "math") stopMath(); if (!playing || game !== "poll") stopPoll(); if (!playing || game !== "signal") stopSignal();
+  if (playing) { if (game === "race") { if (round !== state.r) void startRun(state); return; } if (!lock) awake(); if (game === "tug") side = sideOf(state.b![n]); view = game; if (game === "signal") { showSignal(state, { app, code, n, char, band: band(), change }); return; } (game === "ox" ? showOX : game === "poll" ? showPoll : game === "math" ? showMath : showTug)(state, { app, code, n, char, band: band() }); return; }
   if (state.p === "end" && rank?.[n]) result(game); else wait(game);
 }
 
@@ -102,6 +103,7 @@ const SOON: Record<Game, [string, string, string, string]> = {
   ox: ["곧 퀴즈를 시작해요", "문제는 칠판에서 읽고 여기서는 O·X만 눌러요", "친구들이 문제를 풀고 있어요", "다음 문제부터 함께 풀어요"],
   tug: ["곧 줄을 당겨요", "빠르게 눌러요. ‘영차!’ 때는 두 배로 세요", "친구들이 당기고 있어요", "다음 판에 함께 당겨요"],
   math: ["곧 연산 대결을 시작해요", "문제를 풀고 ‘확인’을 눌러요. 맞힌 만큼 칠판의 내 캐릭터가 올라가요", "친구들이 문제를 풀고 있어요", "다음 판에 함께 풀어요"],
+  signal: ["곧 신호등이 켜져요", "활동하는 동안 언제든 눌러 알려요", "곧 신호등이 켜져요", "활동하는 동안 언제든 눌러 알려요"],
   remote: ["", "", "", ""], // 리모컨은 remote.ts 가 그림
   poll: ["곧 투표를 시작해요", "질문은 칠판에서 읽고 여기서 골라요", "친구들이 고르고 있어요", "조금만 기다리면 함께 고를 수 있어요"],
 };
@@ -110,8 +112,10 @@ function wait(game = gameOf(state?.seed)) {
   page("wait", `<div class="me"><img src="${charURL(char, band(), "happy", 2)}" alt="${charOf(char)!.name}"><div><span class="no">${n}번</span><h1>${SOON[game][late]}</h1><p>${SOON[game][late + 1]}</p></div></div>
     <div class="chars" role="group" aria-label="캐릭터 고르기">${CHARS.map((x) => `<button data-c="${x.id}" aria-label="${x.name}" aria-pressed="${x.id === char}"><img src="${charURL(x.id, band())}" alt="" draggable="false"></button>`).join("")}</div><button class="sub">번호 바꾸기</button>`);
   on("[data-c]", (b) => { char = b.dataset.c!; keepChar(); void net.setChar(code, char).catch(() => undefined); wait(); });
-  on(".sub", () => { const old = n; n = ""; view = ""; void net.stand(code, old).catch(() => undefined); route(); });
+  on(".sub", change);
 }
+/** 자리를 비우고 번호를 다시 고름 */
+function change() { const old = n; n = ""; view = ""; void net.stand(code, old).catch(() => undefined); route(); }
 function result(game: Game) {
   if (game === "math") { mathResult(); return; }
   const k = rank![n], tug = game === "tug", won = tug ? k === 1 : k <= 3; document.documentElement.style.setProperty("--band", band());

@@ -3,7 +3,7 @@
 //  - 캐릭터는 높이 100 칸에 그리고(발끝이 0,0) 크기·머리띠 색·자세별로 한 번만 그려 두었다가 붙임 (느린 PC 에서도 매끄럽게)
 // ============================================================
 type C = CanvasRenderingContext2D;
-export type Pose = "run" | "hop" | "trip" | "happy" | "stand" | "pull";
+export type Pose = "run" | "hop" | "trip" | "happy" | "stand" | "pull" | "sleep";
 export interface Char { id: string; name: string; fur: string; belly: string; dark: string }
 export const CHARS: Char[] = [
   { id: "rabbit", name: "토끼", fur: "#fffdf9", belly: "#ffffff", dark: "#ffc3d2" },
@@ -83,6 +83,7 @@ export function drawChar(c: C, id: string, band: string, pose: Pose, f: number) 
     const x = k.id === "frog" ? (i ? 20 : -10) : x0;
     if (pose === "trip" || (pull && f > 0.6)) { c.lineWidth = 2.8; c.strokeStyle = k.id === "panda" ? "#fff" : INK; const s = i ? -1 : 1; c.beginPath(); c.moveTo(x - 4 * s, ey - 4); c.lineTo(x + 3 * s, ey); c.lineTo(x - 4 * s, ey + 4); c.stroke(); c.strokeStyle = INK; }
     else if (pose === "happy") { c.lineWidth = 3; c.strokeStyle = k.id === "panda" ? "#fff" : INK; c.beginPath(); c.arc(x, ey + 2.5, 4.6, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); c.strokeStyle = INK; }
+    else if (pose === "sleep") { c.lineWidth = 3; c.strokeStyle = k.id === "panda" ? "#fff" : INK; c.beginPath(); c.arc(x, ey - 2, 4.8, Math.PI * 0.1, Math.PI * 0.9); c.stroke(); c.strokeStyle = INK; }
     else { if (k.id === "panda") ell(c, x, ey, 4.6, 5.4, "#fff", 0, false); ell(c, x + (k.id === "panda" ? 0.6 : 0), ey, k.id === "panda" ? 3.2 : 4.2, k.id === "panda" ? 4 : 5.4, "#33241c", 0, false); ell(c, x + 1.5, ey - 2, 1.5, 1.8, "#fff", 0, false); }
   });
   ell(c, -16, -47, 5.2, 3.4, "rgba(255,120,135,.55)", 0, false); if (!pull) ell(c, 28, -47, 4.6, 3.4, "rgba(255,120,135,.55)", 0, false);
@@ -104,7 +105,7 @@ export const PULLS = 12;
 const FRAMES = 8, cache = new Map<string, HTMLCanvasElement>();
 /** (x, y) 에 발끝이 오게. h: 캐릭터 키(화면 점) */
 export function putChar(c: C, id: string, band: string, pose: Pose, f: number, x: number, y: number, h: number, dpr = 1) {
-  const n = pose === "stand" || pose === "hop" ? 0 : pose === "pull" ? Math.round(Math.max(0, Math.min(1, f)) * PULLS) : Math.floor((((f % 1) + 1) % 1) * FRAMES), px = Math.max(16, Math.round((h * dpr) / 4) * 4), key = `${id}|${band}|${pose}|${n}|${px}`;
+  const n = pose === "stand" || pose === "hop" || pose === "sleep" ? 0 : pose === "pull" ? Math.round(Math.max(0, Math.min(1, f)) * PULLS) : Math.floor((((f % 1) + 1) % 1) * FRAMES), px = Math.max(16, Math.round((h * dpr) / 4) * 4), key = `${id}|${band}|${pose}|${n}|${px}`;
   let s = cache.get(key);
   if (!s) { if (cache.size > 900) cache.clear(); s = document.createElement("canvas"); s.width = Math.ceil(px * 1.7); s.height = Math.ceil(px * 1.5); const q = s.getContext("2d")!; q.translate(s.width / 2, s.height - px * 0.1); q.scale(px / 100, px / 100); drawChar(q, id, band, pose, n / (pose === "pull" ? PULLS : FRAMES)); cache.set(key, s); }
   const k = h / px; c.drawImage(s, x - (s.width * k) / 2, y - (s.height - px * 0.1) * k, s.width * k, s.height * k);

@@ -29,6 +29,8 @@ export const TOOLS: Tool[] = [
   { key: "timer", group: "class", label: "타이머", icon: "timer", tone: "orange", words: "타이머 시간 초시계 스톱워치 미리 알림", run: openOnly("floating-timer", "toggleTimerPopup") },
   { key: "talk", group: "class", label: "발표 순서·시간", short: "발표", icon: "presentation", tone: "rose", words: "발표 순서 시간 모둠 발표 제비뽑기 차례 정하기 질문 무대 종 타이머", run: () => W.talk?.open?.() },
   { key: "noise", group: "class", label: "소음 측정", icon: "audio-lines", tone: "teal", words: "소음 측정 조용 소리 마이크 시끄러움", run: openOnly("floating-noise-meter", "toggleNoiseMeter") },
+  { key: "nap", group: "class", label: "조용히 지키기", short: "조용히", icon: "moon-star", tone: "violet", words: "조용히 지키기 소음 조용한 시간 잠자는 동물 쉿 아침 독서 온도계 마이크", run: () => W.nap?.toggle?.(true), dock: () => W.nap?.toggle?.() },
+  { key: "signal", group: "class", label: "다 했어요 신호등", short: "신호등", icon: "hand", tone: "green", words: "다 했어요 신호등 하는 중 도와주세요 이해도 이해했어요 과제 활동 진행 손들기 큐알 qr", run: () => W.signal?.open?.() },
   { key: "attention", group: "class", label: "주목!", icon: "megaphone", tone: "amber", words: "주목 집중 박수 신호 종", run: () => call("playAttentionBell") },
   { key: "council", group: "class", label: "학급 회의", short: "회의", icon: "gavel", tone: "green", words: "학급 회의 진행판 안건 의견 결정 회의록 사회자 기록자 다수결 자치 어린이회 의사봉", run: () => W.council?.open?.() },
   { key: "remote", group: "class", label: "휴대폰 리모컨", short: "리모컨", icon: "smartphone", tone: "sky", words: "휴대폰 핸드폰 스마트폰 리모컨 원격 조종 선생님 폰 QR 연결 교실 뒤", run: () => W.remote?.open?.() },

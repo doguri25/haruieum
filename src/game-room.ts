@@ -38,30 +38,39 @@ export interface RoomOpts {
   /** 사람이 있어도 아직 시작할 수 없는 까닭 */
   stuck?(on: Kid[]): string;
   go?: string;
+  /** 아무도 없어도 넘어갈 수 있음. 단추의 작은 글씨 (신호등) */
+  empty?: string;
+  /** 방 번호를 적어 둘 곳. 다른 놀이의 방과 함께 열어 두려면 따로 (신호등) */
+  key?: string;
+  /** 칠판의 인터넷이 끊기거나 이어짐 */
+  offline?(on: boolean): void;
+  /** 방이 없어짐. 스스로 알렸으면 true */
+  lost?(): boolean;
 }
 
 export class GameRoom {
   code = ""; data: Room | null = null; net: typeof import("./race-net") | null = null; ticket = 0;
   private unwatch: (() => void) | null = null; private unline: (() => void) | null = null; private kicking = ""; private off = 0;
-  constructor(private ui: HTMLElement, private o: RoomOpts) {}
+  private key: string;
+  constructor(private ui: HTMLElement, private o: RoomOpts) { this.key = o.key ?? KEY; }
 
   async open() {
     this.drop(); const mine = this.ticket; this.o.lobby(); this.kicking = ""; plain(this.ui, "방을 만들고 있어요", "잠깐만 기다려요.");
     try {
-      const net = (this.net = await import("./race-net")); await net.within(net.connect()); const old = storage.getItem(KEY); if (old) void net.closeRoom(old).catch(() => undefined);
+      const net = (this.net = await import("./race-net")); await net.within(net.connect()); const old = storage.getItem(this.key); if (old) void net.closeRoom(old).catch(() => undefined);
       const k = await net.openRoom(this.o.kids().map((r) => r.n), this.o.wait); if (mine !== this.ticket) { void net.closeRoom(k); return; }
-      this.code = k; storage.setItem(KEY, k);
+      this.code = k; storage.setItem(this.key, k);
       this.unwatch = net.watchRoom(k, (r) => { this.data = r; const p = this.o.phase(); if (!r) this.lost(); else if (p === "lobby") this.render(); else if (p === "play") this.o.changed(); });
       this.unline = net.online((ok) => { clearTimeout(this.off); if (ok) this.badge(false); else this.off = window.setTimeout(() => this.badge(true), 2000); });
     } catch (e) { console.warn("게임 방", e); if (mine === this.ticket) plain(this.ui, "연결하지 못했어요", "칠판 PC의 인터넷을 확인하고 다시 눌러요. 다른 사이트는 열리는데 계속 안 되면 학교 인터넷에서 Firebase 가 막혀 있을 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">다시 연결</button>`); }
   }
-  private lost() { if (!this.o.phase()) return; this.drop(); this.o.lobby(); plain(this.ui, "방이 닫혔어요", "QR을 다시 띄우면 학생들이 새로 들어올 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">QR 다시 띄우기</button>`); }
+  private lost() { if (!this.o.phase()) return; this.drop(); if (this.o.lost?.()) return; this.o.lobby(); plain(this.ui, "방이 닫혔어요", "QR을 다시 띄우면 학생들이 새로 들어올 수 있어요.", `<button type="button" class="rc-btn is-main" data-do="go">QR 다시 띄우기</button>`); }
   drop() {
     this.ticket++; this.unwatch?.(); this.unline?.(); this.unwatch = this.unline = null; clearTimeout(this.off); this.badge(false);
-    if (this.code) { void this.net?.closeRoom(this.code).catch(() => undefined); this.code = ""; storage.removeItem(KEY); } this.data = null;
+    if (this.code) { void this.net?.closeRoom(this.code).catch(() => undefined); this.code = ""; storage.removeItem(this.key); } this.data = null;
   }
   /** 놀이 중에 칠판의 인터넷이 끊기면 알림 (저절로 다시 이어짐) */
-  private badge(show: boolean) { const at = this.ui.parentElement!, b = at.querySelector(".rc-offline"); if (show && !b) at.insertAdjacentHTML("beforeend", `<p class="rc-offline" role="status">칠판의 인터넷이 끊겼어요. 다시 잇고 있어요</p>`); else if (!show) b?.remove(); }
+  private badge(show: boolean) { this.o.offline?.(show); const at = this.ui.parentElement!, b = at.querySelector(".rc-offline"); if (show && !b) at.insertAdjacentHTML("beforeend", `<p class="rc-offline" role="status">칠판의 인터넷이 끊겼어요. 다시 잇고 있어요</p>`); else if (!show) b?.remove(); }
 
   /** 방에 들어온 학생들 (번호 차례) */
   joined(): Kid[] {
@@ -101,6 +110,6 @@ export class GameRoom {
       const html = card(r), was = had.get(String(r.n)); if (was?.dataset.html === html) return;
       const t = document.createElement("template"); t.innerHTML = html; const b = t.content.firstElementChild as HTMLElement; b.dataset.html = html; if (was) was.replaceWith(b); else box.insertBefore(b, box.children[i] ?? null);
     });
-    const on = a.filter((r) => this.isOn(r)), why = on.length ? this.o.stuck?.(on) ?? "" : "기다리는 중", go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]')!; go.disabled = !!why; go.querySelector("small")!.textContent = why || `${on.length}명`; if (focus === "netgo" && !go.disabled) go.focus();
+    const on = a.filter((r) => this.isOn(r)), free = !on.length && this.o.empty, why = on.length ? this.o.stuck?.(on) ?? "" : free ? "" : "기다리는 중", go = ui.querySelector<HTMLButtonElement>('[data-do="netgo"]')!; go.disabled = !!why; go.querySelector("small")!.textContent = why || free || `${on.length}명`; if (focus === "netgo" && !go.disabled) go.focus();
   }
 }

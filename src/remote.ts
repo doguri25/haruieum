@@ -15,11 +15,13 @@ import { CMD, cmdOf, DECK, giveOf, HUGE, labelOf, LABELS, MAIL, packRemote, type
 import { esc, icons, roster } from "./groups";
 import { handNow, handTap, handTurn } from "./handin";
 import { bringToFront, deck, onTick } from "./host";
+import { napDo, napNow } from "./nap";
 import { qrSvg } from "./qr";
 import { joinPage, netReady } from "./race-config";
 import type { Room } from "./race-net";
 import { quickMany, quickScore, quickUndo, teamList } from "./score";
 import { computeStatus } from "./shell";
+import { signalDo, signalNow } from "./signal";
 import { storage } from "./storage";
 import { talkDo, talkNow } from "./talk";
 import { addWork, worksNow } from "./works";
@@ -81,7 +83,7 @@ function note(text: string, icon: string) {
   const b = $("remote-note"); if (!b) return; b.innerHTML = `<i data-lucide="${icon}"></i><b>${esc(text)}</b>`; icons(); b.hidden = false; b.classList.remove("is-in"); void b.offsetWidth; b.classList.add("is-in"); window.clearTimeout(hide); hide = window.setTimeout(() => { b.hidden = true; }, 2200);
 }
 /** 발표·회의 같은 큰 화면이 떠 있어도 그 위에 보이게. 창이 닫히면 원래대로 */
-const OVER = ["modal-picker-result", "floating-timer", "floating-noise-meter", "floating-score", "floating-handin", "floating-mood", "floating-popup-note", "modal-lunch", "modal-calendar", "modal-weather"], raise = (id: string) => $(id)?.classList.add("is-remote");
+const OVER = ["modal-picker-result", "floating-timer", "floating-noise-meter", "floating-nap", "floating-signal", "floating-score", "floating-handin", "floating-mood", "floating-popup-note", "modal-lunch", "modal-calendar", "modal-weather"], raise = (id: string) => $(id)?.classList.add("is-remote");
 /** 칠판에 보여 주려고 누른 것이면, 파워포인트 같은 다른 창 밑에 있어도 하루이음을 앞으로 */
 const front = () => { if (!document.hasFocus()) void bringToFront(); };
 
@@ -92,6 +94,7 @@ const modal = (id: string, open: () => void) => ({ id, on: () => visible(id), se
 const stage = (id: string) => ({ id, on: () => visible(id), set: (on: boolean) => (on ? W[id].open() : W[id].close()) });
 const PANEL: Record<Panel, { id: string; on: () => boolean; set: (on: boolean) => void }> = {
   talk: stage("talk"), council: stage("council"), ox: stage("ox"), cho: stage("cho"), poll: stage("poll"), race: stage("race"), tug: stage("tug"), math: stage("math"), works: stage("works"),
+  nap: float("floating-nap", (on) => W.nap.toggle(on)), signal: { id: "signal", on: () => W.signal.on(), set: (on) => { if (on) W.signal.open(); else W.signal.off(); } },
   score: float("floating-score", (on) => W.score.toggle(on)), handin: float("floating-handin", (on) => W.handin.toggle(on)), mood: float("floating-mood", (on) => W.mood.toggle(on)), note: float("floating-popup-note", (on) => { if (on !== visible("floating-popup-note")) W.togglePopupNote(); }),
   morning: { id: "morning", on: () => W.morning.on(), set: (on) => { if (on) { W.recess.hide(); W.morning.show(); } else W.morning.hide(); } },
   recess: { id: "recess", on: () => W.recess.on(), set: (on) => { if (on) { if (W.morning.on()) W.morning.hide(); W.recess.show(); } else W.recess.hide(); } },
@@ -117,7 +120,7 @@ function scene(): RemoteMore["scene"] {
 /** 교시가 끝나는 때(0시부터 분)를 진짜 시각으로 (3.16.1). 교실 컴퓨터의 시계가 몇 분 빠르거나 늦어도 휴대폰의 남은 시간이 칠판과 같게 */
 function realEnd(m: number) { if (!m || !net) return m; const d = new Date(); d.setHours(0, m, 0, 0); const e = new Date(net.toServer(d.getTime())); return e.getHours() * 60 + e.getMinutes(); }
 function more(): RemoteMore {
-  const s = computeStatus(); return { alarm: visible("modal-alarm"), focus: document.body.classList.contains("sb-focus"), notice: W.getBoardMode() === "notice", bells: W.isBellEnabled(), video: videoNow(), rule: W.getActivityMode(), period: s.no ?? 0, until: realEnd(s.until ?? 0), open: PANELS.flatMap((k, i) => (PANEL[k].on() ? [i] : [])), scene: scene(), deck: slides, hand: handNow(), team: W.pickedTeamNow(), also: W.pickedAlso() };
+  const s = computeStatus(); return { alarm: visible("modal-alarm"), focus: document.body.classList.contains("sb-focus"), notice: W.getBoardMode() === "notice", bells: W.isBellEnabled(), video: videoNow(), rule: W.getActivityMode(), period: s.no ?? 0, until: realEnd(s.until ?? 0), open: PANELS.flatMap((k, i) => (PANEL[k].on() ? [i] : [])), scene: scene(), deck: slides, hand: handNow(), team: W.pickedTeamNow(), also: W.pickedAlso(), signal: signalNow(), nap: napNow() };
 }
 function openPanel(k: Panel): number | boolean {
   const p = PANEL[k], now = under(); if (!p) return false; front(); if (p.on() && k !== "talk") return true;
@@ -167,6 +170,8 @@ function run(cmd: number, arg: number): Done {
     case CMD.HAND: return handTap(arg); case CMD.HANDAT: return handTurn(arg === 1 ? 1 : -1); case CMD.VIDEO: return videoDo(arg === 1);
     case CMD.MAIL: return room?.up === st.uid ? true : net!.letUp(st.code, st.uid).then((r) => (r === "ok" ? true : r === "rules" ? WHY.RULES : false));
     case CMD.SHOW: return receive(arg);
+    case CMD.SIGNAL: if (arg === 2) { const now = under(); if (now && now !== "signal" && (quitOf(now) || now === "council" || talkNow())) return WHY.BUSY; front(); } return signalDo(arg) || WHY.CHANGED;
+    case CMD.NAP: return napDo() || WHY.CHANGED;
     default: return false;
   }
 }

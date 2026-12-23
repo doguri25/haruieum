@@ -347,6 +347,8 @@ export function initFloatingPanels() {
   makeFloating({ id: "floating-popup-note", mode: "box", minW: 16, minH: 14 });
   makeFloating({ id: "floating-timer", mode: "scale", minScale: 0.6, maxScale: 3 });
   makeFloating({ id: "floating-noise-meter", mode: "scale", minScale: 0.6, maxScale: 3 });
+  makeFloating({ id: "floating-nap", mode: "scale", minScale: 0.6, maxScale: 3, centerFirst: true }); // 3.21.0 조용히 지키기
+  makeFloating({ id: "floating-signal", mode: "scale", minScale: 0.6, maxScale: 3 }); // 3.21.0 다 했어요 신호등
   makeFloating({ id: "btn-tool-activity", handle: "#activity-indicator", mode: "scale", anchor: "bottom-left", minScale: 0.7, maxScale: 2.5 });
   makeFloating({ id: "floating-score", mode: "box", minW: 24, minH: 17, centerFirst: true }); // 3.4.0 점수판
   makeFloating({ id: "floating-handin", mode: "box", minW: 26, minH: 19, centerFirst: true }); // 3.10.0 제출물 확인
