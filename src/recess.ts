@@ -1,7 +1,7 @@
 // ============================================================
 // 쉬는 시간 화면 (3.20.0) — 수업이 끝나면 남은 시간과 다음 교시 과목·준비물이 화면 가득 떴다가, 다음 수업이 시작하면 저절로 닫힘
 //  - 시간표(오늘 바꾼 과목 포함)로 앎. 수업일에만, 뒤에 수업이 남아 있을 때만. 점심시간은 고른 때만
-//  - 수업이 조금 길어져 칠판을 쓰는 중이면 손을 멈추고 QUIET 초가 지난 뒤에 뜸. 손으로 닫으면 그 쉬는 시간에는 다시 뜨지 않음
+//  - 수업이 조금 길어져 칠판을 쓰는 중이거나 방금 앱을 켰으면 손을 멈추고 QUIET 초가 지난 뒤에 뜸. 손으로 닫으면 그 쉬는 시간에는 다시 뜨지 않음
 //  - 소리와 말은 내지 않음 (수업 종은 '교시 알람 상세 설정' 에서 정한 대로)
 //  - 떠 있는 창·알람·게임보다 아래에 있음 (아침 활동 화면과 같은 자리)
 //  - 정하는 창: #modal-recess.  저장: "sb.recess" { on, lunch, say, kit:{ 과목:["준비물"] }, skip:"닫은 쉬는 시간" }
@@ -97,7 +97,7 @@ function renderEditor() {
 export function openRecess() { const m = $("modal-recess"); if (!m) return; m.classList.remove("closing"); m.classList.add("active"); renderEditor(); }
 
 export function initRecess() {
-  const el = $("recess"), m = $("modal-recess"); if (!el || !m) return; st = load();
+  const el = $("recess"), m = $("modal-recess"); if (!el || !m) return; st = load(); touched = Date.now(); // 켜자마자, 전담 모드에서 반을 바꾸자마자 덮지 않게
   el.addEventListener("click", (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset.act; if (a === "edit") openRecess(); else if (a === "close") hideRecess(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cur && !document.querySelector(".modal.active") && !(e.target as HTMLElement).closest?.(".sb-floating") && !e.defaultPrevented) { e.preventDefault(); hideRecess(); } });
   // 칠판을 쓰는 중인지. 종 알림을 닫는 것은 뺌
